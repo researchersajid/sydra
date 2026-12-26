@@ -1,0 +1,118 @@
+name: Windows installer (SydraSetup.exe)
+
+# Builds the real Windows SydraSetup.exe + sydra.exe on a Windows runner.
+# A Windows .exe cannot be cross-compiled from Linux, so this workflow is
+# the build machine. Run it manually (Actions tab -> this workflow ->
+# Run workflow), or push a version tag like v0.1.0 to also attach the
+# files to a GitHub Release, which makes these permanent download links:
+#   https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe
+#   https://github.com/researchersajid/sydra/releases/latest/download/sydra.exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # needed only to attach files to a Release on tag pushes
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unpack full Sydra source from the site download zip
+        shell: pwsh
+        run: |
+          Expand-Archive -Path public/sydra-source.zip -DestinationPath build-src -Force
+          # Repo copies of the installer files are newer than the zip's:
+          Copy-Item windows/sydra-installer.nsi build-src/sydra/windows/ -Force
+          Copy-Item windows/sydra.ico build-src/sydra/windows/ -Force
+          Get-ChildItem build-src/sydra
+
+      - name: Build sydra.exe with PyInstaller (logo icon embedded)
+        shell: pwsh
+        working-directory: build-src/sydra
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m PyInstaller --onefile --name sydra `
+            --icon windows/sydra.ico `
+            --hidden-import sydra_repl --hidden-import sydra `
+            --add-data "packages;packages" `
+            sydra.py
+          if (-not (Test-Path dist/sydra.exe)) { throw "dist/sydra.exe was not produced" }
+
+      - name: Smoke test sydra.exe
+        shell: pwsh
+        working-directory: build-src/sydra
+        run: |
+          $version = & .\dist\sydra.exe --version
+          Write-Host "version output: $version"
+          if ($version -notmatch "Sydra 0\.1\.0") { throw "unexpected --version output: $version" }
+          $hello = & .\dist\sydra.exe run examples\hello.syd
+          Write-Host "hello output: $hello"
+          if (($hello -join "`n") -notmatch "Hello, Ayesha from Dhaka!") { throw "hello example failed" }
+          if (($hello -join "`n") -notmatch "42") { throw "hello example missing 42" }
+
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Build SydraSetup.exe installer
+        shell: pwsh
+        working-directory: build-src/sydra
+        run: |
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = (Get-Command makensis).Source }
+          & $makensis windows\sydra-installer.nsi
+          if (-not (Test-Path windows/SydraSetup.exe)) { throw "SydraSetup.exe was not produced" }
+          Get-Item windows/SydraSetup.exe, dist/sydra.exe | Select-Object Name, Length
+
+      - name: Silent-install test (PATH + version from a fresh shell)
+        shell: pwsh
+        working-directory: build-src/sydra
+        run: |
+          # NSIS silent install; /D must be last and unquoted.
+          $p = Start-Process -FilePath .\windows\SydraSetup.exe -ArgumentList "/S" -Wait -PassThru
+          Write-Host "installer exit code: $($p.ExitCode)"
+          $installed = "C:\Program Files\Sydra\sydra.exe"
+          if (-not (Test-Path $installed)) { throw "silent install did not place $installed" }
+          $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+          Write-Host "user PATH now: $userPath"
+          if ($userPath -notmatch [regex]::Escape("C:\Program Files\Sydra")) { throw "install dir not added to user PATH" }
+          $v = & $installed --version
+          Write-Host "installed version: $v"
+          if ($v -notmatch "Sydra 0\.1\.0") { throw "installed sydra --version failed" }
+
+      - name: Collect release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item build-src/sydra/windows/SydraSetup.exe release/
+          Copy-Item build-src/sydra/dist/sydra.exe release/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sydra-windows
+          path: |
+            release/SydraSetup.exe
+            release/sydra.exe
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (tag pushes only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/SydraSetup.exe
+            release/sydra.exe
+          generate_release_notes: true
