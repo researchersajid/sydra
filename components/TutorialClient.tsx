@@ -47,8 +47,9 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           <p className={sideHead}>More</p>
           <Link href="/docs" className={sideLink}>Full documentation</Link>
           <Link href="/playground" className={sideLink}>Playground</Link>
-          <Link href="/book/bengali" className={sideLink}>Book (Bengali)</Link>
-          <a href="/sydra-book.pdf" download className={sideLink}>Book PDF (English)</a>
+          <Link href="/book" className={`${sideLink} font-bold`}>📖 The Complete Book</Link>
+          <a href="/sydra-book.pdf" download className={sideLink}>⬇ Book PDF</a>
+          <Link href="/book/bengali" className={`${sideLink} text-[0.85rem] opacity-70`}>বাংলা বই (optional)</Link>
         </aside>
 
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
@@ -71,7 +72,7 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
               </nav>
             </article>
           ))}
-          <p className="text-muted">Next: <Link href="/docs">documentation</Link> for install, packages, compiler and safe mode, or the optional Bengali book linked in the sidebar.</p>
+          <p className="text-muted">Next: <Link href="/docs">documentation</Link> for install, packages, compiler and safe mode, or <Link href="/book">The Complete Book</Link> for everything in one place.</p>
         </div>
 
         <aside className="sticky top-[76px] grid gap-4 max-[1240px]:hidden">
