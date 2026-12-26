@@ -48,7 +48,7 @@ function makeCards(bn: boolean): Card[] {
     title: L("📦 Source code", "📦 Source code"),
     body: (
       <>
-        <p className="relative z-[1] text-muted [&+p]:mt-3">{L("147 KB zip: engine, REPL, examples, packages, the full English book, Windows build scripts. Running from source needs Python 3.", "147 KB zip: engine, REPL, examples, packages, পুরো বই, Windows build scripts। Source থেকে চালাতে Python 3 লাগবে।")}</p>
+        <p className="relative z-[1] text-muted [&+p]:mt-3">{L("258 KB zip: engine, REPL, examples, packages, the full English book, Windows build scripts. Running from source needs Python 3.", "258 KB zip: engine, REPL, examples, packages, পুরো বই, Windows build scripts। Source থেকে চালাতে Python 3 লাগবে।")}</p>
         <a className={`${btnPrimary} relative z-[1]`} href="/sydra-source.zip" download>⬇ sydra-source.zip</a>
       </>
     ),

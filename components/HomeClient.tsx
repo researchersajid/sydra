@@ -25,7 +25,7 @@ const cardDetails: Record<string, CardDetail> = {
   null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
-  light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["147 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
+  light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["258 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
   learn: { more: "Fourteen tutorial chapters walk from your first program to classes, data and packages — every chapter has a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["14 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
 };
 
@@ -34,7 +34,7 @@ const cardDetailsBn: Record<string, CardDetail> = {
   null: { more: "String? সত্যিকার অর্থেই খালি থাকতে পারে, আর Sydra ?. ও ?? দিয়ে সেই case সামলাতে বাধ্য করে — runtime-এ crash নয়। Dart-এর compiler-মনোভাব, বন্ধুসুলভভাবে: নিরাপদ access, পরিষ্কার default, ব্যবহারকারীর সামনে হঠাৎ null error নয়।", points: ["String? মানে মান খালি থাকতে পারে", "?. নিরাপদ access ও ?? default বিল্ট-ইন", "কম runtime crash, পরিষ্কার code"], link: "/docs", linkLabel: "ভাষার reference পড়ুন" },
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
-  light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["147 KB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
+  light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["258 KB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
   learn: { more: "চৌদ্দটি tutorial chapter প্রথম program থেকে class, data ও package পর্যন্ত নিয়ে যায় — প্রতিটি chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["14টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
 };
 
@@ -133,7 +133,7 @@ export default function HomeClient() {
               <Link className={btnGhostHero} href="/tutorial">{L("Get Started", "শুরু করুন")}</Link>
             </motion.div>
             <motion.div {...rise(0.32)} className="mt-[38px] flex flex-wrap gap-x-[38px] gap-y-[18px] text-[0.95rem] text-muted max-[700px]:grid max-[700px]:grid-cols-2 dark:text-fog [&_b]:block [&_b]:text-[1.15rem] [&_b]:text-ink dark:[&_b]:text-white">
-              <div><b>147 KB</b>{L("source download", "source download")}</div>
+              <div><b>258 KB</b>{L("source download", "source download")}</div>
               <div><b>{L("3 styles", "৩ স্টাইল")}</b>Python · JS · Dart</div>
               <div><b>{L("39 chapters", "৩৯ chapter")}</b>{L("complete book · 104 pages", "সম্পূর্ণ বই · ১০৪ পেজ")}</div>
               <div><b>{L("2 ways to run", "২ভাবে চালানো যায়")}</b>{L("interpret or compile", "interpret বা compile")}</div>
@@ -314,7 +314,7 @@ export default function HomeClient() {
             ["ship","🚀","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
              "sydra compile app.syd\n./app",L("a standalone program, no Python needed", "standalone program, Python লাগবে না")],
             ["light","🪶","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
-             "147 KB  source download\n8.9 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট")],
+             "258 KB  source download\n8.9 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট")],
             ["learn","📚","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
              'print("Hello, Sydra!")',"Hello, Sydra!"],
           ] as const).map(([id, icon, title, body, code, out], idx) => {
@@ -354,7 +354,7 @@ export default function HomeClient() {
 
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="install"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Install Sydra properly", "Sydra ঠিকমতো ইনস্টল করুন")}</h2>
-          <p className="max-w-[80ch] text-muted">{L("Linux: the standalone executable, no Python setup. Everyone else: the 147 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.", "Linux: standalone executable, Python setup লাগবে না। বাকি সবার জন্য 147 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; source থেকে চালাতে Python 3 লাগবে)। Compiled program-এর জন্য Python একদমই লাগে না।")}</p>
+          <p className="max-w-[80ch] text-muted">{L("Linux: the standalone executable, no Python setup. Everyone else: the 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.", "Linux: standalone executable, Python setup লাগবে না। বাকি সবার জন্য 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; source থেকে চালাতে Python 3 লাগবে)। Compiled program-এর জন্য Python একদমই লাগে না।")}</p>
           {os === "mobile" && (
             <div className="mb-6 max-w-3xl rounded-2xl border border-[#d9d0f2] bg-white/70 px-5 py-4 shadow-[0_10px_30px_rgba(124,108,240,.16)] dark:border-ghostline dark:bg-white/5">
               <p className="m-0 font-bold">{L("📱 You're on a phone or tablet", "📱 আপনি phone বা tablet-এ আছেন")}</p>
@@ -364,7 +364,7 @@ export default function HomeClient() {
           )}
           <p>
             <a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>{L("⬇ Linux executable (8.9 MB, no Python needed)", "⬇ Linux executable (8.9 MB, Python লাগবে না)")}</a>
-            <a className={btnGhost} href="/sydra-source.zip" download>{L("⬇ Source code .zip (147 KB)", "⬇ Source code .zip (147 KB)")}</a>
+            <a className={btnGhost} href="/sydra-source.zip" download>{L("⬇ Source code .zip (258 KB)", "⬇ Source code .zip (258 KB)")}</a>
           </p>
           <div className="mt-9 w-full max-w-5xl overflow-hidden rounded-3xl border border-[#453e6e] bg-obsidian shadow-[0_36px_80px_rgba(20,14,48,.38),0_0_44px_rgba(124,108,240,.22)]">
             <div className="flex flex-wrap items-center gap-3.5 bg-night px-6 py-4 max-[700px]:px-4 max-[700px]:py-3">

@@ -84,7 +84,7 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           <div className={railCard}>
             <p className={sideHead}>Quick start</p>
             <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (147 KB)</a>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (258 KB)</a>
             <Link href="/docs#install" className={sideLink}>Install guide</Link>
             <Link href="/docs#limits" className={sideLink}>Honest limits</Link>
           </div>
