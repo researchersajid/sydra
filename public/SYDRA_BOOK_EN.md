@@ -194,9 +194,10 @@ Concretely, with Sydra 0.1.0 you can:
 - explore interactively in a REPL with persistent definitions
   (Chapter 25).
 
-And, just as concretely, today you cannot: use multiple inheritance, rely
-on a real async event loop or threads, debug with a step debugger, or
-publish your own package to the registry. Chapter 39 is the full list.
+And, just as concretely, today you cannot: debug with a step debugger,
+publish your own package to the registry, or use threads. True async
+(Chapter 10) and multiple inheritance (Chapter 14) do work. Chapter 39
+is the full list.
 
 ### 1.5 How Sydra compares
 
@@ -1900,28 +1901,63 @@ Nested function declarations work interpreted; compiled mode rejects
 nested function and class declarations with a clear compile error, so
 keep compiled programs' declarations at top level.
 
-### 10.7 async and await: honest status
+### 10.7 async and await: true async
 
-`async`/`await` syntax exists and runs. Today it runs **synchronously**:
-there is no event loop, no timers queue, no concurrent I/O. An async
-function returns its value, and `await` unwraps it immediately.
+Async is real in interpreted Sydra. Calling an `async` function **starts
+it immediately** and returns a task; `await` only waits for the result.
+Two waits started together therefore overlap instead of adding up.
+`sleep(ms)` pauses the current task, `delay(ms)` returns a task that
+finishes after the delay, and `waitAll([...])` waits for several tasks
+and returns their values in order. A task you never await still runs to
+completion before the program ends, and an error inside a task is raised
+where you `await` it, so `try`/`catch` works there.
 
 ```sydra
-async function fetchScore() { return 95; }
-print(await fetchScore());
+async String work(String name) {
+    sleep(500);
+    return name + " done";
+}
+var start = now();
+var first = work("first");
+var second = work("second");
+print(await first);
+print(await second);
+var elapsed = now() - start;
+print(elapsed < 800);
+print(elapsed >= 450);
+var results = waitAll([delay(200), delay(200)]);
+print(len(results));
+async String boom() {
+    sleep(50);
+    throw "kaboom";
+}
+var task = boom();
+print("started");
+try {
+    print(await task);
+} catch (e) {
+    print("caught: ${e}");
+}
 ```
 
 Output:
 
 ```output
-95
+first done
+second done
+true
+true
+2
+started
+caught: kaboom
 ```
 
-Write async-shaped code if you like the style, but do not design a system
-that needs real concurrency on Sydra 0.1.0. Compiled mode rejects async
-with a clear error. Threads do not exist yet either. This is one of the
-clearest "young language" limits in the book, and it is stated here, in
-the functions chapter, where you would otherwise discover it painfully.
+The two 500 ms waits took about 500 ms in total, not 1000 ms — that is
+the proof of overlap. Honest limits: this is waiting-overlap concurrency
+(the interpreter still runs one piece of Sydra code at a time, so heavy
+CPU work does not parallelise), there are no threads, and compiled mode
+rejects async with a clear compile error — async is interpreted-only in
+0.1.0.
 
 **Exercise 10.1.** Write a function `power(base, exp = 2)` returning
 `base` raised to `exp`, using a loop. Call it with one and two arguments.
@@ -2820,11 +2856,80 @@ I am Sajid, age 26
 BUBT
 ```
 
-**Honest limit: multiple inheritance does not work yet.**
-`class C extends A, B { }` is not supported in 0.1.0. Single, multilevel
-and hierarchical inheritance all work. When you need behaviour from two
-places, compose: hold an instance of the other class as a field and
-delegate. Composition is often the better design anyway.
+**Multiple inheritance works**, interpreted and compiled:
+`class Duck extends Flyer, Swimmer { }` inherits methods and field
+defaults from both parents. Method search order (MRO) is C3, like
+Python: the class itself, then parents left to right, with shared
+ancestors once at the end. When both parents define the same method,
+the left parent wins. In a diamond (B and C both extend A, D extends
+B and C), `super` walks D, B, C, A — each exactly once (cooperative
+super).
+
+```sydra
+class Flyer {
+    String wing = "wing";
+    String fly() { return "fly"; }
+    String move() { return "fly-move"; }
+}
+class Swimmer {
+    String fin = "fin";
+    String swim() { return "swim"; }
+    String move() { return "swim-move"; }
+}
+class Duck extends Flyer, Swimmer {
+    String name = "Daffy";
+}
+var d = Duck();
+print(d.fly());
+print(d.swim());
+print(d.move());
+print(d.wing);
+print(d.fin);
+print(d.name);
+print(d is Flyer);
+print(d is Swimmer);
+class A {
+    int aField = 1;
+    String who() { return "A"; }
+}
+class B extends A {
+    int bField = 2;
+    String who() { return "B>" + super.who(); }
+}
+class C extends A {
+    int cField = 3;
+    String who() { return "C>" + super.who(); }
+}
+class D extends B, C {
+    int dField = 4;
+    String who() { return "D>" + super.who(); }
+}
+var obj = D();
+print(obj.who());
+print(obj.aField + obj.bField + obj.cField + obj.dField);
+print(obj is A);
+```
+
+Output:
+
+```output
+fly
+swim
+fly-move
+wing
+fin
+Daffy
+true
+true
+D>B>C>A
+10
+true
+```
+
+Single, multilevel and hierarchical inheritance also work, of course.
+Composition is still often the better design when one class merely
+*uses* another; use multiple inheritance when the class genuinely *is*
+both parents.
 
 `implements`, `abstract` classes and `interface` declarations are accepted
 syntax, and a class may declare that it implements an interface, but
@@ -4904,7 +5009,7 @@ choose another tool today.
 | Need | Choose |
 |---|---|
 | Python ecosystem (NumPy, PyTorch) | Interpreted |
-| Server experiments, async-shaped code | Interpreted |
+| Server experiments, true async code | Interpreted |
 | Ship one file to a user without Python | Compiled |
 | Fast loops over data | Compiled |
 | SydraPandas/NumPy/JSON only | Either; compiled inlines them |
@@ -5035,7 +5140,7 @@ Each of these is real, with its real message or behaviour:
 | Closure counter | Always prints 1 | Hold state in a dict/list/object |
 | Modifying while iterating | Loop runs long or skips | Iterate a copy `[...xs]` |
 | `print(df)` for a table | Prints the object | `print(df.show())` |
-| Expecting async concurrency | Runs synchronously | Design for sync in 0.1.0 |
+| Awaiting one task at a time | Waits add up | Start tasks first, then await / waitAll |
 | Python import compiled | Skipped with warning | Use Sydra packages compiled |
 | Bare assignment before `if` | Read as Python ternary | End assignment with `;` or use `var` |
 
@@ -5464,7 +5569,7 @@ key `"name"`, as in JavaScript.
 | Closure counters | Assignment in functions is local | Hold state in an object (Chapter 5) |
 | `this` binding surprises | Fields in scope; `this` is the object | No rebinding traps |
 | Prototypes | Classes with `extends` | Chapter 14 |
-| Promises, event loop | async syntax, synchronous today | Chapter 10 honest limit |
+| Promises, event loop | async/await tasks, delay, waitAll | Chapter 10; interpreted only |
 | npm, huge ecosystem | `sydra add`, three packages | Young registry |
 | `typeof x` | `typeOf(x)` | Function, not operator |
 | Template literal tag functions | Not supported | Plain templates only |
@@ -5907,10 +6012,10 @@ place, so you can decide with open eyes.
 
 ### 39.1 Language limits
 
-- **Multiple inheritance** does not work. Single, multilevel and
-  hierarchical inheritance do. Compose instead.
-- **Async is synchronous.** Syntax exists; there is no event loop, no
-  timers, no threads.
+- **Async is interpreted-only** and overlaps waiting, not CPU work
+  (one piece of Sydra code runs at a time). No threads. Compiled mode
+  rejects async with a clear compile error. Multiple inheritance works
+  interpreted and compiled, with C3 method order (Chapter 14).
 - **No generators.** No `yield`; use lists and comprehensions.
 - **No debugger.** Assertions, prints and the REPL are the tools
   (Chapter 28).
