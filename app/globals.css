@@ -24,9 +24,38 @@ h1 .accent{color:var(--iris)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 .fade{animation:fadeUp .8s ease both}.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}
 .braid{display:block;margin:0 auto;width:min(560px,90%)}
-.demo{max-width:780px;margin:36px auto 0;text-align:left;border:1px solid #37324f;border-radius:12px;overflow:hidden;background:var(--obsidian2)}
-.demo .bar{display:flex;justify-content:space-between;align-items:center;background:#0d0b16;padding:10px 16px;color:#9d95bd;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
-.demo pre{background:transparent;color:#e9e5ff;padding:18px 20px;overflow-x:auto;font-size:.9rem;margin:0;line-height:1.55;max-height:420px;overflow-y:auto}
+/* Three languages merge into Sydra — alive, lightweight CSS/SVG */
+.merge3{display:flex;align-items:center;justify-content:center;gap:6px;max-width:640px;margin:34px auto 0;padding:0 16px}
+.merge-src{display:flex;flex-direction:column;gap:14px}
+.merge-lines{flex:1;min-width:70px;height:150px}
+.merge-lines .flow{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:7 7;opacity:.45;animation:flowdash 1.6s linear infinite;transition:opacity .25s,stroke-width .25s}
+.merge-lines .flow.python{stroke:#e8c832}.merge-lines .flow.js{stroke:#7c6cf0}.merge-lines .flow.dart{stroke:#38bdf8}
+.merge-lines .flow.on{opacity:1;stroke-width:4}
+@keyframes flowdash{to{stroke-dashoffset:-28}}
+.orb{width:64px;height:64px;border-radius:50%;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:inherit;cursor:pointer;color:#211d2e;animation:floaty 4.5s ease-in-out infinite;transition:transform .25s,box-shadow .25s,border-color .25s}
+.orb span{font-weight:900;font-size:1.02rem;line-height:1.05}
+.orb small{font-size:.6rem;font-weight:700;letter-spacing:.04em;opacity:.75}
+.orb.python{background:radial-gradient(circle at 32% 28%,#fff3b0,#f5d13d);animation-delay:0s}
+.orb.js{background:radial-gradient(circle at 32% 28%,#e6e0ff,#a78bfa);animation-delay:-1.5s;color:#2a1e5c}
+.orb.dart{background:radial-gradient(circle at 32% 28%,#d6f2ff,#38bdf8);animation-delay:-3s;color:#07304a}
+.orb:hover,.orb:focus-visible{transform:scale(1.14)}
+.orb.on{border-color:#fff;box-shadow:0 0 0 3px var(--iris),0 14px 28px rgba(33,29,46,.25);transform:scale(1.1)}
+.orb.sydra{width:84px;height:84px;flex:none;background:radial-gradient(circle at 32% 28%,#9d8cff,#6d28d9 72%);color:#fff;cursor:default;animation:floaty 5.5s ease-in-out infinite,pulse-ring 2.6s ease-out infinite}
+.orb.sydra span{font-size:1.7rem}
+.orb.sydra small{color:#d9f99d;opacity:1}
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(124,108,240,.45)}70%{box-shadow:0 0 0 16px rgba(124,108,240,0)}100%{box-shadow:0 0 0 0 rgba(124,108,240,0)}}
+.merge-cap{text-align:center;margin:14px auto 0;padding:0 16px;color:var(--muted);font-size:.98rem}
+@media(max-width:700px){.orb{width:54px;height:54px}.orb.sydra{width:70px;height:70px}.merge-lines{height:132px}.merge-src{gap:10px}}
+@media(prefers-reduced-motion:reduce){.orb,.merge-lines .flow{animation:none}.fade{animation:none}}
+.demo{max-width:680px;margin:36px auto 0;text-align:left;border:1px solid #37324f;border-radius:14px;overflow:hidden;background:var(--obsidian2)}
+.demo .bar{display:flex;align-items:center;gap:14px;background:#0d0b16;padding:11px 16px;color:#9d95bd;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+.demo .dots{display:inline-flex;gap:8px}
+.demo .dots i{width:12px;height:12px;border-radius:50%;display:block}
+.demo .dots .r{background:#ff5f57}.demo .dots .y{background:#febc2e}.demo .dots .g{background:#28c840}
+.demo .fname{color:#e9e5ff;font-weight:700}
+.demo .real{margin-left:auto;font-size:.78rem;opacity:.85}
+.demo pre{background:transparent;color:#e9e5ff;padding:18px 20px;overflow-x:auto;font-size:.92rem;margin:0;line-height:1.6}
 .out{background:#0d0b16;color:#e9e5ff;padding:16px 20px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;white-space:pre;overflow-x:auto;border-top:1px solid #37324f}
 .out .lbl{display:block;color:var(--lime);font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
@@ -59,7 +88,7 @@ pre.code{background:var(--obsidian);color:#e9e5ff;padding:20px;border-radius:12p
 .reveal.in{opacity:1;transform:none}
 footer{padding:36px 0;color:var(--muted);border-top:1px solid var(--line);margin-top:56px}
 @media(prefers-color-scheme:dark){:root{--paper:#171423;--ink:#ece8fa;--muted:#a79fc2;--line:#2e2a45;--card:#1e1a30}.ghost{color:#bdb4f2}}
-@media(max-width:700px){nav a{margin-left:10px}.demo pre,.stylesdemo pre{font-size:.82rem}.stylesdemo pre{min-height:0}}
+@media(max-width:700px){nav a{margin-left:10px}.demo pre,.stylesdemo pre{font-size:.82rem}.stylesdemo pre{min-height:0}.demo .real{display:none}.demo pre{padding:14px 16px}.out{padding:12px 16px}}
 
 .page{max-width:960px;margin:0 auto;padding:28px 20px 8px}
 .page h1{font-size:2.4rem}
@@ -107,8 +136,9 @@ textarea.editor{width:100%;min-height:280px;background:var(--obsidian);color:#e9
 .progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;background:transparent}
 .progress span{display:block;height:100%;background:var(--lime);transition:width .15s}
 .drawerbtn{display:none;width:100%;text-align:left;background:var(--obsidian);color:#f4f1ff;border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:800;cursor:pointer;margin-bottom:16px}
-/* Home: use the width */
-.demo,.stylesdemo{max-width:1020px}
+/* Home: use the width (hero demo stays compact — short code, Mac window) */
+.stylesdemo{max-width:1020px}
+.demo{max-width:680px}
 .grid{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
 .lead{max-width:840px}
 section{margin:64px 0}
