@@ -62,13 +62,6 @@ export default function HomeClient() {
   const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("python");
   const [openCard, setOpenCard] = useState<string | null>(null);
-  const [autoCard, setAutoCard] = useState(0);
-  const cardHover = useRef(false);
-  useEffect(() => { // rotating highlight, pauses on hover/open/reduced-motion
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => { if (!cardHover.current && !openCard) setAutoCard((i) => (i + 1) % 6); }, 2800);
-    return () => clearInterval(t);
-  }, [openCard]);
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.python.code);
   const [styleOut, setStyleOut] = useState(styleDemos.python.out);
@@ -79,7 +72,7 @@ export default function HomeClient() {
   const installTouched = useRef(false);
   useEffect(() => {
     if (!os || installTouched.current) return;
-    setInstallTab(os === "windows" ? "windows" : os === "other" ? "source" : "linux");
+    setInstallTab(os === "windows" ? "windows" : os === "other" || os === "mobile" ? "source" : "linux");
   }, [os]);
 
 
@@ -106,8 +99,8 @@ export default function HomeClient() {
       <div className="hero-bg px-0 pt-[72px] pb-14 text-ink dark:text-[#f4f1ff] max-[1020px]:pt-[52px] max-[1020px]:pb-12"><div className={`${wrap} relative z-[1]`}>
         <div className="grid grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] items-center gap-[clamp(36px,5vw,72px)] max-[1020px]:grid-cols-[minmax(0,1fr)] max-[1020px]:gap-10">
           <div className="min-w-0">
-            <motion.span {...rise(0)} className="inline-block rounded-full border border-[#d8e6b0] bg-lime/15 px-3.5 py-1.5 font-mono text-[0.82rem] font-bold tracking-[0.14em] text-[#4c7a06] uppercase dark:border-[#37324f] dark:bg-transparent dark:text-lime">Free · Open source · No Python needed on Linux</motion.span>
-            <motion.h1 {...rise(0.08)} className="mt-[0.35em] mb-[0.3em] text-[clamp(2.9rem,5.2vw,4.7rem)] leading-[1.08] font-extrabold tracking-[-0.03em] max-[1020px]:text-[clamp(2.5rem,9vw,3.6rem)]">The language you<br /><span className="text-iris">already almost know.</span></motion.h1>
+            <motion.span {...rise(0)} className="inline-block rounded-full border border-[#d8e6b0] bg-lime/15 px-3.5 py-1.5 font-mono text-[0.82rem] max-[700px]:text-[0.7rem] max-[700px]:tracking-[0.08em] font-bold tracking-[0.14em] text-[#4c7a06] uppercase dark:border-[#37324f] dark:bg-transparent dark:text-lime">Free · Open source · No Python needed on Linux</motion.span>
+            <motion.h1 {...rise(0.08)} className="mt-[0.35em] mb-[0.3em] text-[clamp(2.9rem,5.2vw,4.7rem)] leading-[1.08] font-extrabold tracking-[-0.03em] max-[1020px]:text-[clamp(2.35rem,10vw,3.6rem)]">The language you<br /><span className="text-iris">already almost know.</span></motion.h1>
             <motion.p {...rise(0.16)} className="mb-[30px] max-w-[34rem] text-[1.28rem] text-[#554e70] max-[700px]:text-[1.12rem] dark:text-[#b9b2d4]">Python&apos;s ease, JavaScript&apos;s flow, Dart&apos;s structure — one coherent syntax, from first script to real app.</motion.p>
             <motion.div {...rise(0.24)} className="-ml-1 flex flex-wrap gap-1.5 max-[700px]:[&>*]:flex-1 max-[700px]:[&>*]:text-center">
               <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
@@ -142,8 +135,8 @@ export default function HomeClient() {
         </div>
 
       {/* Circles spread in an arc around Sydra (breathing room, not
-          clustered); power flows as glowing LIGHT — luminous beams with a
-          white-hot core and smooth light pulses travelling inside, no dots, no dark ribbons —
+          clustered); power arrives as distinct glowing light PACKETS with clear
+          spacing (not a uniform linear stream), each travelling into Sydra —
           into the growing Sydra orb. */}
       <div className="relative mx-auto mt-16 h-[320px] max-w-[1020px] max-[700px]:mt-12 max-[700px]:h-[280px]"
         aria-label="Python, JavaScript and Dart merge into Sydra">
@@ -161,50 +154,17 @@ export default function HomeClient() {
               <stop offset="0.85" stopColor="#f59e0b" />
               <stop offset="1" stopColor="#92400e" />
             </linearGradient>
-            <linearGradient key="pulse-python" id="pulse-python" gradientUnits="userSpaceOnUse" x1="130" y1="51" x2="500" y2="186">
-              <stop offset="0" stopColor="#b45309" stopOpacity="0.85" />
-              <stop offset="0.42" stopColor="#fbbf24" stopOpacity="0.9" />
-              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="0.58" stopColor="#fbbf24" stopOpacity="0.9" />
-              <stop offset="1" stopColor="#b45309" stopOpacity="0.85" />
-              <animate attributeName="x1" values="-240;500" dur="2.4s" begin="0s" repeatCount="indefinite" />
-              <animate attributeName="y1" values="-84;186" dur="2.4s" begin="0s" repeatCount="indefinite" />
-              <animate attributeName="x2" values="130;870" dur="2.4s" begin="0s" repeatCount="indefinite" />
-              <animate attributeName="y2" values="51;321" dur="2.4s" begin="0s" repeatCount="indefinite" />
-            </linearGradient>
             <linearGradient key="js" id="beam-js" gradientUnits="userSpaceOnUse" x1="130" y1="269" x2="500" y2="186">
               <stop offset="0" stopColor="#7c3aed" />
               <stop offset="0.55" stopColor="#6d28d9" />
               <stop offset="0.85" stopColor="#8b5cf6" />
               <stop offset="1" stopColor="#5b21b6" />
             </linearGradient>
-            <linearGradient key="pulse-js" id="pulse-js" gradientUnits="userSpaceOnUse" x1="130" y1="269" x2="500" y2="186">
-              <stop offset="0" stopColor="#5b21b6" stopOpacity="0.85" />
-              <stop offset="0.42" stopColor="#a78bfa" stopOpacity="0.9" />
-              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="0.58" stopColor="#a78bfa" stopOpacity="0.9" />
-              <stop offset="1" stopColor="#5b21b6" stopOpacity="0.85" />
-              <animate attributeName="x1" values="-240;500" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
-              <animate attributeName="y1" values="352;186" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
-              <animate attributeName="x2" values="130;870" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
-              <animate attributeName="y2" values="269;103" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
-            </linearGradient>
             <linearGradient key="dart" id="beam-dart" gradientUnits="userSpaceOnUse" x1="870" y1="51" x2="500" y2="186">
               <stop offset="0" stopColor="#0284c7" />
               <stop offset="0.55" stopColor="#0369a1" />
               <stop offset="0.85" stopColor="#0ea5e9" />
               <stop offset="1" stopColor="#075985" />
-            </linearGradient>
-            <linearGradient key="pulse-dart" id="pulse-dart" gradientUnits="userSpaceOnUse" x1="870" y1="51" x2="500" y2="186">
-              <stop offset="0" stopColor="#075985" stopOpacity="0.85" />
-              <stop offset="0.42" stopColor="#38bdf8" stopOpacity="0.9" />
-              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="0.58" stopColor="#38bdf8" stopOpacity="0.9" />
-              <stop offset="1" stopColor="#075985" stopOpacity="0.85" />
-              <animate attributeName="x1" values="1240;500" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
-              <animate attributeName="y1" values="-84;186" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
-              <animate attributeName="x2" values="870;130" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
-              <animate attributeName="y2" values="51;321" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
             </linearGradient>
           </defs>
           <circle className="sydra-halo" cx="500" cy="186" r="96" fill="url(#sydra-halo)" />
@@ -213,21 +173,84 @@ export default function HomeClient() {
             <path className="beam-glow" stroke="#fbbf24" d="M130 51 C300 51 380 186 500 186" />
             <path className="beam-body" stroke="url(#beam-python)" d="M130 51 C300 51 380 186 500 186" />
             <path className="beam-core" stroke="#fff7cc" d="M130 51 C300 51 380 186 500 186" />
-            <path className="beam-pulse" stroke="url(#pulse-python)" d="M130 51 C300 51 380 186 500 186" />
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#f59e0b" opacity="0.35" />
+              <circle r="8" fill="#f59e0b" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="0.00s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.00s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#f59e0b" opacity="0.35" />
+              <circle r="8" fill="#f59e0b" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="0.90s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.90s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#f59e0b" opacity="0.35" />
+              <circle r="8" fill="#f59e0b" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="1.80s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.80s" repeatCount="indefinite" />
+            </g>
+            <text className="beam-label" x="300" y="42" textAnchor="middle">ease →</text>
           </g>
           <g className={`beam ${mergeKey === "js" ? "on" : ""}`}>
             <path className="beam-under" stroke="#4c1d95" d="M130 269 C300 269 380 186 500 186" />
             <path className="beam-glow" stroke="#a78bfa" d="M130 269 C300 269 380 186 500 186" />
             <path className="beam-body" stroke="url(#beam-js)" d="M130 269 C300 269 380 186 500 186" />
             <path className="beam-core" stroke="#ede9fe" d="M130 269 C300 269 380 186 500 186" />
-            <path className="beam-pulse" stroke="url(#pulse-js)" d="M130 269 C300 269 380 186 500 186" />
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#8b5cf6" opacity="0.35" />
+              <circle r="8" fill="#8b5cf6" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="0.30s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.30s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#8b5cf6" opacity="0.35" />
+              <circle r="8" fill="#8b5cf6" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="1.20s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.20s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#8b5cf6" opacity="0.35" />
+              <circle r="8" fill="#8b5cf6" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="2.10s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="2.10s" repeatCount="indefinite" />
+            </g>
+            <text className="beam-label" x="300" y="278" textAnchor="middle">flow →</text>
           </g>
           <g className={`beam ${mergeKey === "dart" ? "on" : ""}`}>
             <path className="beam-under" stroke="#0c4a6e" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-glow" stroke="#38bdf8" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-body" stroke="url(#beam-dart)" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-core" stroke="#e0f2fe" d="M870 51 C700 51 620 186 500 186" />
-            <path className="beam-pulse" stroke="url(#pulse-dart)" d="M870 51 C700 51 620 186 500 186" />
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#0ea5e9" opacity="0.35" />
+              <circle r="8" fill="#0ea5e9" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="0.60s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.60s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#0ea5e9" opacity="0.35" />
+              <circle r="8" fill="#0ea5e9" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="1.50s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.50s" repeatCount="indefinite" />
+            </g>
+            <g className="packet" opacity="0">
+              <circle r="15" fill="#0ea5e9" opacity="0.35" />
+              <circle r="8" fill="#0ea5e9" />
+              <circle r="3.6" fill="#ffffff" />
+              <animateMotion dur="2.7s" begin="2.40s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="2.40s" repeatCount="indefinite" />
+            </g>
+            <text className="beam-label" x="700" y="42" textAnchor="middle">← structure</text>
           </g>
         </svg>
         {([["python", "Py", "Python", "left-[13%] top-[16%]", "text-[#211d2e]"],
@@ -252,7 +275,7 @@ export default function HomeClient() {
           </div>
         </div>
       </div>
-      <p className="mx-auto mt-3.5 w-fit max-w-full rounded-full bg-white/80 px-5 py-2 text-center text-[0.98rem] font-semibold text-[#37324f] shadow-[0_2px_14px_rgba(33,29,46,.10)] ring-1 ring-[#37324f]/10 dark:bg-white/10 dark:text-[#e9e5ff] dark:ring-white/15" aria-live="polite">
+      <p className="mx-auto mt-3.5 w-fit max-w-full rounded-full max-[700px]:rounded-2xl bg-white/80 px-5 py-2 text-center text-[0.98rem] font-semibold text-[#37324f] shadow-[0_2px_14px_rgba(33,29,46,.10)] ring-1 ring-[#37324f]/10 dark:bg-white/10 dark:text-[#e9e5ff] dark:ring-white/15" aria-live="polite">
         {mergeKey === "python" && "Python's ease — readable, friendly, quick to write."}
         {mergeKey === "js" && "JavaScript's flow — templates, arrows, familiar braces."}
         {mergeKey === "dart" && "Dart's structure — typed classes and null safety."}
@@ -261,7 +284,7 @@ export default function HomeClient() {
       </div></div>
 
       <main className={wrap}>
-        <motion.section {...inView} className="my-16"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Familiar from line one</h2>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Familiar from line one</h2>
           <p className="text-muted">Write Sydra in the style you already think in — same language underneath.</p>
           <div className="demo-glow relative mx-auto mt-8 max-w-[1020px]">
             <div className="relative overflow-hidden rounded-[14px] border border-[#37324f] bg-obsidian2 text-left shadow-[0_42px_80px_rgba(20,14,48,.35),0_8px_24px_rgba(20,14,48,.22)]">
@@ -269,7 +292,7 @@ export default function HomeClient() {
                 <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
                 <span className="font-bold text-[#e9e5ff]">{styleKey}_style.syd</span>
                 <span className="text-[0.78rem] opacity-85 max-[700px]:hidden">real code · real output</span>
-                <div className="ml-auto flex gap-1" role="tablist" aria-label="Code style">
+                <div className="ml-auto flex flex-wrap gap-1 max-[700px]:ml-0" role="tablist" aria-label="Code style">
                   {tabs.map(([k, label]) => (
                     <button key={k} role="tab" aria-selected={styleKey === k} onClick={() => showStyle(k)}
                       className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 font-sans text-[0.85rem] font-bold transition ${styleKey === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{label}</button>
@@ -284,9 +307,9 @@ export default function HomeClient() {
             <Link href={`/playground?code=${encodeURIComponent(styleDemos[styleKey].code)}`}><strong>run and edit it yourself →</strong></Link></p>
         </motion.section>
 
-        <motion.section {...inView} className="my-16"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Why would you download it?</h2>
-          <p className="text-muted">Tap a card — each one shows a tiny real example.</p>
-          <div className="my-[30px] grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5 max-[700px]:grid-cols-1">
+        <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Why would you download it?</h2>
+          <p className="text-muted">Each card opens with detail and a tiny real example.</p>
+          <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
           {([
             ["memorise","🧠","Nothing new to memorise",<>Already know Python, JavaScript or Dart? You can read Sydra today. Typed or untyped, your choice per variable.</>,
              'int age = 26;\nvar city = "Dhaka";\nscore = 95;\nprint("${city}: ${score}");',"Dhaka: 95"],
@@ -303,20 +326,16 @@ export default function HomeClient() {
           ] as const).map(([id, icon, title, body, code, out], idx) => {
             const open = openCard === id;
             return (
-            <motion.div key={id} className={`card icard rounded-[18px] p-[26px]${open ? " open" : ""}${autoCard === idx && !open ? " auto" : ""}`}
+            <motion.div key={id} className={`card icard rounded-2xl p-7 max-[700px]:p-5${open ? " open" : ""}`}
               initial={{ opacity: 0.92, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.45, delay: idx * 0.08, ease: "easeOut" }}
-              onMouseEnter={() => { cardHover.current = true; }} onMouseLeave={() => { cardHover.current = false; }}
-              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect();
-                e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-                e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); }}>
-              <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
+              viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.45, delay: idx * 0.08, ease: "easeOut" }}>
+              <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center min-h-11 gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
                 aria-controls={`card-${id}`} onClick={() => setOpenCard(open ? null : id)}>
                 <span className="cardicon flex-none" aria-hidden="true">{icon}</span>
-                <h3 className="relative z-[1] m-0 flex-1 text-[1.16rem] font-bold tracking-[-0.01em]">{title}</h3>
+                <h3 className="relative z-[1] m-0 flex-1 text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{title}</h3>
                 <span className="cardchev grid h-[30px] w-[30px] flex-none place-items-center rounded-full font-black transition duration-300" aria-hidden="true">+</span>
               </button>
-              <p className="relative z-[1] mt-3.5 text-muted [&_a]:font-bold [&_a]:text-iris-d dark:[&_a]:text-[#bdb4f2]">{body}</p>
+              <p className="relative z-[1] mt-4 text-[0.95rem] leading-relaxed text-muted [&_a]:font-bold [&_a]:text-iris-d dark:[&_a]:text-[#bdb4f2]">{body}</p>
               <AnimatePresence initial={false}>
               {open ? (
                 <motion.div key="ex" id={`card-${id}`} className="relative z-[1] mt-4 overflow-hidden"
@@ -332,7 +351,7 @@ export default function HomeClient() {
                   <p className="mx-0.5 mt-2 mb-0 font-mono text-[0.86rem] text-muted"><b className="text-[#4c7a06] dark:text-lime">▶</b> {out}</p>
                   <Link href={cardDetails[id].link} className="mt-3.5 inline-block font-bold text-iris-d no-underline hover:underline dark:text-[#bdb4f2]">{cardDetails[id].linkLabel} →</Link>
                 </motion.div>
-              ) : <p className="relative z-[1] mt-3.5 text-[0.85rem] font-bold text-[var(--accent)]">👆 Tap to see a tiny example →</p>}
+              ) : <p className="relative z-[1] mt-5 text-[0.88rem] font-semibold text-[var(--accent)]">See example <span aria-hidden="true">→</span></p>}
               </AnimatePresence>
             </motion.div>
             );
@@ -340,8 +359,15 @@ export default function HomeClient() {
         </div></motion.section>
 
 
-        <motion.section {...inView} className="my-16" id="install"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Install Sydra properly</h2>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="install"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Install Sydra properly</h2>
           <p className="max-w-[80ch] text-muted">Linux: the standalone executable, no Python setup. Everyone else: the 147 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.</p>
+          {os === "mobile" && (
+            <div className="mb-6 max-w-3xl rounded-2xl border border-[#d9d0f2] bg-white/70 px-5 py-4 shadow-[0_10px_30px_rgba(124,108,240,.16)] dark:border-ghostline dark:bg-white/5">
+              <p className="m-0 font-bold">📱 You&apos;re on a phone or tablet</p>
+              <p className="mt-1.5 mb-3 text-muted">Sydra installs on a computer (Windows, Linux or Mac) — no download needed here. Try it right now in the browser, then install it on your computer later.</p>
+              <Link className={btnPrimary} href="/playground">▶ Open the Playground</Link>
+            </div>
+          )}
           <p>
             <a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (8.9 MB, no Python needed)</a>
             <a className={btnGhost} href="/sydra-source.zip" download>⬇ Source code .zip (147 KB)</a>
@@ -350,7 +376,7 @@ export default function HomeClient() {
             <div className="flex flex-wrap items-center gap-3 bg-night px-4 py-2.5">
               <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
               <span className="font-mono text-[0.85rem] font-bold text-[#e9e5ff]">{installTab === "windows" ? "PowerShell" : "Terminal"}</span>
-              <div className="ml-auto flex gap-1" role="tablist" aria-label="Operating system">
+              <div className="ml-auto flex flex-wrap gap-1 max-[700px]:ml-0" role="tablist" aria-label="Operating system">
                 {([["linux", "🐧 Linux / macOS"], ["windows", "🪟 Windows"], ["source", "📦 Source"]] as const).map(([k, label]) => (
                   <button key={k} role="tab" aria-selected={installTab === k} onClick={() => { installTouched.current = true; setInstallTab(k); }}
                     className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 text-[0.85rem] font-bold transition ${installTab === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{label}</button>
@@ -390,14 +416,14 @@ export default function HomeClient() {
           </div>
         </motion.section>
 
-        <motion.section {...inView} className="my-16"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Honest limits</h2>
-          <p>Sydra is young, and this page will not oversell it: interpreted Sydra is not faster than Python today, multiple inheritance does not work yet, <code>async</code> runs synchronously, macOS is untested on a real Mac, and there is no package registry or debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</p></motion.section>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Honest limits</h2>
+          <p>Sydra is young, and this page will not oversell it: interpreted Sydra is not faster than Python today, multiple inheritance does not work yet, <code>async</code> runs synchronously, macOS is untested on a real Mac, the package registry is young (three packages so far — try <code>sydra add pandas</code> — no version pinning or publishing by others yet), and there is no debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</p></motion.section>
 
-        <motion.section {...inView} className="my-16 rounded-2xl bg-[linear-gradient(135deg,#241f3d,#171423)] px-6 py-11 text-center text-[#f4f1ff] shadow-[0_24px_50px_rgba(33,29,46,.18)]"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Curious what is inside?</h2>
-          <p className="text-muted">Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.</p>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11 rounded-3xl border border-line bg-card px-6 py-12 text-center text-ink shadow-[0_1px_2px_rgba(33,29,46,.05),0_16px_40px_rgba(33,29,46,.07)] max-[700px]:px-4 max-[700px]:py-9 max-[700px]:[&>a]:block dark:shadow-[0_1px_2px_rgba(0,0,0,.3),0_18px_44px_rgba(0,0,0,.35)]"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Curious what is inside?</h2>
+          <p className="mx-auto max-w-xl text-muted">Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.</p>
           <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
-          <Link className={btnGhostHero} href="/playground">▶ Open the Playground</Link>
-          <Link className={btnGhostHero} href="/tutorial">Read the Tutorial</Link>
+          <Link className={btnGhost} href="/playground">▶ Open the Playground</Link>
+          <Link className={btnGhost} href="/tutorial">Read the Tutorial</Link>
         </motion.section>
       </main>
     </>

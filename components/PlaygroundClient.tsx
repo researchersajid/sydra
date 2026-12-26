@@ -281,7 +281,7 @@ export default function PlaygroundClient() {
 
   return (
     <main className={page}>
-      <h1 className="my-[0.4em] text-[2.4rem] leading-[1.08] font-extrabold tracking-[-0.03em]">Sydra Playground</h1>
+      <h1 className="my-[0.4em] text-[2.4rem] max-[700px]:text-[1.9rem] leading-[1.08] font-extrabold tracking-[-0.03em]">Sydra Playground</h1>
       <p className="mb-5 max-w-[840px] text-[1.2rem] text-muted">
         Write Sydra code and run it right here. This runs the <strong>real Sydra engine</strong> in your
         browser — the same <code>sydra.py</code> from the download, in safe mode.
@@ -370,7 +370,7 @@ export default function PlaygroundClient() {
         <button className={btnGhost} onClick={() => setOutput("Output will appear here.")}>Clear output</button>
         <span className="text-muted">{status}</span>
       </p>
-      <section className="my-16"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">What works here</h2>
+      <section className="my-16"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">What works here</h2>
         <p>Variables, types, null safety, loops, functions, lists, dictionaries, classes, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). Compiling to a native executable and packages like SydraPandas need the <a href="/sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
         <p className="text-muted">New here? Start with the <Link href="/tutorial">tutorial</Link>.</p>
       </section>

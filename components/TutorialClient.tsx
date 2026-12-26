@@ -54,11 +54,11 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           {chapters.map((c, i) => (
             <article className="mb-7 scroll-mt-20 rounded-2xl border border-line bg-card px-[clamp(20px,3vw,40px)] py-7 max-[900px]:px-[18px] max-[900px]:py-[22px]" id={c.id} key={c.id}>
               <p className="m-0 text-[0.8rem] font-extrabold tracking-[0.12em] text-iris-d uppercase">Chapter {i + 1} of {chapters.length}</p>
-              <h2 className="mt-0.5 text-[2.1rem] font-bold tracking-[-0.02em]">{c.title}</h2>
+              <h2 className="mt-0.5 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{c.title}</h2>
               <p>{c.body}</p>
-              <pre className="overflow-x-auto rounded-xl bg-obsidian p-[18px] text-left font-mono text-[0.95rem] text-[#e9e5ff]"><code>{c.code}</code></pre>
+              <pre className="overflow-x-auto rounded-xl bg-obsidian p-[18px] max-[700px]:p-3.5 max-[700px]:text-[0.85rem] text-left font-mono text-[0.95rem] text-[#e9e5ff]"><code>{c.code}</code></pre>
               <p className="mt-3.5 mb-1.5 font-bold text-muted">Output:</p>
-              <pre className="overflow-x-auto rounded-xl bg-[#0b2e1f] p-[18px] text-left font-mono text-[0.95rem] text-[#b7f4d2]"><code>{c.out}</code></pre>
+              <pre className="overflow-x-auto rounded-xl bg-[#0b2e1f] p-[18px] max-[700px]:p-3.5 max-[700px]:text-[0.85rem] text-left font-mono text-[0.95rem] text-[#b7f4d2]"><code>{c.out}</code></pre>
               <p><Link className="font-bold text-iris-d dark:text-[#bdb4f2]" href={`/playground?code=${encodeURIComponent(c.code)}`}>▶ Try it yourself in the playground</Link></p>
               <nav className="mt-[22px] flex flex-wrap justify-between gap-3 border-t border-line pt-[18px]" aria-label="Chapter navigation">
                 {i > 0
@@ -83,7 +83,7 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           <div className={railCard}>
             <p className={sideHead}>Quick start</p>
             <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (145 KB)</a>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (147 KB)</a>
             <Link href="/docs#install" className={sideLink}>Install guide</Link>
             <Link href="/docs#limits" className={sideLink}>Honest limits</Link>
           </div>

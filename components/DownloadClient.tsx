@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { btnPrimary, codeBlock } from "@/lib/ui";
 import { needsSource, useVisitorSystem, WINDOWS_EXE, type VisitorOS } from "@/lib/os";
 
@@ -40,7 +41,7 @@ const cards: Card[] = [
   },
   {
     id: "source",
-    serves: ["other"],
+    serves: ["other", "mobile"],
     title: "📦 Source code",
     body: (
       <>
@@ -69,12 +70,19 @@ export default function DownloadClient() {
         {sourceOnly && " — no native build for this architecture yet, the source zip below is the honest option (Python 3 required)."}
       </p>
     )}
-    <div className="my-[30px] grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5 max-[700px]:grid-cols-1">
+    {os === "mobile" && (
+      <div className="mt-5 rounded-2xl border border-[#d9d0f2] bg-white/70 px-5 py-4 shadow-[0_10px_30px_rgba(124,108,240,.16)] dark:border-ghostline dark:bg-white/5">
+        <p className="m-0 font-bold">📱 You&apos;re on a phone or tablet</p>
+        <p className="mt-1.5 mb-3 text-muted">Sydra installs on a computer (Windows, Linux or Mac), so there is nothing to download here. Try it right now in the browser — and when you are at a computer, this page will show your system first.</p>
+        <Link className={`${btnPrimary} relative z-[1]`} href="/playground">▶ Open the Playground</Link>
+      </div>
+    )}
+    <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
       {ordered.map((card) => {
         const mine = os !== null && (sourceOnly ? card.id === "source" : card.serves.includes(os));
         return (
           <div key={card.id}
-            className={`card rounded-[18px] p-[26px]${mine ? " shadow-[0_0_0_3px_#7c6cf0,0_24px_48px_rgba(124,108,240,.35)]" : ""}`}>
+            className={`card rounded-2xl p-7 max-[700px]:p-5${mine ? " border-iris shadow-[0_2px_4px_rgba(33,29,46,.06),0_18px_40px_rgba(124,108,240,.22)]" : ""}`}>
             {mine && (
               <span className="relative z-[1] mb-3 inline-block rounded-full bg-iris px-3 py-1 text-[0.78rem] font-bold tracking-[0.08em] text-white uppercase">
                 ✓ For your system
