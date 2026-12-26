@@ -1,0 +1,327 @@
+// SydraJSON 0.1.0 -- pure-Sydra JSON encode/decode.
+// Works in both interpreter and compiled mode:
+//   import sydrajson;
+//   var text = sydrajson.stringify({"name": "Sajid", "scores": [9, 8]});
+//   var data = sydrajson.parse(text);
+// Python-style aliases dumps()/loads() are also provided.
+//
+// Mapping: dict <-> object, list <-> array, string, int/double, bool,
+// null. Object keys keep insertion order. Non-ASCII text is written as
+// raw UTF-8. parse() returns null on invalid input (use isValid() to
+// tell "null" apart from a parse error). \uXXXX escapes are decoded for
+// ASCII, Latin-1 and the Bengali block; other code points become the
+// replacement character (Sydra has no chr() builtin to build them).
+
+var __version__ = "0.1.0";
+
+// Character tables used instead of chr()/ord(), which Sydra does not have.
+// _ctrl holds code points 1..31 plus DEL (127) as literal characters.
+var _ctrl = "	
+
+";
+var _ascii = " !\"#\$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+var _latin1 = " ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ";
+var _bengali = "ঀঁংঃ঄অআইঈউঊঋঌ঍঎এঐ঑঒ওঔকখগঘঙচছজঝঞটঠডঢণতথদধন঩পফবভমযর঱ল঳঴঵শষসহ঺঻়ঽািীুূৃৄ৅৆েৈ৉৊োৌ্ৎ৏৐৑৒৓৔৕৖ৗ৘৙৚৛ড়ঢ়৞য়ৠৡৢৣ৤৥০১২৩৪৫৬৭৮৯ৰৱ৲৳৴৵৶৷৸৹৺৻ৼ৽৾৿";
+var _hex = "0123456789abcdef";
+
+String _charForCode(code) {
+    if (code == 0) { return ""; }
+    if (code < 32) { return _ctrl[code - 1]; }
+    if (code < 127) { return _ascii[code - 32]; }
+    if (code == 127) { return _ctrl[31]; }
+    if (code >= 160 && code < 256) { return _latin1[code - 160]; }
+    if (code >= 2432 && code < 2560) { return _bengali[code - 2432]; }
+    return "�";
+}
+
+String _escapeString(s) {
+    var out = "\"";
+    for i in range(len(s)) {
+        var c = s[i];
+        if (c == "\"") { out = out + "\\\""; }
+        else if (c == "\\") { out = out + "\\\\"; }
+        else if (c == "\n") { out = out + "\\n"; }
+        else if (c == "\r") { out = out + "\\r"; }
+        else if (c == "\t") { out = out + "\\t"; }
+        else if (c == _ctrl[7]) { out = out + "\\b"; }
+        else if (c == _ctrl[11]) { out = out + "\\f"; }
+        else if (c < " ") {
+            var code = _ctrl.indexOf(c) + 1;
+            out = out + "\\u00" + _hex[toInt(code / 16)] + _hex[code % 16];
+        }
+        else { out = out + c; }
+    }
+    return out + "\"";
+}
+
+// indentStr == null -> compact; otherwise pretty-print with that indent.
+String _write(value, indentStr, level) {
+    var t = typeOf(value);
+    if (t == "null") { return "null"; }
+    if (t == "bool") { return value ? "true" : "false"; }
+    if (t == "int" || t == "double") { return toString(value); }
+    if (t == "string") { return _escapeString(value); }
+    var pad = "";
+    var padInner = "";
+    if (indentStr != null) {
+        for i in range(level) { pad = pad + indentStr; }
+        padInner = pad + indentStr;
+    }
+    if (t == "list") {
+        if (len(value) == 0) { return "[]"; }
+        var parts = [];
+        for item in value { append(parts, _write(item, indentStr, level + 1)); }
+        if (indentStr == null) { return "[" + parts.join(",") + "]"; }
+        return "[\n" + padInner + parts.join(",\n" + padInner) + "\n" + pad + "]";
+    }
+    if (t == "map") {
+        var keys = value.keys();
+        if (len(keys) == 0) { return "{}"; }
+        var parts = [];
+        for k in keys {
+            var sep = indentStr == null ? ":" : ": ";
+            append(parts, _escapeString(k) + sep + _write(value[k], indentStr, level + 1));
+        }
+        if (indentStr == null) { return "{" + parts.join(",") + "}"; }
+        return "{\n" + padInner + parts.join(",\n" + padInner) + "\n" + pad + "}";
+    }
+    return "null";
+}
+
+String stringify(value) { return _write(value, null, 0); }
+
+// pretty(value) uses 2 spaces; pretty(value, 4) uses 4; a string indent
+// such as "\t" is used as-is.
+String pretty(value, indent) {
+    var ind = indent;
+    if (ind == null) { ind = 2; }
+    if (typeOf(ind) == "int" || typeOf(ind) == "double") {
+        var s = "";
+        for i in range(ind) { s = s + " "; }
+        ind = s;
+    }
+    return _write(value, ind, 0);
+}
+
+// dumps(value) compact; dumps(value, 2) pretty (Python json style)
+String dumps(value, indent) {
+    if (indent == null) { return stringify(value); }
+    return pretty(value, indent);
+}
+
+// ---- parser (recursive descent over a state dict) ----
+
+String _peek(st) {
+    if (st["pos"] >= st["len"]) { return ""; }
+    return st["text"][st["pos"]];
+}
+
+void _skipWs(st) {
+    while (st["pos"] < st["len"]) {
+        var c = st["text"][st["pos"]];
+        if (c == " " || c == "\t" || c == "\n" || c == "\r") {
+            st["pos"] = st["pos"] + 1;
+        } else {
+            return;
+        }
+    }
+}
+
+bool _eat(st, word) {
+    for i in range(len(word)) {
+        if (st["pos"] + i >= st["len"]) { return false; }
+        if (st["text"][st["pos"] + i] != word[i]) { return false; }
+    }
+    st["pos"] = st["pos"] + len(word);
+    return true;
+}
+
+int _hexVal(c) { return _hex.indexOf(c.lower()); }
+
+int _readHex4(st) {
+    // st["pos"] is just past the "u"; reads exactly 4 hex digits
+    var code = 0;
+    for i in range(4) {
+        if (st["pos"] >= st["len"]) { st["ok"] = false; return 0; }
+        var v = _hexVal(st["text"][st["pos"]]);
+        if (v < 0) { st["ok"] = false; return 0; }
+        code = code * 16 + v;
+        st["pos"] = st["pos"] + 1;
+    }
+    return code;
+}
+
+String _parseString(st) {
+    // assumes current char is the opening quote
+    st["pos"] = st["pos"] + 1;
+    var out = "";
+    while (st["pos"] < st["len"]) {
+        var c = st["text"][st["pos"]];
+        st["pos"] = st["pos"] + 1;
+        if (c == "\"") { return out; }
+        if (c < " ") { st["ok"] = false; return out; }
+        if (c == "\\") {
+            if (st["pos"] >= st["len"]) { st["ok"] = false; return out; }
+            var e = st["text"][st["pos"]];
+            st["pos"] = st["pos"] + 1;
+            if (e == "\"") { out = out + "\""; }
+            else if (e == "\\") { out = out + "\\"; }
+            else if (e == "/") { out = out + "/"; }
+            else if (e == "b") { out = out + _ctrl[7]; }
+            else if (e == "f") { out = out + _ctrl[11]; }
+            else if (e == "n") { out = out + "\n"; }
+            else if (e == "r") { out = out + "\r"; }
+            else if (e == "t") { out = out + "\t"; }
+            else if (e == "u") {
+                var code = _readHex4(st);
+                if (!st["ok"]) { return out; }
+                // surrogate pair: consume the low half; the combined code
+                // point is outside the tables, so it becomes U+FFFD
+                if (code >= 55296 && code <= 56319) {
+                    if (st["pos"] + 1 < st["len"] && st["text"][st["pos"]] == "\\"
+                            && st["text"][st["pos"] + 1] == "u") {
+                        st["pos"] = st["pos"] + 2;
+                        var low = _readHex4(st);
+                        if (!st["ok"]) { return out; }
+                        if (low >= 56320 && low <= 57343) {
+                            out = out + "�";
+                        } else {
+                            out = out + "�" + _charForCode(low);
+                        }
+                    } else {
+                        out = out + "�";
+                    }
+                } else {
+                    out = out + _charForCode(code);
+                }
+            }
+            else { st["ok"] = false; return out; }
+        } else {
+            out = out + c;
+        }
+    }
+    st["ok"] = false;
+    return out;
+}
+
+bool _isDigit(c) { return c >= "0" && c <= "9"; }
+
+dynamic _parseNumber(st) {
+    var start = st["pos"];
+    if (_peek(st) == "-") { st["pos"] = st["pos"] + 1; }
+    if (!_isDigit(_peek(st))) { st["ok"] = false; return null; }
+    if (_peek(st) == "0") {
+        st["pos"] = st["pos"] + 1;
+    } else {
+        while (_isDigit(_peek(st))) { st["pos"] = st["pos"] + 1; }
+    }
+    var isDouble = false;
+    if (_peek(st) == ".") {
+        isDouble = true;
+        st["pos"] = st["pos"] + 1;
+        if (!_isDigit(_peek(st))) { st["ok"] = false; return null; }
+        while (_isDigit(_peek(st))) { st["pos"] = st["pos"] + 1; }
+    }
+    var c = _peek(st);
+    if (c == "e" || c == "E") {
+        isDouble = true;
+        st["pos"] = st["pos"] + 1;
+        c = _peek(st);
+        if (c == "+" || c == "-") { st["pos"] = st["pos"] + 1; }
+        if (!_isDigit(_peek(st))) { st["ok"] = false; return null; }
+        while (_isDigit(_peek(st))) { st["pos"] = st["pos"] + 1; }
+    }
+    var token = "";
+    for i in range(start, st["pos"]) { token = token + st["text"][i]; }
+    if (isDouble) { return parseDouble(token); }
+    // accumulate integers manually so big values keep full precision
+    var neg = token[0] == "-";
+    var value = 0;
+    for i in range(len(token)) {
+        var d = token[i];
+        if (_isDigit(d)) { value = value * 10 + _hex.indexOf(d); }
+    }
+    return neg ? -value : value;
+}
+
+dynamic _parseValue(st) {
+    _skipWs(st);
+    var c = _peek(st);
+    if (c == "{") {
+        st["pos"] = st["pos"] + 1;
+        var obj = {};
+        _skipWs(st);
+        if (_peek(st) == "}") { st["pos"] = st["pos"] + 1; return obj; }
+        while (true) {
+            _skipWs(st);
+            if (_peek(st) != "\"") { st["ok"] = false; return null; }
+            var key = _parseString(st);
+            if (!st["ok"]) { return null; }
+            _skipWs(st);
+            if (_peek(st) != ":") { st["ok"] = false; return null; }
+            st["pos"] = st["pos"] + 1;
+            var value = _parseValue(st);
+            if (!st["ok"]) { return null; }
+            obj[key] = value;
+            _skipWs(st);
+            var sep = _peek(st);
+            if (sep == "}") { st["pos"] = st["pos"] + 1; return obj; }
+            if (sep != ",") { st["ok"] = false; return null; }
+            st["pos"] = st["pos"] + 1;
+        }
+    }
+    if (c == "[") {
+        st["pos"] = st["pos"] + 1;
+        var arr = [];
+        _skipWs(st);
+        if (_peek(st) == "]") { st["pos"] = st["pos"] + 1; return arr; }
+        while (true) {
+            var value = _parseValue(st);
+            if (!st["ok"]) { return null; }
+            append(arr, value);
+            _skipWs(st);
+            var sep = _peek(st);
+            if (sep == "]") { st["pos"] = st["pos"] + 1; return arr; }
+            if (sep != ",") { st["ok"] = false; return null; }
+            st["pos"] = st["pos"] + 1;
+        }
+    }
+    if (c == "\"") { return _parseString(st); }
+    if (c == "t") {
+        if (_eat(st, "true")) { return true; }
+        st["ok"] = false;
+        return null;
+    }
+    if (c == "f") {
+        if (_eat(st, "false")) { return false; }
+        st["ok"] = false;
+        return null;
+    }
+    if (c == "n") {
+        if (_eat(st, "null")) { return null; }
+        st["ok"] = false;
+        return null;
+    }
+    if (c == "-" || _isDigit(c)) { return _parseNumber(st); }
+    st["ok"] = false;
+    return null;
+}
+
+List _parseFull(text) {
+    var st = {"text": text, "pos": 0, "len": len(text), "ok": true};
+    var value = _parseValue(st);
+    _skipWs(st);
+    if (st["pos"] != st["len"]) { st["ok"] = false; }
+    return [st["ok"], value];
+}
+
+// Returns the decoded value, or null if the text is not valid JSON.
+dynamic parse(text) {
+    var result = _parseFull(text);
+    if (!result[0]) { return null; }
+    return result[1];
+}
+
+bool isValid(text) { return _parseFull(text)[0]; }
+
+dynamic loads(text) { return parse(text); }

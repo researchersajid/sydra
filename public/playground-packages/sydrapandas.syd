@@ -1,0 +1,991 @@
+// SydraPandas — a pandas-style data library for the Sydra language.
+// Written in pure Sydra. Import pandas-style:
+//
+//   import sydrapandas as pd
+//   var df = pd.read_csv("data.csv");
+//   print(df.head().show());
+//   print(df[df["score"] > 50].groupby("city").mean().show());
+//
+// Functional style works too (chaining + lambdas):
+//   df.filter(row => row["score"] > 50).groupby("city").mean()
+//
+// API names intentionally match pandas (DataFrame, Series, read_csv,
+// head, describe, groupby, sort_values, dropna, fillna, merge, concat,
+// apply, map, value_counts, iloc, loc, to_csv) so pandas users and
+// searchers recognize everything instantly.
+
+var __version__ = "0.1.0";
+
+// ---------- internal helpers ----------
+bool _isNull(v) { return typeOf(v) == "null"; }
+bool _isNum(v) { var t = typeOf(v); return t == "int" || t == "double"; }
+
+List _copyList(xs) {
+    var out = [];
+    for x in xs { append(out, x); }
+    return out;
+}
+
+int _cmpVals(a, b) {
+    // nulls sort last; numbers numerically; everything else as text
+    if (_isNull(a) && _isNull(b)) { return 0; }
+    if (_isNull(a)) { return 1; }
+    if (_isNull(b)) { return -1; }
+    if (_isNum(a) && _isNum(b)) {
+        if (a < b) { return -1; }
+        if (a > b) { return 1; }
+        return 0;
+    }
+    var sa = toString(a);
+    var sb = toString(b);
+    if (sa < sb) { return -1; }
+    if (sa > sb) { return 1; }
+    return 0;
+}
+
+List _sortedIndices(keys, ascending) {
+    // merge sort of indices by key list (stable, O(n log n))
+    var n = len(keys);
+    var idx = range(n);
+    if (n <= 1) { return idx; }
+    var width = 1;
+    while (width < n) {
+        var out = [];
+        var start = 0;
+        while (start < n) {
+            var mid = start + width;
+            if (mid > n) { mid = n; }
+            var end = start + 2 * width;
+            if (end > n) { end = n; }
+            var i = start;
+            var j = mid;
+            while (i < mid && j < end) {
+                var c = _cmpVals(keys[idx[i]], keys[idx[j]]);
+                if (!ascending) { c = 0 - c; }
+                if (c <= 0) { append(out, idx[i]); i++; }
+                else { append(out, idx[j]); j++; }
+            }
+            while (i < mid) { append(out, idx[i]); i++; }
+            while (j < end) { append(out, idx[j]); j++; }
+            start = start + 2 * width;
+        }
+        idx = out;
+        width = width * 2;
+    }
+    return idx;
+}
+
+double _percentile(sortedVals, q) {
+    var n = len(sortedVals);
+    if (n == 0) { return 0.0; }
+    if (n == 1) { return sortedVals[0] * 1.0; }
+    var pos = q * (n - 1);
+    var lo = floor(pos);
+    var frac = pos - lo;
+    if (lo + 1 >= n) { return sortedVals[n - 1] * 1.0; }
+    return sortedVals[lo] + frac * (sortedVals[lo + 1] - sortedVals[lo]);
+}
+
+String _padRight(text, width) {
+    var out = text;
+    while (len(out) < width) { out = out + " "; }
+    return out;
+}
+
+String _padLeft(text, width) {
+    var out = text;
+    while (len(out) < width) { out = " " + out; }
+    return out;
+}
+
+dynamic _parseCsvValue(text) {
+    var t = text.trim();
+    if (t == "") { return null; }
+    if (t == "true" || t == "True") { return true; }
+    if (t == "false" || t == "False") { return false; }
+    var iv = parseInt(t);
+    if (!_isNull(iv) && toString(iv) == t) { return iv; }
+    var dv = parseDouble(t);
+    if (!_isNull(dv)) {
+        // only treat as number if the whole text looks numeric
+        var first = t[0];
+        if ((first >= "0" && first <= "9") || first == "-" || first == "+") {
+            return dv;
+        }
+    }
+    return text;
+}
+
+List _parseCsvLine(line) {
+    if (!line.contains("\"")) {
+        return line.split(",");
+    }
+    var fields = [];
+    var cur = "";
+    var inQuotes = false;
+    var i = 0;
+    var n = len(line);
+    while (i < n) {
+        var ch = line[i];
+        if (inQuotes) {
+            if (ch == "\"") {
+                if (i + 1 < n && line[i + 1] == "\"") {
+                    cur = cur + "\"";
+                    i = i + 2;
+                } else {
+                    inQuotes = false;
+                    i++;
+                }
+            } else {
+                cur = cur + ch;
+                i++;
+            }
+        } else if (ch == "\"") {
+            inQuotes = true;
+            i++;
+        } else if (ch == ",") {
+            append(fields, cur);
+            cur = "";
+            i++;
+        } else {
+            cur = cur + ch;
+            i++;
+        }
+    }
+    append(fields, cur);
+    return fields;
+}
+
+String _csvEscape(value) {
+    if (_isNull(value)) { return ""; }
+    var text = toString(value);
+    if (text.contains(",") || text.contains("\"") || text.contains("\n")) {
+        return "\"" + text.replace("\"", "\"\"") + "\"";
+    }
+    return text;
+}
+
+String _dtypeName(values) {
+    var seen = "";
+    for v in values {
+        if (!_isNull(v)) {
+            var t = typeOf(v);
+            if (seen == "") { seen = t; }
+            else if (seen != t) {
+                if ((seen == "int" && t == "double") ||
+                    (seen == "double" && t == "int")) {
+                    seen = "double";
+                } else {
+                    return "object";
+                }
+            }
+        }
+    }
+    if (seen == "int") { return "int64"; }
+    if (seen == "double") { return "float64"; }
+    if (seen == "bool") { return "bool"; }
+    return "object";
+}
+
+// ---------- Series ----------
+class Series {
+    dynamic name;
+    List values;
+
+    dynamic _norm() {
+        // Series([1,2,3]) or Series("score", [1,2,3])
+        if (typeOf(name) == "list" && _isNull(values)) {
+            values = name;
+            name = "";
+        }
+        if (_isNull(values)) { values = []; }
+        if (_isNull(name)) { name = ""; }
+        return this;
+    }
+    int size() { _norm(); return len(values); }
+    List shape() { _norm(); return [len(values)]; }
+    bool empty() { _norm(); return len(values) == 0; }
+    List toList() { _norm(); return _copyList(values); }
+    dynamic getItem(idx) { _norm(); return values[idx]; }
+    dynamic setItem(idx, value) { _norm(); values[idx] = value; return value; }
+
+    Series head(n) {
+        _norm();
+        if (_isNull(n)) { n = 5; }
+        var out = [];
+        var i = 0;
+        while (i < n && i < len(values)) { append(out, values[i]); i++; }
+        return Series(name, out);
+    }
+    Series tail(n) {
+        _norm();
+        if (_isNull(n)) { n = 5; }
+        var out = [];
+        var start = len(values) - n;
+        if (start < 0) { start = 0; }
+        var i = start;
+        while (i < len(values)) { append(out, values[i]); i++; }
+        return Series(name, out);
+    }
+    int count() {
+        _norm();
+        var c = 0;
+        for v in values { if (!_isNull(v)) { c++; } }
+        return c;
+    }
+    double sum() {
+        _norm();
+        var total = 0.0;
+        for v in values { if (_isNum(v)) { total = total + v; } }
+        return total;
+    }
+    double mean() {
+        var c = count();
+        if (c == 0) { return 0.0; }
+        return sum() / c;
+    }
+    dynamic min() {
+        _norm();
+        var best = null;
+        for v in values {
+            if (!_isNull(v) && (_isNull(best) || _cmpVals(v, best) < 0)) { best = v; }
+        }
+        return best;
+    }
+    dynamic max() {
+        _norm();
+        var best = null;
+        for v in values {
+            if (!_isNull(v) && (_isNull(best) || _cmpVals(v, best) > 0)) { best = v; }
+        }
+        return best;
+    }
+    double median() {
+        _norm();
+        var nums = [];
+        for v in values { if (_isNum(v)) { append(nums, v); } }
+        if (len(nums) == 0) { return 0.0; }
+        var order = _sortedIndices(nums, true);
+        var sortedVals = [];
+        for i in order { append(sortedVals, nums[i]); }
+        return _percentile(sortedVals, 0.5);
+    }
+    double std() {
+        // sample standard deviation (pandas default, ddof=1)
+        _norm();
+        var c = count();
+        if (c < 2) { return 0.0; }
+        var m = mean();
+        var acc = 0.0;
+        for v in values {
+            if (_isNum(v)) { var d = v - m; acc = acc + d * d; }
+        }
+        return sqrt(acc / (c - 1));
+    }
+    List unique() {
+        _norm();
+        var out = [];
+        for v in values {
+            var found = false;
+            for u in out { if (u == v) { found = true; } }
+            if (!found) { append(out, v); }
+        }
+        return out;
+    }
+    int nunique() { return len(unique()); }
+    Series dropna() {
+        _norm();
+        var out = [];
+        for v in values { if (!_isNull(v)) { append(out, v); } }
+        return Series(name, out);
+    }
+    Series fillna(value) {
+        _norm();
+        var out = [];
+        for v in values { append(out, _isNull(v) ? value : v); }
+        return Series(name, out);
+    }
+    Series sort_values(ascending) {
+        _norm();
+        if (_isNull(ascending)) { ascending = true; }
+        var order = _sortedIndices(values, ascending);
+        var out = [];
+        for i in order { append(out, values[i]); }
+        return Series(name, out);
+    }
+    Series map(fn) {
+        _norm();
+        var out = [];
+        for v in values { append(out, fn(v)); }
+        return Series(name, out);
+    }
+    Series apply(fn) { return map(fn); }
+    Series filter(fn) {
+        _norm();
+        var out = [];
+        for v in values { if (fn(v)) { append(out, v); } }
+        return Series(name, out);
+    }
+    DataFrame value_counts() {
+        _norm();
+        var counts = {};
+        var order = [];
+        for v in values {
+            var key = toString(v);
+            if (counts.has(key)) {
+                counts[key] = counts[key] + 1;
+            } else {
+                counts[key] = 1;
+                append(order, v);
+            }
+        }
+        var keys = [];
+        var cnts = [];
+        for v in order {
+            append(keys, v);
+            append(cnts, counts[toString(v)]);
+        }
+        var idx = _sortedIndices(cnts, false);
+        var sortedKeys = [];
+        var sortedCnts = [];
+        for i in idx {
+            append(sortedKeys, keys[i]);
+            append(sortedCnts, cnts[i]);
+        }
+        var data = {};
+        data["value"] = sortedKeys;
+        data["count"] = sortedCnts;
+        return DataFrame(["value", "count"], data);
+    }
+    // elementwise arithmetic + comparisons (boolean masks like pandas)
+    Series _binary(other, op) {
+        _norm();
+        var out = [];
+        var i = 0;
+        while (i < len(values)) {
+            var a = values[i];
+            var b = other;
+            if (typeOf(other) == "Series") { b = other.values[i]; }
+            else if (typeOf(other) == "list") { b = other[i]; }
+            if (_isNull(a) || _isNull(b)) {
+                append(out, op == "gt" || op == "lt" || op == "ge" ||
+                             op == "le" || op == "eq" || op == "ne" ? false : null);
+            } else if (op == "add") { append(out, a + b); }
+            else if (op == "sub") { append(out, a - b); }
+            else if (op == "mul") { append(out, a * b); }
+            else if (op == "div") { append(out, a / b); }
+            else if (op == "gt") { append(out, a > b); }
+            else if (op == "lt") { append(out, a < b); }
+            else if (op == "ge") { append(out, a >= b); }
+            else if (op == "le") { append(out, a <= b); }
+            else if (op == "eq") { append(out, a == b); }
+            else if (op == "ne") { append(out, a != b); }
+            i++;
+        }
+        return Series(name, out);
+    }
+    Series add(other) { return _binary(other, "add"); }
+    Series sub(other) { return _binary(other, "sub"); }
+    Series mul(other) { return _binary(other, "mul"); }
+    Series div(other) { return _binary(other, "div"); }
+    Series gt(other) { return _binary(other, "gt"); }
+    Series lt(other) { return _binary(other, "lt"); }
+    Series ge(other) { return _binary(other, "ge"); }
+    Series le(other) { return _binary(other, "le"); }
+    Series eq(other) { return _binary(other, "eq"); }
+    Series ne(other) { return _binary(other, "ne"); }
+    String show() {
+        _norm();
+        var out = "";
+        var i = 0;
+        while (i < len(values)) {
+            out = out + toString(i) + "    " + toString(values[i]) + "\n";
+            i++;
+        }
+        out = out + "Name: " + toString(name) + ", dtype: " + _dtypeName(values);
+        return out;
+    }
+}
+
+// ---------- DataFrame ----------
+class DataFrame {
+    dynamic columns;
+    dynamic data;
+
+    dynamic _norm() {
+        // DataFrame({"a": [1,2]}) | DataFrame([{"a":1},{"a":2}])
+        // DataFrame(["a","b"], {"a":[1], "b":[2]})
+        if (typeOf(columns) == "map" && _isNull(data)) {
+            data = columns;
+            columns = data.keys();
+        } else if (typeOf(columns) == "list" && _isNull(data) &&
+                   len(columns) > 0 && typeOf(columns[0]) == "map") {
+            var rows = columns;
+            columns = [];
+            for row in rows {
+                for k in row.keys() {
+                    if (!columns.contains(k)) { append(columns, k); }
+                }
+            }
+            data = {};
+            for c in columns {
+                var colVals = [];
+                for row in rows { append(colVals, row.get(c, null)); }
+                data[c] = colVals;
+            }
+        }
+        if (_isNull(columns)) { columns = []; }
+        if (_isNull(data)) { data = {}; }
+        return this;
+    }
+    int _nrows() {
+        _norm();
+        if (len(columns) == 0) { return 0; }
+        return len(data[columns[0]]);
+    }
+    List shape() { return [_nrows(), len(columns)]; }
+    bool empty() { return _nrows() == 0; }
+    int size() { return _nrows() * len(columns); }
+    List index() { return range(_nrows()); }
+    Map dtypes() {
+        _norm();
+        var out = {};
+        for c in columns { out[c] = _dtypeName(data[c]); }
+        return out;
+    }
+    DataFrame copy() {
+        _norm();
+        var newData = {};
+        for c in columns { newData[c] = _copyList(data[c]); }
+        return DataFrame(_copyList(columns), newData);
+    }
+    Series col(name) {
+        _norm();
+        return Series(name, _copyList(data[name]));
+    }
+    dynamic getItem(key) {
+        _norm();
+        if (typeOf(key) == "string") {
+            return Series(key, _copyList(data[key]));
+        }
+        if (typeOf(key) == "Series") {
+            // boolean mask: df[df["score"] > 50]
+            return _takeMask(key.values);
+        }
+        if (typeOf(key) == "list") {
+            if (len(key) > 0 && typeOf(key[0]) == "bool") {
+                return _takeMask(key);
+            }
+            return select(key);
+        }
+        return null;
+    }
+    dynamic setItem(key, value) {
+        _norm();
+        var vals = value;
+        if (typeOf(value) == "Series") { vals = value.values; }
+        if (!columns.contains(key)) { append(columns, key); }
+        data[key] = _copyList(vals);
+        return value;
+    }
+    DataFrame _takeMask(mask) {
+        var idx = [];
+        var i = 0;
+        while (i < len(mask)) {
+            if (mask[i]) { append(idx, i); }
+            i++;
+        }
+        return _takeRows(idx);
+    }
+    DataFrame _takeRows(indices) {
+        _norm();
+        var newData = {};
+        for c in columns {
+            var colVals = [];
+            for i in indices { append(colVals, data[c][i]); }
+            newData[c] = colVals;
+        }
+        return DataFrame(_copyList(columns), newData);
+    }
+    Map row(i) {
+        _norm();
+        var out = {};
+        for c in columns { out[c] = data[c][i]; }
+        return out;
+    }
+    List to_records() {
+        _norm();
+        var out = [];
+        var i = 0;
+        while (i < _nrows()) { append(out, row(i)); i++; }
+        return out;
+    }
+    Map to_dict() {
+        _norm();
+        var out = {};
+        for c in columns { out[c] = _copyList(data[c]); }
+        return out;
+    }
+    DataFrame head(n) {
+        if (_isNull(n)) { n = 5; }
+        var idx = [];
+        var i = 0;
+        while (i < n && i < _nrows()) { append(idx, i); i++; }
+        return _takeRows(idx);
+    }
+    DataFrame tail(n) {
+        if (_isNull(n)) { n = 5; }
+        var idx = [];
+        var start = _nrows() - n;
+        if (start < 0) { start = 0; }
+        var i = start;
+        while (i < _nrows()) { append(idx, i); i++; }
+        return _takeRows(idx);
+    }
+    DataFrame select(cols) {
+        _norm();
+        var newData = {};
+        for c in cols { newData[c] = _copyList(data[c]); }
+        return DataFrame(_copyList(cols), newData);
+    }
+    DataFrame drop(cols) {
+        _norm();
+        var keep = [];
+        for c in columns {
+            if (!cols.contains(c)) { append(keep, c); }
+        }
+        return select(keep);
+    }
+    DataFrame rename(mapping) {
+        _norm();
+        var newCols = [];
+        var newData = {};
+        for c in columns {
+            var nc = mapping.get(c, c);
+            append(newCols, nc);
+            newData[nc] = _copyList(data[c]);
+        }
+        return DataFrame(newCols, newData);
+    }
+    DataFrame assign(name, values) {
+        var out = copy();
+        var vals = values;
+        if (typeOf(values) == "Series") { vals = values.values; }
+        out[name] = vals;
+        return out;
+    }
+    DataFrame filter(fn) {
+        // functional style: df.filter(row => row["score"] > 50)
+        _norm();
+        var idx = [];
+        var i = 0;
+        while (i < _nrows()) {
+            if (fn(row(i))) { append(idx, i); }
+            i++;
+        }
+        return _takeRows(idx);
+    }
+    DataFrame where(column, op, value) {
+        _norm();
+        var idx = [];
+        var i = 0;
+        while (i < _nrows()) {
+            var v = data[column][i];
+            var ok = false;
+            if (!_isNull(v)) {
+                if (op == ">") { ok = v > value; }
+                else if (op == "<") { ok = v < value; }
+                else if (op == ">=") { ok = v >= value; }
+                else if (op == "<=") { ok = v <= value; }
+                else if (op == "==") { ok = v == value; }
+                else if (op == "!=") { ok = v != value; }
+            }
+            if (ok) { append(idx, i); }
+            i++;
+        }
+        return _takeRows(idx);
+    }
+    DataFrame sort_values(by, ascending) {
+        _norm();
+        if (_isNull(ascending)) { ascending = true; }
+        var order = _sortedIndices(data[by], ascending);
+        return _takeRows(order);
+    }
+    DataFrame sort_by(by, ascending) { return sort_values(by, ascending); }
+    DataFrame sort_index() { return copy(); }
+    DataFrame dropna(subset) {
+        _norm();
+        var checkCols = columns;
+        if (!_isNull(subset)) { checkCols = subset; }
+        var idx = [];
+        var i = 0;
+        while (i < _nrows()) {
+            var ok = true;
+            for c in checkCols {
+                if (_isNull(data[c][i])) { ok = false; }
+            }
+            if (ok) { append(idx, i); }
+            i++;
+        }
+        return _takeRows(idx);
+    }
+    DataFrame fillna(value) {
+        _norm();
+        var newData = {};
+        for c in columns {
+            var colVals = [];
+            for v in data[c] {
+                if (_isNull(v)) {
+                    if (typeOf(value) == "map") { append(colVals, value.get(c, null)); }
+                    else { append(colVals, value); }
+                } else {
+                    append(colVals, v);
+                }
+            }
+            newData[c] = colVals;
+        }
+        return DataFrame(_copyList(columns), newData);
+    }
+    GroupBy groupby(by) { _norm(); return GroupBy(this, by); }
+    GroupBy group_by(by) { return groupby(by); }
+    DataFrame value_counts(column) { return col(column).value_counts(); }
+    dynamic apply(fn, axis) {
+        _norm();
+        if (_isNull(axis) || axis == 0) {
+            // pandas default: apply to each column Series
+            var out = {};
+            for c in columns { out[c] = fn(col(c)); }
+            return out;
+        }
+        var results = [];
+        var i = 0;
+        while (i < _nrows()) { append(results, fn(row(i))); i++; }
+        return Series("", results);
+    }
+    DataFrame map(fn) {
+        _norm();
+        var newData = {};
+        for c in columns {
+            var colVals = [];
+            for v in data[c] { append(colVals, fn(v)); }
+            newData[c] = colVals;
+        }
+        return DataFrame(_copyList(columns), newData);
+    }
+    DataFrame pipe(fn) { return fn(this); }
+    Iloc iloc() { _norm(); return Iloc(this); }
+    Loc loc() { _norm(); return Loc(this); }
+    DataFrame merge(other, on, how) {
+        _norm();
+        other._norm();
+        if (_isNull(how)) { how = "inner"; }
+        var outCols = _copyList(columns);
+        for c in other.columns {
+            if (c != on && !outCols.contains(c)) { append(outCols, c); }
+        }
+        var newData = {};
+        for c in outCols { newData[c] = []; }
+        var i = 0;
+        while (i < _nrows()) {
+            var matched = false;
+            var j = 0;
+            while (j < other._nrows()) {
+                if (data[on][i] == other.data[on][j]) {
+                    matched = true;
+                    for c in outCols {
+                        if (columns.contains(c)) { append(newData[c], data[c][i]); }
+                        else { append(newData[c], other.data[c][j]); }
+                    }
+                }
+                j++;
+            }
+            if (!matched && how == "left") {
+                for c in outCols {
+                    if (columns.contains(c)) { append(newData[c], data[c][i]); }
+                    else { append(newData[c], null); }
+                }
+            }
+            i++;
+        }
+        return DataFrame(outCols, newData);
+    }
+    DataFrame describe() {
+        _norm();
+        var numCols = [];
+        for c in columns {
+            var dt = _dtypeName(data[c]);
+            if (dt == "int64" || dt == "float64") { append(numCols, c); }
+        }
+        var stats = ["count", "mean", "std", "min", "25%", "50%", "75%", "max"];
+        var newData = {};
+        newData["stat"] = stats;
+        for c in numCols {
+            var s = col(c);
+            var nums = [];
+            for v in data[c] { if (_isNum(v)) { append(nums, v); } }
+            var order = _sortedIndices(nums, true);
+            var sortedVals = [];
+            for i in order { append(sortedVals, nums[i]); }
+            newData[c] = [s.count() * 1.0, s.mean(), s.std(), s.min() * 1.0,
+                          _percentile(sortedVals, 0.25),
+                          _percentile(sortedVals, 0.5),
+                          _percentile(sortedVals, 0.75),
+                          s.max() * 1.0];
+        }
+        var outCols = ["stat"];
+        for c in numCols { append(outCols, c); }
+        return DataFrame(outCols, newData);
+    }
+    dynamic info() {
+        _norm();
+        print("<class 'sydrapandas.DataFrame'>");
+        print("RangeIndex: " + toString(_nrows()) + " entries, 0 to " +
+              toString(_nrows() - 1));
+        print("Data columns (total " + toString(len(columns)) + " columns):");
+        var dt = dtypes();
+        var i = 0;
+        for c in columns {
+            var nonNull = 0;
+            for v in data[c] { if (!_isNull(v)) { nonNull++; } }
+            print(" " + toString(i) + "   " + c + "   " + toString(nonNull) +
+                  " non-null   " + dt[c]);
+            i++;
+        }
+        print("dtypes: " + toString(dt));
+        return null;
+    }
+    int to_csv(path) {
+        _norm();
+        var lines = [];
+        var header = [];
+        for c in columns { append(header, _csvEscape(c)); }
+        append(lines, ",".join(header));
+        var i = 0;
+        while (i < _nrows()) {
+            var cells = [];
+            for c in columns { append(cells, _csvEscape(data[c][i])); }
+            append(lines, ",".join(cells));
+            i++;
+        }
+        return writeFile(path, "\n".join(lines) + "\n");
+    }
+    String show() {
+        _norm();
+        var widths = [];
+        for c in columns {
+            var w = len(c);
+            for v in data[c] {
+                var cellLen = len(toString(v));
+                if (cellLen > w) { w = cellLen; }
+            }
+            append(widths, w);
+        }
+        var idxWidth = len(toString(_nrows() - 1));
+        if (idxWidth < 1) { idxWidth = 1; }
+        var out = _padLeft("", idxWidth);
+        var ci = 0;
+        for c in columns {
+            out = out + "  " + _padRight(c, widths[ci]);
+            ci++;
+        }
+        out = out + "\n";
+        var i = 0;
+        while (i < _nrows()) {
+            out = out + _padLeft(toString(i), idxWidth);
+            ci = 0;
+            for c in columns {
+                var cell = toString(data[c][i]);
+                if (_isNum(data[c][i])) {
+                    out = out + "  " + _padLeft(cell, widths[ci]);
+                } else {
+                    out = out + "  " + _padRight(cell, widths[ci]);
+                }
+                ci++;
+            }
+            if (i + 1 < _nrows()) { out = out + "\n"; }
+            i++;
+        }
+        return out;
+    }
+}
+
+// ---------- GroupBy / Iloc / Loc ----------
+class GroupBy {
+    DataFrame df;
+    String by;
+
+    Map _groups() {
+        var groups = {};
+        var order = [];
+        var i = 0;
+        while (i < df._nrows()) {
+            var key = toString(df.data[by][i]);
+            if (!groups.has(key)) {
+                groups[key] = [];
+                append(order, df.data[by][i]);
+            }
+            append(groups[key], i);
+            i++;
+        }
+        var out = {};
+        out["groups"] = groups;
+        out["order"] = order;
+        return out;
+    }
+    DataFrame _agg(funcName) {
+        var g = _groups();
+        var groups = g["groups"];
+        var order = g["order"];
+        var outCols = [by];
+        for c in df.columns {
+            if (c != by) {
+                var dt = _dtypeName(df.data[c]);
+                if (dt == "int64" || dt == "float64" || funcName == "count") {
+                    append(outCols, c);
+                }
+            }
+        }
+        var newData = {};
+        for c in outCols { newData[c] = []; }
+        for keyVal in order {
+            var indices = groups[toString(keyVal)];
+            append(newData[by], keyVal);
+            for c in outCols {
+                if (c == by) { continue; }
+                var vals = [];
+                for i in indices { append(vals, df.data[c][i]); }
+                var s = Series(c, vals);
+                if (funcName == "sum") { append(newData[c], s.sum()); }
+                else if (funcName == "mean") { append(newData[c], s.mean()); }
+                else if (funcName == "count") { append(newData[c], s.count()); }
+                else if (funcName == "min") { append(newData[c], s.min()); }
+                else if (funcName == "max") { append(newData[c], s.max()); }
+                else if (funcName == "std") { append(newData[c], s.std()); }
+                else if (funcName == "median") { append(newData[c], s.median()); }
+            }
+        }
+        return DataFrame(outCols, newData);
+    }
+    DataFrame sum() { return _agg("sum"); }
+    DataFrame mean() { return _agg("mean"); }
+    DataFrame count() { return _agg("count"); }
+    DataFrame min() { return _agg("min"); }
+    DataFrame max() { return _agg("max"); }
+    DataFrame std() { return _agg("std"); }
+    DataFrame median() { return _agg("median"); }
+    DataFrame agg(spec, funcName) {
+        // agg("score", "mean")  or  agg({"score": "mean", "age": "max"})
+        if (typeOf(spec) == "string") {
+            var m = {};
+            m[spec] = funcName;
+            return agg(m, null);
+        }
+        var g = _groups();
+        var groups = g["groups"];
+        var order = g["order"];
+        var outCols = [by];
+        for c in spec.keys() { append(outCols, c); }
+        var newData = {};
+        for c in outCols { newData[c] = []; }
+        for keyVal in order {
+            var indices = groups[toString(keyVal)];
+            append(newData[by], keyVal);
+            for c in spec.keys() {
+                var vals = [];
+                for i in indices { append(vals, df.data[c][i]); }
+                var s = Series(c, vals);
+                var f = spec[c];
+                if (f == "sum") { append(newData[c], s.sum()); }
+                else if (f == "mean") { append(newData[c], s.mean()); }
+                else if (f == "count") { append(newData[c], s.count()); }
+                else if (f == "min") { append(newData[c], s.min()); }
+                else if (f == "max") { append(newData[c], s.max()); }
+                else if (f == "std") { append(newData[c], s.std()); }
+                else if (f == "median") { append(newData[c], s.median()); }
+            }
+        }
+        return DataFrame(outCols, newData);
+    }
+    int ngroups() {
+        var g = _groups();
+        return len(g["order"]);
+    }
+}
+
+class Iloc {
+    DataFrame df;
+    dynamic getItem(idx) {
+        if (typeOf(idx) == "list") { return df._takeRows(idx); }
+        var i = idx;
+        if (i < 0) { i = df._nrows() + i; }
+        var vals = [];
+        for c in df.columns { append(vals, df.data[c][i]); }
+        return Series(toString(i), vals);
+    }
+}
+
+class Loc {
+    DataFrame df;
+    dynamic getItem(idx) {
+        // default RangeIndex: labels are row numbers, same as iloc
+        if (typeOf(idx) == "list") { return df._takeRows(idx); }
+        var vals = [];
+        for c in df.columns { append(vals, df.data[c][idx]); }
+        return Series(toString(idx), vals);
+    }
+}
+
+// ---------- module functions (pandas-style) ----------
+DataFrame read_csv(path) {
+    var text = readFile(path);
+    var lines = text.split("\n");
+    var rows = [];
+    for line in lines {
+        var clean = line;
+        if (len(clean) > 0 && clean[len(clean) - 1] == "\r") {
+            clean = clean.substring(0, len(clean) - 1);
+        }
+        if (clean.trim() != "") { append(rows, clean); }
+    }
+    if (len(rows) == 0) { return DataFrame([], {}); }
+    var header = _parseCsvLine(rows[0]);
+    var data = {};
+    for c in header { data[c] = []; }
+    var r = 1;
+    while (r < len(rows)) {
+        var fields = _parseCsvLine(rows[r]);
+        var ci = 0;
+        for c in header {
+            var raw = "";
+            if (ci < len(fields)) { raw = fields[ci]; }
+            append(data[c], _parseCsvValue(raw));
+            ci++;
+        }
+        r++;
+    }
+    return DataFrame(header, data);
+}
+DataFrame readCsv(path) { return read_csv(path); }
+
+DataFrame concat(frames) {
+    var columns = [];
+    for df in frames {
+        df._norm();
+        for c in df.columns {
+            if (!columns.contains(c)) { append(columns, c); }
+        }
+    }
+    var data = {};
+    for c in columns { data[c] = []; }
+    for df in frames {
+        var i = 0;
+        while (i < df._nrows()) {
+            for c in columns {
+                if (df.columns.contains(c)) { append(data[c], df.data[c][i]); }
+                else { append(data[c], null); }
+            }
+            i++;
+        }
+    }
+    return DataFrame(columns, data);
+}
