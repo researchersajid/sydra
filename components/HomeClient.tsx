@@ -1,9 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { btnGhost, btnGhostHero, btnPrimary, chip, chipOn, codeBlock, wrap } from "@/lib/ui";
 import { heroDemos, styleDemos } from "@/lib/data";
+import { downloadFor, useVisitorSystem } from "@/lib/os";
 
 const chips: [string, string][] = [
   ["students", "Who passed?"],
@@ -15,6 +16,16 @@ const tabs: [string, string][] = [
   ["js", "⚡ JavaScript style"],
   ["dart", "🎯 Dart style"],
 ];
+
+
+const cardDetails: Record<string, { more: string; points: string[]; link: string; linkLabel: string }> = {
+  memorise: { more: "Sydra deliberately keeps the syntax you already know: Python-style comprehensions and indentation-free braces from JavaScript, Dart-style typed declarations when you want them. You choose per variable — var, a type, or nothing — and the language stays one coherent whole underneath.", points: ["Python, JavaScript and Dart styles in one language", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
+  null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
+  data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add pandas — then import pandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
+  ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
+  light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["147 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
+  learn: { more: "Fourteen tutorial chapters walk from your first program to classes, data and packages — every chapter has a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["14 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
+};
 
 export function CopyButton({ text }: { text: string }) {
   const [label, setLabel] = useState("Copy");
@@ -51,10 +62,25 @@ export default function HomeClient() {
   const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("python");
   const [openCard, setOpenCard] = useState<string | null>(null);
+  const [autoCard, setAutoCard] = useState(0);
+  const cardHover = useRef(false);
+  useEffect(() => { // rotating highlight, pauses on hover/open/reduced-motion
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => { if (!cardHover.current && !openCard) setAutoCard((i) => (i + 1) % 6); }, 2800);
+    return () => clearInterval(t);
+  }, [openCard]);
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.python.code);
   const [styleOut, setStyleOut] = useState(styleDemos.python.out);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sys = useVisitorSystem();
+  const os = sys?.os ?? null;
+  const dl = downloadFor(sys);
+  const installTouched = useRef(false);
+  useEffect(() => {
+    if (!os || installTouched.current) return;
+    setInstallTab(os === "windows" ? "windows" : os === "other" ? "source" : "linux");
+  }, [os]);
 
 
   function showStyle(k: string) {
@@ -84,12 +110,12 @@ export default function HomeClient() {
             <motion.h1 {...rise(0.08)} className="mt-[0.35em] mb-[0.3em] text-[clamp(2.9rem,5.2vw,4.7rem)] leading-[1.08] font-extrabold tracking-[-0.03em] max-[1020px]:text-[clamp(2.5rem,9vw,3.6rem)]">The language you<br /><span className="text-iris">already almost know.</span></motion.h1>
             <motion.p {...rise(0.16)} className="mb-[30px] max-w-[34rem] text-[1.28rem] text-[#554e70] max-[700px]:text-[1.12rem] dark:text-[#b9b2d4]">Python&apos;s ease, JavaScript&apos;s flow, Dart&apos;s structure — one coherent syntax, from first script to real app.</motion.p>
             <motion.div {...rise(0.24)} className="-ml-1 flex flex-wrap gap-1.5 max-[700px]:[&>*]:flex-1 max-[700px]:[&>*]:text-center">
-              <a className={btnPrimary} href="/sydra-source.zip" download>⬇ Download &amp; Install</a>
+              <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
               <Link className={btnGhostHero} href="/playground">▶ Try in Browser</Link>
               <Link className={btnGhostHero} href="/tutorial">Get Started</Link>
             </motion.div>
             <motion.div {...rise(0.32)} className="mt-[38px] flex flex-wrap gap-x-[38px] gap-y-[18px] text-[0.95rem] text-muted max-[700px]:grid max-[700px]:grid-cols-2 dark:text-fog [&_b]:block [&_b]:text-[1.15rem] [&_b]:text-ink dark:[&_b]:text-white">
-              <div><b>145 KB</b>source download</div>
+              <div><b>147 KB</b>source download</div>
               <div><b>3 styles</b>Python · JS · Dart</div>
               <div><b>14 chapters</b>step-by-step tutorial</div>
               <div><b>2 ways to run</b>interpret or compile</div>
@@ -116,33 +142,93 @@ export default function HomeClient() {
         </div>
 
       {/* Circles spread in an arc around Sydra (breathing room, not
-          clustered); power flows as a CONTINUOUS smooth stream — an
-          animated gradient beam along each line, no dot particles —
+          clustered); power flows as glowing LIGHT — luminous beams with a
+          white-hot core and smooth light pulses travelling inside, no dots, no dark ribbons —
           into the growing Sydra orb. */}
       <div className="relative mx-auto mt-16 h-[320px] max-w-[1020px] max-[700px]:mt-12 max-[700px]:h-[280px]"
         aria-label="Python, JavaScript and Dart merge into Sydra">
         <svg className="merge-lines absolute inset-0 h-full w-full" viewBox="0 0 1000 320" aria-hidden="true" preserveAspectRatio="none">
           <defs>
-            {([["python", "#f5d13d", 130, 51], ["js", "#a78bfa", 130, 269], ["dart", "#38bdf8", 870, 51]] as const).map(([k, color, x, y]) => (
-              <linearGradient key={k} id={`stream-${k}`} gradientUnits="userSpaceOnUse" x1={x} y1={y} x2="500" y2="186">
-                <stop offset="0" stopColor={color} stopOpacity="0" />
-                <stop offset="0.35" stopColor={color} stopOpacity="0.95" />
-                <stop offset="0.55" stopColor="#ffffff" stopOpacity="1" />
-                <stop offset="0.75" stopColor={color} stopOpacity="0.95" />
-                <stop offset="1" stopColor={color} stopOpacity="0" />
-                <animate attributeName="x1" values={`${x - (500 - x)};${x + (500 - x)}`} dur="2.4s" repeatCount="indefinite" />
-                <animate attributeName="y1" values={`${y - (186 - y)};${y + (186 - y)}`} dur="2.4s" repeatCount="indefinite" />
-                <animate attributeName="x2" values={`${500 - (500 - x)};${500 + (500 - x)}`} dur="2.4s" repeatCount="indefinite" />
-                <animate attributeName="y2" values={`${186 - (186 - y)};${186 + (186 - y)}`} dur="2.4s" repeatCount="indefinite" />
-              </linearGradient>
-            ))}
+            <radialGradient id="sydra-halo">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
+              <stop offset="0.35" stopColor="#c4b5fd" stopOpacity="0.55" />
+              <stop offset="0.7" stopColor="#b8e62e" stopOpacity="0.22" />
+              <stop offset="1" stopColor="#7c6cf0" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient key="python" id="beam-python" gradientUnits="userSpaceOnUse" x1="130" y1="51" x2="500" y2="186">
+              <stop offset="0" stopColor="#d97706" />
+              <stop offset="0.55" stopColor="#b45309" />
+              <stop offset="0.85" stopColor="#f59e0b" />
+              <stop offset="1" stopColor="#92400e" />
+            </linearGradient>
+            <linearGradient key="pulse-python" id="pulse-python" gradientUnits="userSpaceOnUse" x1="130" y1="51" x2="500" y2="186">
+              <stop offset="0" stopColor="#b45309" stopOpacity="0.85" />
+              <stop offset="0.42" stopColor="#fbbf24" stopOpacity="0.9" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.58" stopColor="#fbbf24" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#b45309" stopOpacity="0.85" />
+              <animate attributeName="x1" values="-240;500" dur="2.4s" begin="0s" repeatCount="indefinite" />
+              <animate attributeName="y1" values="-84;186" dur="2.4s" begin="0s" repeatCount="indefinite" />
+              <animate attributeName="x2" values="130;870" dur="2.4s" begin="0s" repeatCount="indefinite" />
+              <animate attributeName="y2" values="51;321" dur="2.4s" begin="0s" repeatCount="indefinite" />
+            </linearGradient>
+            <linearGradient key="js" id="beam-js" gradientUnits="userSpaceOnUse" x1="130" y1="269" x2="500" y2="186">
+              <stop offset="0" stopColor="#7c3aed" />
+              <stop offset="0.55" stopColor="#6d28d9" />
+              <stop offset="0.85" stopColor="#8b5cf6" />
+              <stop offset="1" stopColor="#5b21b6" />
+            </linearGradient>
+            <linearGradient key="pulse-js" id="pulse-js" gradientUnits="userSpaceOnUse" x1="130" y1="269" x2="500" y2="186">
+              <stop offset="0" stopColor="#5b21b6" stopOpacity="0.85" />
+              <stop offset="0.42" stopColor="#a78bfa" stopOpacity="0.9" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.58" stopColor="#a78bfa" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#5b21b6" stopOpacity="0.85" />
+              <animate attributeName="x1" values="-240;500" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
+              <animate attributeName="y1" values="352;186" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
+              <animate attributeName="x2" values="130;870" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
+              <animate attributeName="y2" values="269;103" dur="2.4s" begin="-0.8s" repeatCount="indefinite" />
+            </linearGradient>
+            <linearGradient key="dart" id="beam-dart" gradientUnits="userSpaceOnUse" x1="870" y1="51" x2="500" y2="186">
+              <stop offset="0" stopColor="#0284c7" />
+              <stop offset="0.55" stopColor="#0369a1" />
+              <stop offset="0.85" stopColor="#0ea5e9" />
+              <stop offset="1" stopColor="#075985" />
+            </linearGradient>
+            <linearGradient key="pulse-dart" id="pulse-dart" gradientUnits="userSpaceOnUse" x1="870" y1="51" x2="500" y2="186">
+              <stop offset="0" stopColor="#075985" stopOpacity="0.85" />
+              <stop offset="0.42" stopColor="#38bdf8" stopOpacity="0.9" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.58" stopColor="#38bdf8" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#075985" stopOpacity="0.85" />
+              <animate attributeName="x1" values="1240;500" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
+              <animate attributeName="y1" values="-84;186" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
+              <animate attributeName="x2" values="870;130" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
+              <animate attributeName="y2" values="51;321" dur="2.4s" begin="-1.6s" repeatCount="indefinite" />
+            </linearGradient>
           </defs>
-          <path className="flow python" d="M130 51 C300 51 380 186 500 186" />
-          <path className="flow js" d="M130 269 C300 269 380 186 500 186" />
-          <path className="flow dart" d="M870 51 C700 51 620 186 500 186" />
-          <path className={`stream${mergeKey === "python" ? " on" : ""}`} stroke="url(#stream-python)" d="M130 51 C300 51 380 186 500 186" />
-          <path className={`stream${mergeKey === "js" ? " on" : ""}`} stroke="url(#stream-js)" d="M130 269 C300 269 380 186 500 186" />
-          <path className={`stream${mergeKey === "dart" ? " on" : ""}`} stroke="url(#stream-dart)" d="M870 51 C700 51 620 186 500 186" />
+          <circle className="sydra-halo" cx="500" cy="186" r="96" fill="url(#sydra-halo)" />
+          <g className={`beam ${mergeKey === "python" ? "on" : ""}`}>
+            <path className="beam-under" stroke="#92400e" d="M130 51 C300 51 380 186 500 186" />
+            <path className="beam-glow" stroke="#fbbf24" d="M130 51 C300 51 380 186 500 186" />
+            <path className="beam-body" stroke="url(#beam-python)" d="M130 51 C300 51 380 186 500 186" />
+            <path className="beam-core" stroke="#fff7cc" d="M130 51 C300 51 380 186 500 186" />
+            <path className="beam-pulse" stroke="url(#pulse-python)" d="M130 51 C300 51 380 186 500 186" />
+          </g>
+          <g className={`beam ${mergeKey === "js" ? "on" : ""}`}>
+            <path className="beam-under" stroke="#4c1d95" d="M130 269 C300 269 380 186 500 186" />
+            <path className="beam-glow" stroke="#a78bfa" d="M130 269 C300 269 380 186 500 186" />
+            <path className="beam-body" stroke="url(#beam-js)" d="M130 269 C300 269 380 186 500 186" />
+            <path className="beam-core" stroke="#ede9fe" d="M130 269 C300 269 380 186 500 186" />
+            <path className="beam-pulse" stroke="url(#pulse-js)" d="M130 269 C300 269 380 186 500 186" />
+          </g>
+          <g className={`beam ${mergeKey === "dart" ? "on" : ""}`}>
+            <path className="beam-under" stroke="#0c4a6e" d="M870 51 C700 51 620 186 500 186" />
+            <path className="beam-glow" stroke="#38bdf8" d="M870 51 C700 51 620 186 500 186" />
+            <path className="beam-body" stroke="url(#beam-dart)" d="M870 51 C700 51 620 186 500 186" />
+            <path className="beam-core" stroke="#e0f2fe" d="M870 51 C700 51 620 186 500 186" />
+            <path className="beam-pulse" stroke="url(#pulse-dart)" d="M870 51 C700 51 620 186 500 186" />
+          </g>
         </svg>
         {([["python", "Py", "Python", "left-[13%] top-[16%]", "text-[#211d2e]"],
            ["js", "JS", "JavaScript", "left-[13%] top-[84%]", "text-[#2a1e5c]"],
@@ -166,7 +252,7 @@ export default function HomeClient() {
           </div>
         </div>
       </div>
-      <p className="mx-auto mt-3.5 px-4 text-center text-[0.98rem] text-[#554e70] dark:text-[#b9b2d4]" aria-live="polite">
+      <p className="mx-auto mt-3.5 w-fit max-w-full rounded-full bg-white/80 px-5 py-2 text-center text-[0.98rem] font-semibold text-[#37324f] shadow-[0_2px_14px_rgba(33,29,46,.10)] ring-1 ring-[#37324f]/10 dark:bg-white/10 dark:text-[#e9e5ff] dark:ring-white/15" aria-live="polite">
         {mergeKey === "python" && "Python's ease — readable, friendly, quick to write."}
         {mergeKey === "js" && "JavaScript's flow — templates, arrows, familiar braces."}
         {mergeKey === "dart" && "Dart's structure — typed classes and null safety."}
@@ -177,14 +263,22 @@ export default function HomeClient() {
       <main className={wrap}>
         <motion.section {...inView} className="my-16"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Familiar from line one</h2>
           <p className="text-muted">Write Sydra in the style you already think in — same language underneath.</p>
-          <div className="mx-auto mt-6 max-w-[1180px] overflow-hidden rounded-xl">
-            <div className="flex bg-night" role="tablist">
-              {tabs.map(([k, label]) => (
-                <button key={k} className={`flex-1 cursor-pointer border-0 border-b-[3px] bg-transparent px-1.5 py-[13px] font-bold hover:text-white ${styleKey === k ? "border-lime text-white" : "border-transparent text-fog"}`} onClick={() => showStyle(k)}>{label}</button>
-              ))}
+          <div className="demo-glow relative mx-auto mt-8 max-w-[1020px]">
+            <div className="relative overflow-hidden rounded-[14px] border border-[#37324f] bg-obsidian2 text-left shadow-[0_42px_80px_rgba(20,14,48,.35),0_8px_24px_rgba(20,14,48,.22)]">
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 bg-night px-4 py-[11px] font-mono text-[0.85rem] text-fog">
+                <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
+                <span className="font-bold text-[#e9e5ff]">{styleKey}_style.syd</span>
+                <span className="text-[0.78rem] opacity-85 max-[700px]:hidden">real code · real output</span>
+                <div className="ml-auto flex gap-1" role="tablist" aria-label="Code style">
+                  {tabs.map(([k, label]) => (
+                    <button key={k} role="tab" aria-selected={styleKey === k} onClick={() => showStyle(k)}
+                      className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 font-sans text-[0.85rem] font-bold transition ${styleKey === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              <pre className="m-0 min-h-[280px] overflow-x-auto bg-transparent px-6 py-[22px] font-mono text-[0.95rem] leading-[1.6] text-[#e9e5ff] max-[700px]:min-h-0 max-[700px]:px-4 max-[700px]:py-4 max-[700px]:text-[0.82rem]"><code>{typed}</code></pre>
+              <div className="overflow-x-auto border-t border-[#37324f] bg-night px-5 py-4 font-mono text-[0.95rem] whitespace-pre text-[#e9e5ff] max-[700px]:px-4 max-[700px]:py-3"><span className="mb-1.5 block text-[0.75rem] font-bold tracking-[0.12em] text-lime uppercase">▶ output</span>{styleOut}</div>
             </div>
-            <pre className="m-0 min-h-[280px] overflow-x-auto bg-obsidian2 px-5 py-[18px] font-mono text-[0.9rem] leading-[1.55] text-[#e9e5ff] max-[700px]:min-h-0 max-[700px]:text-[0.82rem]"><code>{typed}</code></pre>
-            <div className="overflow-x-auto border-t border-[#37324f] bg-night px-5 py-4 font-mono text-[0.95rem] whitespace-pre text-[#e9e5ff]"><span className="mb-1.5 block text-[0.75rem] font-bold tracking-[0.12em] text-lime uppercase">▶ output</span>{styleOut}</div>
           </div>
           <p className="text-muted" style={{ textAlign: "center" }}>Real Sydra code, real output —{" "}
             <Link href={`/playground?code=${encodeURIComponent(styleDemos[styleKey].code)}`}><strong>run and edit it yourself →</strong></Link></p>
@@ -203,13 +297,16 @@ export default function HomeClient() {
             ["ship","🚀","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
              "sydra compile app.syd\n./app","a standalone program, no Python needed"],
             ["light","🪶","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
-             "145 KB  source download\n8.9 MB  Linux executable","small enough for modest hardware"],
+             "147 KB  source download\n8.9 MB  Linux executable","small enough for modest hardware"],
             ["learn","📚","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
              'print("Hello, Sydra!")',"Hello, Sydra!"],
-          ] as const).map(([id, icon, title, body, code, out]) => {
+          ] as const).map(([id, icon, title, body, code, out], idx) => {
             const open = openCard === id;
             return (
-            <div key={id} className={`card icard rounded-[18px] p-[26px]${open ? " open" : ""}`}
+            <motion.div key={id} className={`card icard rounded-[18px] p-[26px]${open ? " open" : ""}${autoCard === idx && !open ? " auto" : ""}`}
+              initial={{ opacity: 0.92, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.45, delay: idx * 0.08, ease: "easeOut" }}
+              onMouseEnter={() => { cardHover.current = true; }} onMouseLeave={() => { cardHover.current = false; }}
               onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect();
                 e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
                 e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); }}>
@@ -224,23 +321,30 @@ export default function HomeClient() {
               {open ? (
                 <motion.div key="ex" id={`card-${id}`} className="relative z-[1] mt-4 overflow-hidden"
                   initial={{ height: 0, opacity: 0.9 }} animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0.9 }} transition={{ duration: 0.3, ease: "easeOut" }}>
-                  <pre className="m-0 overflow-x-auto rounded-xl bg-obsidian px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{code}</code></pre>
+                  exit={{ height: 0, opacity: 0.9 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
+                  <p className="m-0 text-[0.95rem] leading-relaxed text-muted">{cardDetails[id].more}</p>
+                  <ul className="mt-3 mb-0 list-none space-y-1.5 p-0">
+                    {cardDetails[id].points.map((pt) => (
+                      <li key={pt} className="flex gap-2 text-[0.92rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
+                    ))}
+                  </ul>
+                  <pre className="mt-4 mb-0 overflow-x-auto rounded-xl bg-obsidian px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{code}</code></pre>
                   <p className="mx-0.5 mt-2 mb-0 font-mono text-[0.86rem] text-muted"><b className="text-[#4c7a06] dark:text-lime">▶</b> {out}</p>
+                  <Link href={cardDetails[id].link} className="mt-3.5 inline-block font-bold text-iris-d no-underline hover:underline dark:text-[#bdb4f2]">{cardDetails[id].linkLabel} →</Link>
                 </motion.div>
-              ) : <p className="relative z-[1] mt-3.5 text-[0.85rem] font-bold text-[var(--accent)]">See a tiny example →</p>}
+              ) : <p className="relative z-[1] mt-3.5 text-[0.85rem] font-bold text-[var(--accent)]">👆 Tap to see a tiny example →</p>}
               </AnimatePresence>
-            </div>
+            </motion.div>
             );
           })}
         </div></motion.section>
 
 
         <motion.section {...inView} className="my-16" id="install"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Install Sydra properly</h2>
-          <p className="max-w-[80ch] text-muted">Linux: the standalone executable, no Python setup. Everyone else: the 145 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.</p>
+          <p className="max-w-[80ch] text-muted">Linux: the standalone executable, no Python setup. Everyone else: the 147 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.</p>
           <p>
             <a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (8.9 MB, no Python needed)</a>
-            <a className={btnGhost} href="/sydra-source.zip" download>⬇ Source code .zip (145 KB)</a>
+            <a className={btnGhost} href="/sydra-source.zip" download>⬇ Source code .zip (147 KB)</a>
           </p>
           <div className="mt-8 max-w-3xl overflow-hidden rounded-2xl border border-[#37324f] bg-obsidian shadow-[0_30px_60px_rgba(20,14,48,.30)]">
             <div className="flex flex-wrap items-center gap-3 bg-night px-4 py-2.5">
@@ -248,7 +352,7 @@ export default function HomeClient() {
               <span className="font-mono text-[0.85rem] font-bold text-[#e9e5ff]">{installTab === "windows" ? "PowerShell" : "Terminal"}</span>
               <div className="ml-auto flex gap-1" role="tablist" aria-label="Operating system">
                 {([["linux", "🐧 Linux / macOS"], ["windows", "🪟 Windows"], ["source", "📦 Source"]] as const).map(([k, label]) => (
-                  <button key={k} role="tab" aria-selected={installTab === k} onClick={() => setInstallTab(k)}
+                  <button key={k} role="tab" aria-selected={installTab === k} onClick={() => { installTouched.current = true; setInstallTab(k); }}
                     className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 text-[0.85rem] font-bold transition ${installTab === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{label}</button>
                 ))}
               </div>
@@ -266,11 +370,12 @@ export default function HomeClient() {
                   <p className="mb-0 text-[0.92rem] text-fog">Prefer the file yourself? <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code> — installs to <code>~/.local/bin</code> (<code>--system</code> for <code>/usr/local/bin</code>). 64-bit Linux, glibc 2.39+.</p>
                 </>}
                 {installTab === "windows" && <>
-                  <p className="mt-0">Download <code>sydra-source.zip</code>, unzip it (right-click → Extract All), open the <code>sydra</code> folder, type <code>cmd</code> in its address bar, then:</p>
-                  <Cmd text={"sydra.bat run examples\hello.syd"} />
-                  <p>With the <code>SydraSetup.exe</code> installer, PATH is set for you — open a <strong className="text-white">new</strong> CMD or PowerShell and verify:</p>
+                  <p className="mt-0"><strong className="text-white">One line</strong> — paste in PowerShell, press Enter. It downloads <code>SydraSetup.exe</code> and runs the installer, which adds <code>sydra</code> to PATH automatically. No Python needed:</p>
+                  <Cmd text="irm https://sydra-lang.vercel.app/install.ps1 | iex" />
+                  <p>Or download the installer yourself: <a className="font-bold text-lime underline" href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">⬇ SydraSetup.exe</a> — then open a <strong className="text-white">new</strong> CMD or PowerShell and verify:</p>
                   <Cmd text="sydra --version" />
-                  <p className="mb-0 text-[0.92rem] text-fog">Honest status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> (no Python needed) are produced by one script, <code>windows/build_windows.bat</code> in the source zip, on a Windows PC — a Windows .exe cannot be built on Linux. From source, add the unzipped folder to PATH (Settings → Environment Variables → Path → New) and <code>sydra --version</code> works anywhere.</p>
+                  <Cmd text="sydra repl" />
+                  <p className="mb-0 text-[0.92rem] text-fog">Honest status: the Windows installer is built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the one-line command and download work once the first release is published. Until then, unzip <code>sydra-source.zip</code> and run <code>{"sydra.bat run examples\\hello.syd"}</code> (Python 3 required from source).</p>
                 </>}
                 {installTab === "source" && <>
                   <p className="mt-0">Plain text, 581 KB across 36 files. Needs <strong className="text-white">Python 3</strong> to run from source:</p>
@@ -290,7 +395,7 @@ export default function HomeClient() {
 
         <motion.section {...inView} className="my-16 rounded-2xl bg-[linear-gradient(135deg,#241f3d,#171423)] px-6 py-11 text-center text-[#f4f1ff] shadow-[0_24px_50px_rgba(33,29,46,.18)]"><h2 className="text-[2.1rem] font-bold tracking-[-0.02em]">Curious what is inside?</h2>
           <p className="text-muted">Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.</p>
-          <a className={btnPrimary} href="/sydra-source.zip" download>⬇ Download &amp; Install</a>
+          <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
           <Link className={btnGhostHero} href="/playground">▶ Open the Playground</Link>
           <Link className={btnGhostHero} href="/tutorial">Read the Tutorial</Link>
         </motion.section>
