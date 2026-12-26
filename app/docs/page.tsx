@@ -33,7 +33,7 @@ export default function Page() {
         </aside>
         <div className="maincol">
           <h2 id="install">Install</h2>
-          <p><strong>Linux (no Python needed) — one line:</strong> copy this, paste it in a terminal and press Enter. It downloads Sydra automatically, verifies the checksum and installs it; no file to download by hand. Then <code>sydra</code> works from any terminal, like Python.</p>
+          <p><strong>Linux / macOS — one line:</strong> copy this, paste it in a terminal and press Enter. It downloads Sydra automatically, verifies the checksum and installs it; no file to download by hand. Linux gets the standalone executable (no Python); macOS gets the source install (Python 3 required, untested on a real Mac). Then <code>sydra</code> works from any terminal, like Python.</p>
           <pre className="plain"><code>{`curl -fsSL https://sydra-lang.vercel.app/install.sh | sh
 
 # open a NEW terminal, then verify:
