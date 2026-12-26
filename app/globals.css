@@ -105,31 +105,45 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   }
   @keyframes ripple-out{0%,36%{transform:scale(1);opacity:0}42%{transform:scale(1.06);opacity:.55}64%,100%{transform:scale(1.62);opacity:0}}
 
-  /* Cards: premium, restrained (Linear/Vercel-like) — clean white
-     surface, hairline border, soft shadow, accent only in the icon
-     glyph/checks. No gradient bars, corner glows or muddy tints. */
-  .card{--accent:#7c6cf0;position:relative;
-    border:1px solid var(--line);background:var(--card);
-    box-shadow:0 1px 2px rgba(33,29,46,.05),0 8px 24px rgba(33,29,46,.05);
-    transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-  .card:hover{transform:translateY(-3px);
-    border-color:color-mix(in srgb,var(--accent) 38%,var(--line));
-    box-shadow:0 2px 4px rgba(33,29,46,.06),0 16px 36px rgba(33,29,46,.10)}
-  .card:nth-child(6n+1){--accent:#7c6cf0}.card:nth-child(6n+2){--accent:#65a30d}
-  .card:nth-child(6n+3){--accent:#0284c7}.card:nth-child(6n+4){--accent:#d97706}
-  .card:nth-child(6n+5){--accent:#0f766e}.card:nth-child(6n){--accent:#e11d63}
-  html[data-theme="dark"] .card{box-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.28)}
-  html[data-theme="dark"] .card:hover{box-shadow:0 2px 4px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.42)}
-  .cardicon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;font-size:1.3rem;line-height:1;
-    background:color-mix(in srgb,var(--accent) 8%,var(--card));
-    border:1px solid color-mix(in srgb,var(--accent) 20%,var(--line));
-    transition:transform .2s ease}
-  .card:hover .cardicon{transform:translateY(-1px)}
-  .cardchev{border:1px solid var(--line);color:var(--muted);background:transparent}
-  .card.icard.open{border-color:color-mix(in srgb,var(--accent) 42%,var(--line));
-    box-shadow:0 2px 4px rgba(33,29,46,.06),0 18px 40px rgba(33,29,46,.11)}
-  .card.icard.open .cardchev{transform:rotate(45deg);color:var(--accent);
-    border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+  /* Cards: vibrant premium with FEEL — soft gradient tint per accent,
+     glowing gradient icon tile, depth shadow, hover lift + accent glow.
+     Tasteful: tint stays light in light theme, richer in dark, never muddy. */
+  .card{--accent:#7c6cf0;--accent2:#b8e62e;position:relative;overflow:hidden;isolation:isolate;
+    border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 13%,var(--card)) 0%,var(--card) 55%,color-mix(in srgb,var(--accent2) 7%,var(--card)) 100%);
+    box-shadow:0 2px 4px rgba(33,29,46,.06),0 14px 34px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.65);
+    transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;z-index:0;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.9}
+  .card::after{content:"";position:absolute;top:-70px;right:-70px;width:190px;height:190px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 30%,transparent),transparent 68%);
+    filter:blur(6px);opacity:.75;transition:opacity .25s ease,transform .25s ease}
+  .card:hover{transform:translateY(-6px);
+    border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
+    box-shadow:0 4px 8px rgba(33,29,46,.08),0 24px 48px color-mix(in srgb,var(--accent) 30%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
+  .card:hover::after{opacity:1;transform:scale(1.18)}
+  .card:nth-child(6n+1){--accent:#7c3aed;--accent2:#38bdf8}.card:nth-child(6n+2){--accent:#65a30d;--accent2:#14b8a6}
+  .card:nth-child(6n+3){--accent:#0284c7;--accent2:#7c6cf0}.card:nth-child(6n+4){--accent:#d97706;--accent2:#e11d63}
+  .card:nth-child(6n+5){--accent:#0f766e;--accent2:#84cc16}.card:nth-child(6n){--accent:#db2777;--accent2:#f59e0b}
+  html[data-theme="dark"] .card{
+    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 20%,var(--card)) 0%,var(--card) 58%,color-mix(in srgb,var(--accent2) 10%,var(--card)) 100%);
+    box-shadow:0 2px 4px rgba(0,0,0,.35),0 16px 38px rgba(0,0,0,.4),0 10px 30px color-mix(in srgb,var(--accent) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
+  html[data-theme="dark"] .card:hover{
+    box-shadow:0 4px 8px rgba(0,0,0,.4),0 26px 52px rgba(0,0,0,.5),0 14px 42px color-mix(in srgb,var(--accent) 42%,transparent)}
+  .cardicon{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;font-size:1.55rem;line-height:1;
+    background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 88%,white),var(--accent) 55%,color-mix(in srgb,var(--accent) 72%,black));
+    border:1px solid color-mix(in srgb,var(--accent) 55%,white);
+    box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 45%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover .cardicon{transform:translateY(-2px) scale(1.06) rotate(-3deg);
+    box-shadow:0 12px 26px color-mix(in srgb,var(--accent) 55%,transparent),0 0 28px color-mix(in srgb,var(--accent) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
+  .cardchev{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 10%,var(--card));
+    box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .card.icard.open{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));
+    box-shadow:0 4px 8px rgba(33,29,46,.08),0 26px 52px color-mix(in srgb,var(--accent) 34%,transparent)}
+  .card.icard.open .cardchev{transform:rotate(45deg);color:#fff;background:var(--accent);
+    border-color:var(--accent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 
   /* Playground IDE: theme variables, highlight overlay, token colours.
      Layout of the panes is utilities in PlaygroundClient. */
