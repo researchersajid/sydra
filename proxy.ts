@@ -18,6 +18,7 @@ export function proxy(request: NextRequest) {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "frame-src 'self'",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
@@ -29,5 +30,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|sydra-source.zip|sydra-linux-x86_64.tar.gz|sydra.py|SYDRA_BOOK.md).*)" }],
+  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|sydra-source.zip|sydra-linux-x86_64.tar.gz|sydra.py|SYDRA_BOOK.md|sydra-book.pdf).*)" }],
 };

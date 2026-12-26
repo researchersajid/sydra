@@ -15,7 +15,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The book PDF is embedded in an iframe on /book so visitors can
+      // scroll/read it inside the site (download stays optional).
+      // Same-origin framing only; every other page stays DENY.
+      { source: "/sydra-book.pdf", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+    ];
   },
 };
 export default nextConfig;
