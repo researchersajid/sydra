@@ -49,7 +49,6 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           <Link href="/playground" className={sideLink}>Playground</Link>
           <Link href="/book" className={`${sideLink} font-bold`}>📖 The Complete Book</Link>
           <a href="/book#pdf" className={sideLink}>📖 Book PDF — read here</a>
-          <Link href="/book/bengali" className={`${sideLink} text-[0.85rem] opacity-70`}>বাংলা বই (optional)</Link>
         </aside>
 
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
