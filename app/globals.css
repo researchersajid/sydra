@@ -52,35 +52,36 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
     background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(56,189,248,.14) 70%,transparent);
     filter:blur(42px); opacity:.55; }
 
-  /* Three languages merge into Sydra — light packets + growing orb.
-     Distinct glowing packets (SMIL animateMotion in HomeClient) travel
-     with clear spacing from Python / JavaScript / Dart into Sydra; the
-     orb/halo pulse in the same rhythm as packets arrive. */
-  /* Glowing light beams: wide soft bloom + saturated body + white-hot
-     core, with separate light packets travelling along it.
-     Saturated colours + shadow glow so they shine on the LIGHT theme
-     too — never dark ribbons, never dots. Hover/select intensifies. */
+  /* Three languages merge into Sydra — seamless linear current of light.
+     A repeating gradient sweep (SMIL in HomeClient) travels continuously
+     inside each beam like water/power current: no dots, no balls, no
+     visible start/end. Saturated colours + shadow glow so it shines on
+     the LIGHT theme too. Hover/select intensifies. */
   .merge-lines path{fill:none;stroke-linecap:round}
   /* LIGHT theme first: deep saturated beams + dark underlay outline so the
      flow is unmistakable on cream (white core/pulse alone vanished there). */
   .merge-lines .beam-under{stroke-width:13;opacity:.16;transition:opacity .3s,stroke-width .3s}
   .merge-lines .beam-glow{stroke-width:24;opacity:.38;filter:blur(8px);transition:opacity .3s,stroke-width .3s}
-  .merge-lines .beam-body{stroke-width:7;opacity:.55;filter:drop-shadow(0 2px 6px rgba(33,29,46,.35)) drop-shadow(0 0 9px rgba(124,58,237,.45));transition:opacity .3s,stroke-width .3s}
-  .merge-lines .beam-core{stroke-width:2.2;opacity:.55;filter:drop-shadow(0 0 3px rgba(33,29,46,.45));transition:stroke-width .3s}
-  /* Distinct light packets with spacing — direction unmistakable. */
-  .merge-lines .packet{filter:drop-shadow(0 0 7px rgba(255,255,255,.9)) drop-shadow(0 2px 7px rgba(33,29,46,.35))}
-  .merge-lines .beam.on .packet{filter:drop-shadow(0 0 11px rgba(255,255,255,1)) drop-shadow(0 2px 9px rgba(33,29,46,.4))}
+  .merge-lines .beam-body{stroke-width:8.5;opacity:.9;filter:drop-shadow(0 2px 6px rgba(33,29,46,.35)) drop-shadow(0 0 9px rgba(124,58,237,.45));transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam-core{stroke-width:2.6;opacity:.95;filter:drop-shadow(0 0 3px rgba(33,29,46,.45));transition:stroke-width .3s}
+  /* Continuous current layers: wide soft sweep + bright white-hot sweep,
+     both blurred so the moving light has no hard edges. */
+  .merge-lines .beam-flow-glow{stroke-width:16;opacity:.5;filter:blur(7px);transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam-flow{stroke-width:6;opacity:.95;filter:blur(2.5px) drop-shadow(0 0 6px rgba(255,255,255,.85));transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam.on .beam-flow-glow{stroke-width:24;opacity:.75}
+  .merge-lines .beam.on .beam-flow{stroke-width:9;opacity:1}
   .merge-lines .beam-label{font:700 19px var(--font-sans,system-ui);fill:#4a4364;paint-order:stroke;stroke:rgba(255,252,245,.92);stroke-width:6px;stroke-linejoin:round;letter-spacing:.02em}
   html[data-theme="dark"] .merge-lines .beam-label{fill:#e9e5ff;stroke:rgba(18,16,28,.92)}
   .merge-lines .beam.on .beam-under{stroke-width:17;opacity:.24}
   .merge-lines .beam.on .beam-glow{stroke-width:34;opacity:.55}
-  .merge-lines .beam.on .beam-body{stroke-width:9.5;opacity:.8}
+  .merge-lines .beam.on .beam-body{stroke-width:11;opacity:1}
   .merge-lines .beam.on .beam-core{stroke-width:3.6}
   html[data-theme="dark"] .merge-lines .beam-under{opacity:.10}
   html[data-theme="dark"] .merge-lines .beam-glow{opacity:.42}
   html[data-theme="dark"] .merge-lines .beam.on .beam-glow{opacity:.62}
   html[data-theme="dark"] .merge-lines .beam-body{filter:drop-shadow(0 0 13px rgba(167,139,250,.85))}
-  html[data-theme="dark"] .merge-lines .packet{filter:drop-shadow(0 0 10px rgba(255,255,255,.95))}
+  html[data-theme="dark"] .merge-lines .beam-flow-glow{opacity:.65}
+  html[data-theme="dark"] .merge-lines .beam.on .beam-flow-glow{opacity:.9}
   .merge-lines .sydra-halo{transform-origin:500px 186px;animation:halo-pulse .9s ease-in-out infinite}
   @keyframes halo-pulse{0%,100%{transform:scale(.88);opacity:.75}50%{transform:scale(1.14);opacity:1}}
   .orb{animation:floaty 4.5s ease-in-out infinite}
@@ -160,7 +161,7 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
 
   @media(prefers-reduced-motion:reduce){
     .orb,.orb.sydra,.orb.sydra .ripple,.merge-lines .sydra-halo{animation:none}
-    .merge-lines .packet{display:none}
+    .merge-lines .beam-flow,.merge-lines .beam-flow-glow{display:none}
     .card,.cardicon{transition:none}
     .card:hover{transform:none}.card:hover .cardicon{transform:none}
   }
