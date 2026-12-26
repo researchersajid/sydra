@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { chrome, useLang } from "@/lib/i18n";
 
 type Choice = "light" | "dark" | "system";
 
@@ -18,9 +19,11 @@ export function applyTheme(choice: Choice) {
 }
 
 const ICONS: Record<Choice, string> = { light: "☀", dark: "🌙", system: "◐" };
-const LABELS: Record<Choice, string> = { light: "Light", dark: "Dark", system: "System" };
+
 
 export default function ThemeSwitcher() {
+  const t = chrome[useLang().lang];
+  const LABELS: Record<Choice, string> = { light: t.light, dark: t.dark, system: t.system };
   const [choice, setChoice] = useState<Choice>("light");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -64,13 +67,13 @@ export default function ThemeSwitcher() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Theme: ${LABELS[choice]}. Change theme`}
-        title={`Theme: ${LABELS[choice]}`}
+        aria-label={`${t.theme}: ${LABELS[choice]}`}
+        title={`${t.theme}: ${LABELS[choice]}`}
       >
         {ICONS[choice]}
       </button>
       {open && (
-        <span className="absolute top-[calc(100%+8px)] right-0 z-[60] flex min-w-[150px] flex-col gap-0.5 rounded-[14px] border border-line bg-card p-1.5 shadow-[0_16px_40px_rgba(20,16,40,.18)] dark:border-[#37324f] dark:bg-obsidian2 dark:text-[#e8e4f8]" role="menu" aria-label="Theme">
+        <span className="absolute top-[calc(100%+8px)] right-0 z-[60] flex min-w-[150px] flex-col gap-0.5 rounded-[14px] border border-line bg-card p-1.5 shadow-[0_16px_40px_rgba(20,16,40,.18)] dark:border-[#37324f] dark:bg-obsidian2 dark:text-[#e8e4f8]" role="menu" aria-label={t.theme}>
           {(Object.keys(LABELS) as Choice[]).map((c) => (
             <button
               key={c}
