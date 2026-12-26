@@ -46,14 +46,14 @@ export function pick<T>(lang: Lang, en: T, bn: T): T {
 export const chrome = {
   en: {
     home: "Home", tutorial: "Tutorial", playground: "Playground", docs: "Docs",
-    book: "Book", bookHref: "/book", packages: "Packages", releases: "Releases", download: "Download",
+    book: "Book", bookHref: "/book", packages: "Packages", benchmarks: "Benchmarks", releases: "Releases", download: "Download",
     createdBy: "Created by", backToTop: "Back to top",
     theme: "Theme", light: "Light", dark: "Dark", system: "System",
     copy: "Copy", copied: "Copied ✓",
   },
   bn: {
     home: "হোম", tutorial: "টিউটোরিয়াল", playground: "প্লেগ্রাউন্ড", docs: "ডকস",
-    book: "বই", bookHref: "/book/bengali", packages: "প্যাকেজ", releases: "রিলিজ", download: "ডাউনলোড",
+    book: "বই", bookHref: "/book/bengali", packages: "প্যাকেজ", benchmarks: "বেঞ্চমার্ক", releases: "রিলিজ", download: "ডাউনলোড",
     createdBy: "তৈরি করেছেন", backToTop: "উপরে যান",
     theme: "থিম", light: "হালকা", dark: "গাঢ়", system: "সিস্টেম",
     copy: "কপি", copied: "কপি হয়েছে ✓",
