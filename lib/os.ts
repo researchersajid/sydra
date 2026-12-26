@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export type VisitorOS = "windows" | "linux" | "macos" | "other";
+export type VisitorOS = "windows" | "linux" | "macos" | "mobile" | "other";
 export type VisitorArch = "x64" | "arm64" | "x86" | "arm" | "unknown";
 
 export interface VisitorSystem {
@@ -15,6 +15,7 @@ const OS_LABEL: Record<VisitorOS, string> = {
   windows: "Windows",
   linux: "Linux",
   macos: "macOS",
+  mobile: "Mobile",
   other: "your system",
 };
 const ARCH_LABEL: Record<VisitorArch, string> = {
@@ -64,14 +65,17 @@ export function useVisitorSystem(): VisitorSystem | null {
       const hint = `${platformHint} ${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`.toLowerCase();
       if (arch === "unknown") arch = archFromHint(hint);
       // Apple Silicon / modern Macs report Intel in UA; leave unknown rather than guess.
-      const os: VisitorOS = /win/.test(hint)
-        ? "windows"
-        : /mac|iphone|ipad|ipod/.test(hint)
-          ? "macos"
-          : /linux|x11|cros|android/.test(hint)
-            ? "linux"
-            : "other";
-      if (!cancelled) setSys({ os, arch, label: `${OS_LABEL[os]} · ${ARCH_LABEL[arch]}` });
+      // Mobile first: phones/tablets get the playground, not a desktop OS.
+      const os: VisitorOS = /android|iphone|ipad|ipod|mobile|tablet/.test(hint)
+        ? "mobile"
+        : /win/.test(hint)
+          ? "windows"
+          : /mac/.test(hint)
+            ? "macos"
+            : /linux|x11|cros/.test(hint)
+              ? "linux"
+              : "other";
+      if (!cancelled) setSys({ os, arch, label: os === "mobile" ? "Mobile phone / tablet" : `${OS_LABEL[os]} · ${ARCH_LABEL[arch]}` });
     })();
     return () => { cancelled = true; };
   }, []);
@@ -89,13 +93,16 @@ export const WINDOWS_EXE =
 /** True when we have no native build for this arch (ARM / 32-bit):
  *  source zip + honest note, never a faked build. */
 export function needsSource(sys: VisitorSystem | null): boolean {
-  return !!sys && (sys.arch === "arm64" || sys.arch === "arm" || sys.arch === "x86") && sys.os !== "macos";
+  return !!sys && sys.os !== "mobile" && (sys.arch === "arm64" || sys.arch === "arm" || sys.arch === "x86") && sys.os !== "macos";
 }
 
 /** Direct download for the detected OS/arch (hero / closing CTA). */
 export function downloadFor(sys: VisitorSystem | null): { href: string; label: string; download: boolean } {
   if (needsSource(sys)) {
     return { href: "/sydra-source.zip", label: `⬇ Download source (${ARCH_LABEL[sys!.arch]})`, download: true };
+  }
+  if (sys?.os === "mobile") {
+    return { href: "/playground", label: "▶ Try Sydra in the Playground", download: false };
   }
   switch (sys?.os) {
     case "windows":

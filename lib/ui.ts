@@ -1,8 +1,8 @@
 // Shared Tailwind utility strings (v4 migration). One place for the
 // repeated button / container / code-block recipes; everything else is
 // utilities inline in markup.
-export const wrap = "mx-auto max-w-[1440px] px-[clamp(20px,4vw,48px)]";
-export const page = "mx-auto max-w-[1440px] px-[clamp(20px,4vw,48px)] pt-8 pb-2 max-[700px]:pt-[22px]";
+export const wrap = "mx-auto max-w-[1440px] px-[clamp(16px,4vw,48px)]";
+export const page = "mx-auto max-w-[1440px] px-[clamp(16px,4vw,48px)] pt-8 pb-2 max-[700px]:pt-[22px]";
 export const btn =
   "m-1 inline-block cursor-pointer rounded-[10px] border-0 px-7 py-[13px] text-base font-bold no-underline transition duration-150 hover:-translate-y-0.5 max-[700px]:px-[22px] max-[700px]:py-3.5";
 export const btnPrimary = `${btn} bg-iris text-white hover:bg-iris-d`;
@@ -18,7 +18,7 @@ export const codeBlock =
 export const outBlock =
   "overflow-x-auto rounded-xl bg-[#0b2e1f] p-[18px] text-left font-mono text-[0.95rem] text-[#b7f4d2]";
 export const h1 = "my-[0.4em] text-[clamp(2.3rem,6vw,3.8rem)] leading-[1.08] font-extrabold tracking-[-0.03em]";
-export const h2 = "text-[2.1rem] font-bold tracking-[-0.02em]";
+export const h2 = "text-[2.1rem] leading-tight max-[700px]:text-[1.65rem] font-bold tracking-[-0.02em]";
 export const muted = "text-muted";
 export const sideLink =
   "flex items-center gap-[9px] rounded-lg px-2.5 py-[7px] text-[0.95rem] font-semibold text-ink no-underline hover:bg-line";
