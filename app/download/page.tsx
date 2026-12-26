@@ -15,6 +15,9 @@ export default function Page() {
         <div className="card">
           <h3>🐧 Linux executable</h3>
           <p>Standalone <code>sydra</code> binary, 8.9 MB. No Python needed. 64-bit Linux, glibc 2.39+.</p>
+          <p><strong>One line (Linux &amp; macOS):</strong> copy, paste in a terminal, press Enter — it downloads and installs automatically. macOS uses the source install (Python 3 required):</p>
+          <pre className="plain"><code>curl -fsSL https://sydra-lang.vercel.app/install.sh | sh</code></pre>
+          <p>Then open a new terminal and check <code>sydra --version</code>. Or download the file yourself:</p>
           <a className="btn primary" href="/sydra-linux-x86_64.tar.gz" download>⬇ sydra-linux-x86_64.tar.gz</a>
         </div>
         <div className="card">
