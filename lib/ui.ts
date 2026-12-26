@@ -10,8 +10,9 @@ export const btnGhost = `${btn} border-2 border-iris bg-transparent text-iris-d 
 export const btnGhostHero =
   `${btn} border-2 border-[#c9c0f5] bg-white/60 text-iris-d dark:border-ghostline dark:bg-transparent dark:text-mist`;
 export const chip =
-  "cursor-pointer rounded-full border border-[#d9d0f2] bg-white/65 px-4 py-2 font-semibold text-[#4a4364] transition hover:border-iris hover:text-iris-d dark:border-ghostline dark:bg-transparent dark:text-mist dark:hover:text-white";
-export const chipOn = "border-iris bg-iris text-white hover:text-white dark:border-iris dark:bg-iris";
+  "cursor-pointer rounded-full border border-[#e2e8f0] bg-white px-4 py-2 font-semibold text-[#475569] shadow-[0_1px_3px_rgba(15,23,42,.08)] transition hover:border-[#c4b5fd] hover:text-iris-d hover:shadow-[0_4px_14px_rgba(109,40,217,.14)] dark:border-[#3b3557] dark:bg-[#1e1a30] dark:text-mist dark:shadow-none dark:hover:border-iris dark:hover:text-white";
+export const chipOn =
+  "border-iris bg-gradient-to-b from-[#7c3aed] to-iris text-white shadow-[0_6px_18px_rgba(109,40,217,.35)] hover:border-iris hover:text-white dark:border-iris dark:bg-iris";
 export const codeBlock =
   "overflow-x-auto rounded-xl bg-obsidian p-5 text-left font-mono text-[0.95rem] leading-[1.6] text-[#e9e5ff]";
 export const outBlock =
