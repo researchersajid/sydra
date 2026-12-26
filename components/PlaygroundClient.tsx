@@ -57,7 +57,7 @@ var s = Student("Rahim", 92);
 print("\${s.name}: \${s.score} (\${s.grade()})");`,
   },
   {
-    label: "Pandas 📦",
+    label: "SydraPandas 📦",
     code: `import sydrapandas as pd;
 var df = pd.DataFrame({"name": ["Rahim", "Karim", "Fatema"], "score": [92, 64, 88]});
 print(df[df["score"] > 80].show());

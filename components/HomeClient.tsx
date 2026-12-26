@@ -139,7 +139,7 @@ export default function HomeClient() {
               <div><b>{L("2 ways to run", "২ভাবে চালানো যায়")}</b>{L("interpret or compile", "interpret বা compile")}</div>
             </motion.div>
           </div>
-          <motion.div {...rise(0.2)} className="demo-glow relative min-w-0 max-[1020px]:max-w-[680px]">
+          <motion.div {...rise(0.2)} className="demo-glow relative -mt-10 min-w-0 max-[1020px]:mt-0 max-[1020px]:max-w-[680px]">
             <div className="relative overflow-hidden rounded-[14px] border border-[#37324f] bg-obsidian2 text-left shadow-[0_42px_80px_rgba(20,14,48,.35),0_8px_24px_rgba(20,14,48,.22)] transition-transform duration-300 rotate-[1.1deg] hover:rotate-0 max-[1020px]:rotate-0 motion-reduce:rotate-0 motion-reduce:transition-none">
               <div className="flex items-center gap-3.5 bg-night px-4 py-[11px] font-mono text-[0.85rem] text-fog">
                 <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
