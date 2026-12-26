@@ -71,12 +71,124 @@ except BaseException as e:
     result = buf.getvalue() + "Sydra error: " + str(e)
 result`;
 
+type FileTab = { id: string; name: string; code: string };
+const TABS_KEY = "sydra-playground-tabs-v1";
+let tabSeq = 0;
+function newTabId() { tabSeq += 1; return `tab-${Date.now()}-${tabSeq}`; }
+function uniqueName(base: string, tabs: FileTab[], exceptId?: string) {
+  const taken = new Set(tabs.filter((t) => t.id !== exceptId).map((t) => t.name.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  const stem = base.replace(/\.syd$/i, "");
+  for (let i = 2; ; i++) { const n = `${stem}${i}.syd`; if (!taken.has(n.toLowerCase())) return n; }
+}
+
 const PAIRS: Record<string, string> = { "(": ")", "{": "}", "[": "]", '"': '"', "'": "'", "`": "`" };
 const CLOSERS = new Set([")", "}", "]", '"', "'", "`"]);
 
 export default function PlaygroundClient() {
   const params = useSearchParams();
-  const [code, setCode] = useState(() => params.get("code") ?? DEFAULT_CODE);
+  const [tabs, setTabs] = useState<FileTab[]>(() => [
+    { id: "main", name: "main.syd", code: params.get("code") ?? DEFAULT_CODE },
+  ]);
+  const [activeId, setActiveId] = useState("main");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
+  const activeTab = tabs.find((t) => t.id === activeId) ?? tabs[0];
+  const code = activeTab.code;
+  const setCode = (next: string) =>
+    setTabs((ts) => ts.map((t) => (t.id === activeTab.id ? { ...t, code: next } : t)));
+  const tabScrollRef = useRef<HTMLDivElement | null>(null);
+  const caretByTab = useRef<Record<string, number>>({});
+  const restoredRef = useRef(false);
+
+  // Restore saved files (unless a ?code= link brought its own program).
+  useEffect(() => {
+    if (!params.get("code")) {
+      try {
+        const raw = localStorage.getItem(TABS_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as { tabs?: FileTab[]; activeId?: string };
+          const valid = (saved.tabs ?? []).filter(
+            (t) => t && typeof t.id === "string" && typeof t.name === "string" && typeof t.code === "string",
+          );
+          if (valid.length > 0) {
+            setTabs(valid);
+            setActiveId(valid.some((t) => t.id === saved.activeId) ? saved.activeId! : valid[0].id);
+          }
+        }
+      } catch { /* corrupted storage: keep the default file */ }
+    }
+    restoredRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!restoredRef.current) return;
+    try { localStorage.setItem(TABS_KEY, JSON.stringify({ tabs, activeId })); } catch { /* storage full/blocked */ }
+  }, [tabs, activeId]);
+
+  useEffect(() => {
+    tabScrollRef.current
+      ?.querySelector('[data-active-tab="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId, tabs.length]);
+
+  function switchTab(id: string) {
+    if (id === activeId) return;
+    caretByTab.current[activeId] = caret;
+    setActiveId(id);
+    setSuggest([]);
+    const c = caretByTab.current[id] ?? 0;
+    setCaret(c);
+    pendingSel.current = { start: c, end: c };
+    setScroll({ top: 0, left: 0 });
+    requestAnimationFrame(() => { if (taRef.current) { taRef.current.scrollTop = 0; taRef.current.scrollLeft = 0; } });
+  }
+
+  function addTab() {
+    const name = uniqueName("untitled.syd", tabs);
+    const tab: FileTab = {
+      id: newTabId(), name,
+      code: `// ${name}\nprint("Hello from ${name.replace(/\.syd$/i, "")}!");`,
+    };
+    caretByTab.current[activeId] = caret;
+    setTabs((ts) => [...ts, tab]);
+    setActiveId(tab.id);
+    setCaret(0);
+    setSuggest([]);
+    setStatus(`New file ${name} — double-click its tab to rename it.`);
+  }
+
+  function closeTab(id: string) {
+    const idx = tabs.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    if (tabs.length === 1) {
+      const fresh: FileTab = { id: "main", name: "main.syd", code: DEFAULT_CODE };
+      setTabs([fresh]); setActiveId("main"); setCaret(0); setSuggest([]);
+      return;
+    }
+    const next = tabs.filter((t) => t.id !== id);
+    setTabs(next);
+    if (id === activeId) {
+      const target = next[Math.min(idx, next.length - 1)];
+      setActiveId(target.id);
+      setCaret(caretByTab.current[target.id] ?? 0);
+      setSuggest([]);
+    }
+  }
+
+  function startRename(tab: FileTab) {
+    setRenamingId(tab.id);
+    setRenameText(tab.name.replace(/\.syd$/i, ""));
+  }
+
+  function commitRename() {
+    if (!renamingId) return;
+    const clean = renameText.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.syd$/i, "") || "untitled";
+    const name = uniqueName(`${clean}.syd`, tabs, renamingId);
+    setTabs((ts) => ts.map((t) => (t.id === renamingId ? { ...t, name } : t)));
+    setRenamingId(null);
+  }
   const [output, setOutput] = useState("Output will appear here.");
   const [status, setStatus] = useState("First run downloads the Python runtime (a few MB, one time). The rest of this site stays light.");
   const [running, setRunning] = useState(false);
@@ -269,7 +381,7 @@ export default function PlaygroundClient() {
       setStatus("Running…");
       pyodideRef.current.globals.set("user_code", code);
       setOutput(pyodideRef.current.runPython(RUNNER));
-      setStatus("Done.");
+      setStatus(`Done — ran ${activeTab.name}.`);
     } catch (e) {
       setOutput(`⚠ The playground could not start.\n\nReason: ${e instanceof Error ? e.message : String(e)}\n\nWhat to try: check your internet connection, then press Run again. The first load downloads a few MB; after that it is cached and fast.`);
       setStatus("Load failed.");
@@ -298,8 +410,43 @@ export default function PlaygroundClient() {
         <div className="ide flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-line shadow-[0_18px_44px_rgba(33,29,46,.14)] dark:border-[#37324f] dark:shadow-[0_18px_44px_rgba(0,0,0,.45)]">
           <div className="flex items-center gap-3 border-b border-line bg-[var(--ide-head)] px-3.5 py-2 dark:border-[#2e2a45]">
             <span className="inline-flex gap-1.5" aria-hidden="true"><i className="h-[11px] w-[11px] rounded-full bg-[#f87171]" /><i className="h-[11px] w-[11px] rounded-full bg-[#fbbf24]" /><i className="h-[11px] w-[11px] rounded-full bg-[#a3e635]" /></span>
-            <span className="rounded-t-lg bg-[var(--ide-bg)] px-3.5 py-[5px] font-mono text-[0.86rem] font-bold text-[var(--ide-text)] shadow-[inset_0_2px_0_#7c6cf0]">main.syd</span>
-            <span className="ml-auto overflow-hidden font-mono text-[0.8rem] whitespace-nowrap text-ellipsis text-[var(--ide-dim)] max-[700px]:hidden">Ctrl+Space suggestions · Ctrl+Enter run</span>
+            <div ref={tabScrollRef} role="tablist" aria-label="Open files"
+              className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {tabs.map((tab) => {
+                const active = tab.id === activeId;
+                return (
+                  <div key={tab.id} data-active-tab={active} role="tab" aria-selected={active}
+                    title={`${tab.name} — double-click to rename`}
+                    className={`group flex min-w-[84px] max-w-[190px] flex-[0_1_auto] cursor-pointer items-center gap-1.5 rounded-t-lg px-3 py-[6px] font-mono text-[0.86rem] whitespace-nowrap select-none max-[700px]:min-w-[72px] ${active ? "bg-[var(--ide-bg)] font-bold text-[var(--ide-text)] shadow-[inset_0_2px_0_#7c6cf0]" : "text-[var(--ide-dim)] hover:bg-[var(--ide-bg)]/60 hover:text-[var(--ide-text)]"}`}
+                    onClick={() => switchTab(tab.id)}
+                    onDoubleClick={() => startRename(tab)}>
+                    {renamingId === tab.id ? (
+                      <input autoFocus value={renameText} aria-label="Rename file"
+                        className="w-[110px] min-w-0 rounded bg-[var(--ide-head)] px-1 py-0 font-mono text-[0.86rem] text-[var(--ide-text)] outline-2 outline-iris"
+                        onChange={(e) => setRenameText(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        onBlur={commitRename}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitRename();
+                          if (e.key === "Escape") setRenamingId(null);
+                        }} />
+                    ) : (
+                      <span className="min-w-0 overflow-hidden text-ellipsis">{tab.name}</span>
+                    )}
+                    <button type="button" aria-label={`Close ${tab.name}`} title={`Close ${tab.name}`}
+                      className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded text-[0.8rem] leading-none hover:bg-red-400/25 hover:text-red-500 max-[700px]:h-[22px] max-[700px]:w-[22px] ${active ? "opacity-80" : "opacity-0 group-hover:opacity-80 max-[700px]:opacity-60"}`}
+                      onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }}>
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" onClick={addTab} aria-label="New file" title="New file"
+              className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-lg text-[1.15rem] leading-none font-bold text-[var(--ide-dim)] transition hover:bg-iris hover:text-white hover:shadow-[0_0_14px_rgba(124,108,240,.65)] max-[700px]:h-[36px] max-[700px]:w-[36px]">
+              +
+            </button>
+            <span className="overflow-hidden font-mono text-[0.8rem] whitespace-nowrap text-ellipsis text-[var(--ide-dim)] max-[1100px]:hidden">Ctrl+Space suggestions · Ctrl+Enter run</span>
           </div>
           <div className="flex min-h-[340px] flex-1 bg-[var(--ide-bg)] max-[900px]:min-h-[260px]">
             <div className="w-[52px] flex-none overflow-hidden bg-[var(--ide-gutter)] py-3.5 pr-2.5 text-right font-mono text-[0.95rem] leading-[1.55] text-[var(--ide-dim)] select-none max-[700px]:w-11 max-[700px]:text-base" ref={gutterRef} aria-hidden="true">
@@ -348,6 +495,7 @@ export default function PlaygroundClient() {
           </div>
           <div className="flex flex-wrap gap-[18px] border-t border-line bg-[var(--ide-head)] px-3.5 py-[7px] font-mono text-[0.8rem] text-[var(--ide-dim)] dark:border-[#2e2a45]">
             <span>Sydra 0.1.0</span>
+            <span className="max-w-[160px] overflow-hidden text-ellipsis whitespace-nowrap">{activeTab.name}</span>
             <span>Ln {caretLine}, Col {caretCol}</span>
             <span>Spaces: 4</span>
             <span className="ml-auto font-bold text-[#4c7a06] dark:text-lime">safe mode</span>
@@ -366,7 +514,7 @@ export default function PlaygroundClient() {
         </div>
       </div>
       <p className="mt-4 mb-2 flex flex-wrap items-center gap-2.5">
-        <button className={btnPrimary} onClick={run} disabled={running} aria-busy={running}>{running ? "⏳ Loading / Running…" : "▶ Run"}</button>
+        <button className={btnPrimary} onClick={run} disabled={running} aria-busy={running}>{running ? "⏳ Loading / Running…" : `▶ Run ${activeTab.name}`}</button>
         <button className={btnGhost} onClick={() => setOutput("Output will appear here.")}>Clear output</button>
         <span className="text-muted">{status}</span>
       </p>
