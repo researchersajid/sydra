@@ -1,0 +1,297 @@
+"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useLang } from "@/lib/i18n";
+import { codeBlock, outBlock, page } from "@/lib/ui";
+
+// pub.dev-style package index for Sydra. Data mirrors the live registry
+// (public/registry/index.json); examples below were run with the real
+// engine and their outputs verified. Install is uv-style `sydra add …`
+// (literal `uv add` is Python's tool and cannot install Sydra packages).
+
+type Pkg = {
+  name: string;
+  display: string;
+  version: string;
+  tags: string[];
+  descEn: string;
+  descBn: string;
+  install: string;
+  importLine: string;
+  example: string;
+  output: string;
+};
+
+const PACKAGES: Pkg[] = [
+  {
+    name: "sydrapandas",
+    display: "SydraPandas",
+    version: "0.1.0",
+    tags: ["data", "dataframe", "csv", "pandas"],
+    descEn: "pandas-style DataFrame/Series in pure Sydra — read_csv, filtering, groupby, sort_values, describe, merge, concat.",
+    descBn: "Pure Sydra-তে pandas-style DataFrame/Series — read_csv, filtering, groupby, sort_values, describe, merge, concat।",
+    install: "sydra add pandas",
+    importLine: "import pandas as pd;",
+    example: `import pandas as pd;
+var df = pd.DataFrame({"name": ["Rahim", "Karim", "Fatema"], "score": [92, 64, 88]});
+print(df[df["score"] > 80].show());
+print("mean score:", df["score"].mean());`,
+    output: `   name    score
+0  Rahim      92
+1  Fatema     88
+mean score: 81.3333333333333`,
+  },
+  {
+    name: "sydranumpy",
+    display: "SydraNumPy",
+    version: "0.1.0",
+    tags: ["arrays", "math", "statistics", "numpy"],
+    descEn: "NumPy-style arrays and statistics in pure Sydra — array, arange, linspace, dot, mean, std, shape.",
+    descBn: "Pure Sydra-তে NumPy-style array ও statistics — array, arange, linspace, dot, mean, std, shape।",
+    install: "sydra add numpy",
+    importLine: "import numpy as np;",
+    example: `import numpy as np;
+var a = np.array([1, 2, 3]);
+print((a * 2 + 1).toList());
+print(a.mean());
+var m = np.array([[1, 2], [3, 4]]);
+print(m.dot(m).toList());`,
+    output: `[3, 5, 7]
+2
+[[7, 10], [15, 22]]`,
+  },
+  {
+    name: "sydrajson",
+    display: "SydraJSON",
+    version: "0.1.0",
+    tags: ["json", "parse", "stringify"],
+    descEn: "JSON parse/stringify in pure Sydra (import sydrajson; plain `import json` stays the built-in library).",
+    descBn: "Pure Sydra-তে JSON parse/stringify (import sydrajson; শুধু `import json` built-in library-ই থাকে)।",
+    install: "sydra add json",
+    importLine: "import sydrajson;",
+    example: `import sydrajson;
+var text = sydrajson.stringify({"name": "Sajid", "scores": [9, 8], "ok": true});
+print(text);
+var data = sydrajson.parse(text);
+print(data["name"]);
+print(data["scores"][1]);`,
+    output: `{"name":"Sajid","scores":[9,8],"ok":true}
+Sajid
+8`,
+  },
+];
+
+const BUILTINS = [
+  "math", "random", "time", "json", "statistics", "datetime",
+  "collections", "itertools", "string", "decimal", "fractions",
+];
+
+export default function PackagesClient() {
+  const bn = useLang().lang === "bn";
+  const L = (en: string, bnText: string) => (bn ? bnText : en);
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return PACKAGES;
+    return PACKAGES.filter((p) =>
+      [p.name, p.display, p.descEn, ...p.tags].join(" ").toLowerCase().includes(q),
+    );
+  }, [query]);
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+      setTimeout(() => setCopied(null), 1600);
+    } catch { /* clipboard unavailable: user can select the text */ }
+  }
+
+  const copyBtn = (text: string) => (
+    <button
+      type="button"
+      onClick={() => copy(text)}
+      className="shrink-0 cursor-pointer rounded-lg border border-line bg-card px-3 py-1.5 text-[0.85rem] font-bold text-iris-d transition hover:border-iris hover:bg-iris hover:text-white dark:text-[#bdb4f2]"
+    >
+      {copied === text ? L("Copied ✓", "কপি হয়েছে ✓") : L("Copy", "কপি")}
+    </button>
+  );
+
+  return (
+    <main className={page}>
+      <h1 className="my-[0.4em] text-[clamp(2.3rem,6vw,3.8rem)] leading-[1.08] font-extrabold tracking-[-0.03em]">
+        {L("Packages", "প্যাকেজ")} <span className="text-lime">.</span>
+      </h1>
+      <p className="max-w-[78ch] text-[1.1rem] leading-[1.75] text-muted">
+        {L(
+          "Libraries for Sydra, in one place — like pub.dev for Dart. Install a package with one uv-style command, then import it in VS Code or any editor exactly like Python. Every download is SHA-256 verified and installs to ~/.sydra/packages/.",
+          "Sydra-র library গুলো এক জায়গায় — Dart-এর pub.dev-এর মতো। একটা uv-style command দিয়ে package install করুন, তারপর VS Code বা যেকোনো editor-এ Python-এর মতোই import করুন। প্রতিটা download SHA-256 verified, install হয় ~/.sydra/packages/-এ।",
+        )}
+      </p>
+
+      <div className="mt-6 flex max-w-[720px] items-center gap-3 rounded-2xl border border-line bg-card px-5 py-3 shadow-[0_8px_30px_rgba(18,16,28,.06)] focus-within:border-iris">
+        <span aria-hidden className="text-[1.2rem] text-muted">⌕</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={L("Search packages… (pandas, arrays, json)", "Package খুঁজুন… (pandas, arrays, json)")}
+          aria-label={L("Search packages", "Package খুঁজুন")}
+          className="w-full bg-transparent text-[1.05rem] outline-none placeholder:text-muted"
+        />
+        <span className="shrink-0 rounded-full bg-iris px-3 py-1 text-[0.8rem] font-bold text-white">
+          {shown.length} / {PACKAGES.length}
+        </span>
+      </div>
+
+      <div className="mt-8 grid gap-6">
+        {shown.map((p) => (
+          <article
+            key={p.name}
+            className="rounded-2xl border border-line bg-card p-6 shadow-[0_10px_36px_rgba(18,16,28,.06)] transition hover:-translate-y-0.5 hover:border-iris max-[700px]:p-5"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="text-[1.7rem] leading-tight font-extrabold tracking-[-0.02em]">
+                {p.display}<span className="text-lime">.</span>
+              </h2>
+              <span className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[0.82rem] font-bold text-muted">
+                {p.name} · v{p.version}
+              </span>
+              {p.tags.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setQuery(t)}
+                  className="cursor-pointer rounded-full bg-line px-2.5 py-0.5 text-[0.8rem] font-semibold text-muted transition hover:bg-iris hover:text-white"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">{bn ? p.descBn : p.descEn}</p>
+
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div>
+                <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+                  {L("Install (uv-style)", "Install করুন (uv-style)")}
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
+                    {p.install}
+                  </code>
+                  {copyBtn(p.install)}
+                </div>
+                <p className="mt-1.5 text-[0.88rem] text-muted">
+                  {L("Also works: ", "এটাও চলবে: ")}<code>sydra pkg install {p.name}</code>
+                </p>
+              </div>
+              <div>
+                <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+                  {L("Then import it", "তারপর import করুন")}
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
+                    {p.importLine}
+                  </code>
+                  {copyBtn(p.importLine)}
+                </div>
+                <p className="mt-1.5 text-[0.88rem] text-muted">
+                  {L(
+                    "Not installed yet? Sydra says so clearly and shows the exact add command.",
+                    "Install করা না থাকলে Sydra স্পষ্টভাবে জানিয়ে exact add command দেখিয়ে দেবে।",
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div>
+                <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+                  {L("Example", "উদাহরণ")}
+                </p>
+                <pre className={`${codeBlock} h-full`}><code>{p.example}</code></pre>
+              </div>
+              <div>
+                <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+                  {L("Output (verified)", "Output (verified)")}
+                </p>
+                <pre className={`${outBlock} h-full`}><code>{p.output}</code></pre>
+              </div>
+            </div>
+          </article>
+        ))}
+        {shown.length === 0 && (
+          <p className="rounded-2xl border border-line bg-card p-6 text-muted">
+            {L(
+              "No package matches that search yet. There are 3 packages today — try “pandas”, “numpy” or “json”.",
+              "ওই search-এ এখনো কোনো package মেলেনি। আজ ৩টা package আছে — “pandas”, “numpy” বা “json” চেষ্টা করুন।",
+            )}
+          </p>
+        )}
+      </div>
+
+      <section className="mt-12 rounded-2xl border border-line bg-card p-6 max-[700px]:p-5">
+        <h2 className="text-[1.7rem] leading-tight font-extrabold tracking-[-0.02em]">
+          {L("Built-in libraries — no install needed", "Built-in library — install লাগবে না")}
+        </h2>
+        <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">
+          {L(
+            "These ship with Sydra itself. Import them directly, on any device, with nothing to download — for example ",
+            "এগুলো Sydra-র সাথেই আসে। যেকোনো device-এ সরাসরি import করুন, download ছাড়াই — যেমন ",
+          )}
+          <code>import math;</code>
+          {L(" then ", " তারপর ")}<code>math.sqrt(144)</code>.
+        </p>
+        <p className="mt-4 flex flex-wrap gap-2">
+          {BUILTINS.map((b) => (
+            <code key={b} className="rounded-full border border-line px-3.5 py-1.5 font-mono text-[0.92rem] font-bold">
+              {b}
+            </code>
+          ))}
+        </p>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-line bg-card p-6 max-[700px]:p-5">
+        <h2 className="text-[1.7rem] leading-tight font-extrabold tracking-[-0.02em]">
+          {L("How it works — honestly", "কীভাবে কাজ করে — সত্যি কথা")}
+        </h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6 leading-[1.75] text-muted">
+          <li>
+            <code>sydra add pandas</code>
+            {L(
+              " downloads SydraPandas from this site's registry, verifies its SHA-256, and installs it to ~/.sydra/packages/. After that, ",
+              " এই site-এর registry থেকে SydraPandas download করে, SHA-256 verify করে ~/.sydra/packages/-এ install করে। তারপর ",
+            )}
+            <code>import pandas as pd;</code>
+            {L(" works in any editor.", " যেকোনো editor-এ কাজ করে।")}
+          </li>
+          <li>
+            {L(
+              "If a package is not on your device, the error says so and gives the exact command — it never silently uses a Python library of the same name.",
+              "Package device-এ না থাকলে error স্পষ্টভাবে জানিয়ে exact command দেয় — একই নামের Python library চুপচাপ ব্যবহার করে না।",
+            )}
+          </li>
+          <li>
+            <code>sydra pkg list</code> · <code>sydra pkg installed</code> · <code>sydra pkg remove pandas</code>
+          </li>
+          <li>
+            {L(
+              "Try packages right now in the ",
+              "এখনই package চেষ্টা করুন ",
+            )}
+            <Link href="/playground" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">
+              {L("Playground", "Playground-এ")}
+            </Link>
+            {L(" — all three are bundled there.", " — তিনটাই সেখানে bundled আছে।")}
+          </li>
+          <li>
+            {L(
+              "Honest limits: only 3 packages so far, all by Sydra's creator. No publishing by others and no version pinning yet — the registry is young and growing.",
+              "সত্যি সীমা: এখন পর্যন্ত মাত্র ৩টা package, সবই Sydra-র creator-এর। অন্য কারো publish করা বা version pinning এখনো নেই — registry নতুন, বাড়ছে।",
+            )}
+          </li>
+        </ul>
+      </section>
+    </main>
+  );
+}
