@@ -45,7 +45,7 @@ jobs:
           python -m pip install --upgrade pip pyinstaller
           python -m PyInstaller --onefile --name sydra `
             --icon windows/sydra.ico `
-            --hidden-import sydra_repl --hidden-import sydra `
+            --hidden-import sydra_repl --hidden-import sydra_pkg --hidden-import sydra `
             --add-data "packages;packages" `
             sydra.py
           if (-not (Test-Path dist/sydra.exe)) { throw "dist/sydra.exe was not produced" }
