@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     "font-src 'self'",
     "connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com",
     "worker-src 'self' blob:",
-    "object-src 'none'",
+    "object-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-src 'self'",
