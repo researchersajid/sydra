@@ -139,8 +139,8 @@ export default function HomeClient() {
           <Cmd text={"sydra.bat run examples\\hello.syd"} />
           <p className="muted">With the <code>SydraSetup.exe</code> installer, PATH is set for you: open a <strong>new</strong> CMD or PowerShell and verify the install like Python — <code>sydra --version</code> prints <code>Sydra 0.1.0</code>. From source instead, add the unzipped folder to your PATH (Windows Settings → Environment Variables → Path → New → paste the folder path), then <code>sydra --version</code> works in any terminal.</p>
 
-          <h3>Linux (standalone executable, no Python)</h3>
-          <p className="muted"><strong>One line — copy, paste in a terminal, press Enter.</strong> It downloads Sydra automatically, verifies the checksum and installs it. No file to download by hand:</p>
+          <h3>Linux / macOS — one-line install</h3>
+          <p className="muted"><strong>One line — copy, paste in a terminal, press Enter.</strong> It downloads Sydra automatically, verifies the checksum and installs it. No file to download by hand. Linux gets the standalone executable (no Python); macOS gets the source install (Python 3 required, untested on a real Mac):</p>
           <Cmd text="curl -fsSL https://sydra-lang.vercel.app/install.sh | sh" />
           <p className="muted">Prefer downloading the file yourself? Then:</p>
           <Cmd text="tar -xzf sydra-linux-x86_64.tar.gz && cd sydra-linux-x86_64" />
