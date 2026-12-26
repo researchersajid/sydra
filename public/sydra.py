@@ -1691,6 +1691,12 @@ def fmt(v, _seen=None):
     if isinstance(v, SydraTask):
         state = "done" if v.done else "running"
         return f"<task {v.name} {state}>"
+    if isinstance(v, SydraResult):
+        return f"Ok({fmt(v._value)})" if v._ok else f"Err({fmt(v._value)})"
+    if isinstance(v, SydraOption):
+        return f"Some({fmt(v._value)})" if v._some else "None"
+    if isinstance(v, SydraChannel):
+        return f"<channel cap={v.capacity} len={v.length}>"
     if isinstance(v, tuple) and v and v[0] in ("function", "class"):
         return f"<{v[0]}>"
     if isinstance(v, types.ModuleType):
@@ -2228,6 +2234,132 @@ def _wait_all(tasks):
     if not isinstance(tasks, list):
         raise TypeError("waitAll() needs a list of tasks")
     return [_await_value(t) for t in tasks]
+
+# ---------- Go-style concurrency + Rust-style safety (interpreted) ----------
+# Go: spawn(fn, args...) starts ANY function on its own thread (goroutine)
+# and returns a task you may await or ignore; Channel(capacity) is a
+# blocking queue: send() waits when full (capacity 0 = unbuffered,
+# send waits for a receiver), recv() waits when empty, close() ends it.
+# Rust: Ok(v)/Err(e) and Some(v)/None_() make failure/absence a value
+# you must handle (.unwrap() raises on Err/None, .unwrapOr(d) falls
+# back, .map/.andThen chain); attempt(fn) turns a throw into Err.
+# Honest limit: threads share one Python core (GIL) — waiting overlaps,
+# CPU maths does not speed up until a native/Rust core replaces this.
+
+def _spawn(fn, *args):
+    if isinstance(fn, tuple) and fn and fn[0] == "function":
+        if fn[4]:                      # already async: it starts itself
+            return call_function(fn, list(args), None, "spawn")
+        return SydraTask("spawn",
+                         lambda: call_function(fn, list(args), None, "spawn"))
+    if callable(fn):
+        return SydraTask("spawn", lambda: fn(*args))
+    raise TypeError("spawn() needs a function, e.g. spawn(work, 42)")
+
+class SydraChannel:
+    def __init__(self, capacity=0):
+        if isinstance(capacity, bool) or not isinstance(capacity, (int, float)):
+            raise TypeError("Channel() needs a capacity, e.g. Channel(4)")
+        self.capacity = max(0, int(capacity))
+        self._buf = []
+        self._closed = False
+        self._cond = threading.Condition()
+    def send(self, value):
+        with self._cond:
+            while not self._closed and len(self._buf) >= max(self.capacity, 1) \
+                    and not (self.capacity == 0 and not self._buf):
+                self._cond.wait()
+            if self._closed:
+                raise RuntimeError("send on closed channel")
+            cell = [value]
+            self._buf.append(cell)
+            self._cond.notify_all()
+            if self.capacity == 0:     # unbuffered: wait until taken
+                while cell in self._buf and not self._closed:
+                    self._cond.wait()
+        return None
+    def recv(self):
+        with self._cond:
+            while not self._buf and not self._closed:
+                self._cond.wait()
+            if not self._buf:
+                return None            # closed and drained
+            value = self._buf.pop(0)[0]
+            self._cond.notify_all()
+            return value
+    def close(self):
+        with self._cond:
+            self._closed = True
+            self._cond.notify_all()
+        return None
+    @property
+    def closed(self):
+        return self._closed
+    @property
+    def length(self):
+        with self._cond:
+            return len(self._buf)
+
+def _apply(fn, value):
+    if isinstance(fn, tuple) and fn and fn[0] == "function":
+        return _await_value(call_function(fn, [value], None, "callback"))
+    return fn(value)
+
+class SydraResult:
+    def __init__(self, ok, value):
+        self._ok, self._value = ok, value
+    @property
+    def isOk(self): return self._ok
+    @property
+    def isErr(self): return not self._ok
+    def unwrap(self):
+        if self._ok: return self._value
+        raise RuntimeError(f"unwrap() on Err({fmt(self._value)})")
+    def unwrapOr(self, default):
+        return self._value if self._ok else default
+    def unwrapOrElse(self, fn):
+        return self._value if self._ok else _apply(fn, self._value)
+    def map(self, fn):
+        return SydraResult(True, _apply(fn, self._value)) if self._ok else self
+    def andThen(self, fn):
+        if not self._ok: return self
+        out = _apply(fn, self._value)
+        if not isinstance(out, SydraResult):
+            raise TypeError("andThen() function must return Ok(...) or Err(...)")
+        return out
+
+class SydraOption:
+    def __init__(self, some, value=None):
+        self._some, self._value = some, value
+    @property
+    def isSome(self): return self._some
+    @property
+    def isNone(self): return not self._some
+    def unwrap(self):
+        if self._some: return self._value
+        raise RuntimeError("unwrap() on None")
+    def unwrapOr(self, default):
+        return self._value if self._some else default
+    def map(self, fn):
+        return SydraOption(True, _apply(fn, self._value)) if self._some else self
+    def andThen(self, fn):
+        if not self._some: return self
+        out = _apply(fn, self._value)
+        if not isinstance(out, SydraOption):
+            raise TypeError("andThen() function must return Some(...) or None_()")
+        return out
+    def okOr(self, error):
+        return SydraResult(True, self._value) if self._some \
+            else SydraResult(False, error)
+
+def _attempt(fn, *args):
+    try:
+        if isinstance(fn, tuple) and fn and fn[0] == "function":
+            return SydraResult(True, _await_value(
+                call_function(fn, list(args), None, "attempt")))
+        return SydraResult(True, fn(*args))
+    except Exception as e:
+        return SydraResult(False, str(e) or type(e).__name__)
 
 def call_function(fn, arg_values, named=None, name=None):
     _, params, body, closure, is_async = fn[:5]
@@ -3775,8 +3907,58 @@ def _ord_value(v):
         raise ValueError("ord() does not accept surrogate characters")
     return code
 
+# Human-level helpers: say the job in one word, get the job done.
+# reverse("Sydra") -> "ardyS"; average([92, 88]) -> 90.
+def _reverse_value(v):
+    if isinstance(v, str):
+        return v[::-1]
+    if isinstance(v, list):
+        return list(reversed(v))
+    raise TypeError('reverse() needs text or a list, e.g. reverse("Sydra")')
+
+def _text_value(name, v):
+    if not isinstance(v, str):
+        raise TypeError(f'{name}() needs text, e.g. {name}("Sydra")')
+    return v
+
+def _average_value(xs):
+    if not isinstance(xs, list) or not xs:
+        raise TypeError("average() needs a non-empty list, e.g. average([92, 88])")
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in xs):
+        raise TypeError("average() needs numbers only, e.g. average([92, 88])")
+    return sum(xs) / len(xs)
+
+def _clamp_value(x, lo, hi):
+    if lo > hi:
+        raise ValueError("clamp() needs low <= high, e.g. clamp(120, 0, 100)")
+    return max(lo, min(hi, x))
+
+def _first_value(v):
+    if isinstance(v, (str, list)) and v:
+        return v[0]
+    raise TypeError('first() needs non-empty text or a list, e.g. first([92, 88])')
+
+def _last_value(v):
+    if isinstance(v, (str, list)) and v:
+        return v[-1]
+    raise TypeError('last() needs non-empty text or a list, e.g. last([92, 88])')
+
 BUILTINS = {
     "print": lambda *a: print(" ".join(fmt(x) for x in a)),
+    # human-level: one word, one job
+    "reverse": _reverse_value,
+    "upper": lambda v: _text_value("upper", v).upper(),
+    "lower": lambda v: _text_value("lower", v).lower(),
+    "trim": lambda v: _text_value("trim", v).strip(),
+    "title": lambda v: _text_value("title", v).title(),
+    "words": lambda v: _text_value("words", v).split(),
+    "join": lambda xs, sep=", ": sep.join(fmt(x) for x in xs),
+    "average": _average_value,
+    "mean": _average_value,
+    "clamp": _clamp_value,
+    "first": _first_value,
+    "last": _last_value,
+    "isEmpty": lambda v: v is None or (isinstance(v, (str, list, dict)) and len(v) == 0),
     "len": lambda v: _len_value(v),
     "chr": _chr_value,
     "ord": _ord_value,
@@ -3828,6 +4010,14 @@ BUILTINS = {
     "sleep": lambda ms: time.sleep(max(0, ms) / 1000),
     "delay": _delay,
     "waitAll": _wait_all,
+    # Go-style goroutine + channel, Rust-style Result/Option
+    "spawn": _spawn,
+    "Channel": SydraChannel,
+    "Ok": lambda v=None: SydraResult(True, v),
+    "Err": lambda e=None: SydraResult(False, e),
+    "Some": lambda v=None: SydraOption(True, v),
+    "None_": lambda: SydraOption(False),
+    "attempt": _attempt,
     "now": lambda: int(time.time() * 1000),
     "randint": lambda a, b: random.randint(int(a), int(b)),
     "choice": lambda xs: random.choice(xs),
@@ -4249,6 +4439,177 @@ static char* sydra_to_string_seen(Value v, void** seen, int nseen) {
     return xstrdup("");
 }
 static char* sydra_to_string(Value v) { void* seen[1] = {0}; return sydra_to_string_seen(v, seen, 0); }
+/* Human-level helpers in compiled mode: reverse("Sydra") -> "ardyS",
+   average([92, 88]) -> 90. Same results and error messages as the
+   interpreter. Text is handled by UTF-8 codepoint (Bengali/emoji stay
+   whole); case mapping is ASCII, other codepoints pass through. */
+static long long sydra_utf8_step(const char* s, long long len, long long i) {
+    unsigned char c = (unsigned char)s[i];
+    long long n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2
+                : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 1;
+    return i + n <= len ? n : 1;
+}
+static Value sydra_human_reverse(Value v) {
+    if (v.type == V_LIST) {
+        Value out = v_list_new();
+        for (int i = v.list->len - 1; i >= 0; i--) list_push(out, v.list->items[i]);
+        return out;
+    }
+    if (v.type != V_STRING)
+        sydra_die("reverse() needs text or a list, e.g. reverse(\"Sydra\")");
+    const char* s = str_flatten(v.str);
+    long long len = v.str->len;
+    char* buf = xmalloc(len + 1);
+    long long pos = 0, i = len;
+    while (i > 0) {
+        long long j = i - 1;
+        while (j > 0 && ((unsigned char)s[j] & 0xC0) == 0x80) j--;
+        memcpy(buf + pos, s + j, i - j);
+        pos += i - j;
+        i = j;
+    }
+    buf[len] = 0;
+    return v_string_owned(buf, len, len + 1);
+}
+static int sydra_is_space(char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+}
+static Value sydra_human_text(Value v, const char* name, int mode) {
+    /* mode: 0 upper, 1 lower, 2 trim, 3 title */
+    if (v.type != V_STRING) {
+        char msg[128];
+        snprintf(msg, sizeof msg, "%s() needs text, e.g. %s(\"Sydra\")", name, name);
+        sydra_die(msg);
+    }
+    const char* s = str_flatten(v.str);
+    long long len = v.str->len, a = 0, b = len;
+    if (mode == 2) {
+        while (a < b && sydra_is_space(s[a])) a++;
+        while (b > a && sydra_is_space(s[b - 1])) b--;
+    }
+    char* buf = xmalloc(b - a + 1);
+    int word_start = 1;
+    for (long long i = a; i < b; i++) {
+        char c = s[i];
+        if (mode == 0 && c >= 'a' && c <= 'z') c = c - 'a' + 'A';
+        else if (mode == 1 && c >= 'A' && c <= 'Z') c = c - 'A' + 'a';
+        else if (mode == 3) {
+            if (word_start && c >= 'a' && c <= 'z') c = c - 'a' + 'A';
+            else if (!word_start && c >= 'A' && c <= 'Z') c = c - 'A' + 'a';
+            word_start = !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                           || (c >= '0' && c <= '9') || c == '\'');
+        }
+        buf[i - a] = c;
+    }
+    buf[b - a] = 0;
+    return v_string_owned(buf, b - a, b - a + 1);
+}
+static Value sydra_human_words(Value v) {
+    if (v.type != V_STRING)
+        sydra_die("words() needs text, e.g. words(\"Sydra\")");
+    const char* s = str_flatten(v.str);
+    long long len = v.str->len, i = 0;
+    Value out = v_list_new();
+    while (i < len) {
+        while (i < len && sydra_is_space(s[i])) i++;
+        long long j = i;
+        while (j < len && !sydra_is_space(s[j])) j++;
+        if (j > i) {
+            char* buf = xmalloc(j - i + 1);
+            memcpy(buf, s + i, j - i);
+            buf[j - i] = 0;
+            list_push(out, v_string_owned(buf, j - i, j - i + 1));
+        }
+        i = j;
+    }
+    return out;
+}
+static Value sydra_human_join(Value xs, Value sep) {
+    if (sep.type != V_STRING)
+        sydra_die("join() needs a text separator, e.g. join([\"a\", \"b\"], \", \")");
+    if (xs.type != V_LIST && xs.type != V_STRING)
+        sydra_die("join() needs a list, e.g. join([\"a\", \"b\"], \", \")");
+    const char* sp = str_flatten(sep.str);
+    long long cap = 64, pos = 0;
+    char* buf = xmalloc(cap);
+    long long count = xs.type == V_LIST ? xs.list->len : xs.str->chars;
+    const char* str = xs.type == V_STRING ? str_flatten(xs.str) : NULL;
+    long long byte_i = 0;
+    for (long long k = 0; k < count; k++) {
+        char* part;
+        long long plen;
+        if (xs.type == V_LIST) {
+            part = sydra_to_string(xs.list->items[k]);
+            plen = (long long)strlen(part);
+        } else {
+            plen = sydra_utf8_step(str, xs.str->len, byte_i);
+            part = xmalloc(plen + 1);
+            memcpy(part, str + byte_i, plen);
+            part[plen] = 0;
+            byte_i += plen;
+        }
+        long long need = pos + (k ? sep.str->len : 0) + plen + 1;
+        if (need > cap) { while (cap < need) cap *= 2; buf = xrealloc(buf, cap); }
+        if (k) { memcpy(buf + pos, sp, sep.str->len); pos += sep.str->len; }
+        memcpy(buf + pos, part, plen);
+        pos += plen;
+        free(part);
+    }
+    buf[pos] = 0;
+    return v_string_owned(buf, pos, cap);
+}
+static Value sydra_human_average(Value xs) {
+    if (xs.type != V_LIST || xs.list->len == 0)
+        sydra_die("average() needs a non-empty list, e.g. average([92, 88])");
+    double total = 0;
+    for (int i = 0; i < xs.list->len; i++) {
+        Value x = xs.list->items[i];
+        if (x.type != V_INT && x.type != V_DOUBLE)
+            sydra_die("average() needs numbers only, e.g. average([92, 88])");
+        total += as_double(x);
+    }
+    return v_double(total / xs.list->len);
+}
+static Value sydra_human_clamp(Value x, Value lo, Value hi) {
+    if ((x.type != V_INT && x.type != V_DOUBLE)
+        || (lo.type != V_INT && lo.type != V_DOUBLE)
+        || (hi.type != V_INT && hi.type != V_DOUBLE))
+        sydra_die("clamp() needs numbers, e.g. clamp(120, 0, 100)");
+    if (as_double(lo) > as_double(hi))
+        sydra_die("clamp() needs low <= high, e.g. clamp(120, 0, 100)");
+    if (as_double(x) < as_double(lo)) return lo;
+    if (as_double(x) > as_double(hi)) return hi;
+    return x;
+}
+static Value sydra_human_first_last(Value v, int last) {
+    if (v.type == V_LIST && v.list->len > 0)
+        return v.list->items[last ? v.list->len - 1 : 0];
+    if (v.type == V_STRING && v.str->len > 0) {
+        const char* s = str_flatten(v.str);
+        long long start = 0, n;
+        if (last) {
+            start = v.str->len - 1;
+            while (start > 0 && ((unsigned char)s[start] & 0xC0) == 0x80) start--;
+            n = v.str->len - start;
+        } else {
+            n = sydra_utf8_step(s, v.str->len, 0);
+        }
+        char* buf = xmalloc(n + 1);
+        memcpy(buf, s + start, n);
+        buf[n] = 0;
+        return v_string_owned(buf, n, n + 1);
+    }
+    sydra_die(last ? "last() needs non-empty text or a list, e.g. last([92, 88])"
+                   : "first() needs non-empty text or a list, e.g. first([92, 88])");
+    return v_null();
+}
+static Value sydra_human_is_empty(Value v) {
+    if (v.type == V_NULL) return v_bool(1);
+    if (v.type == V_STRING) return v_bool(v.str->len == 0);
+    if (v.type == V_LIST) return v_bool(v.list->len == 0);
+    if (v.type == V_DICT) return v_bool(v.dict->len == 0);
+    return v_bool(0);
+}
 static Value sydra_format_fixed(Value v, int digits) {
     char buf[128];
     snprintf(buf, sizeof buf, "%.*f", digits, as_double(v));
@@ -7989,8 +8350,38 @@ class CodeGen:
             return f"sydra_file_exists({arg_exprs[0]})"
         if name == "server":
             raise CompileError("server() web server is not supported in compiled mode (interpreted mode only)")
-        if name in ("delay", "waitAll"):
+        if name in ("delay", "waitAll", "spawn", "Channel"):
             raise CompileError(f"async {name}() is not supported in compiled mode (interpreted mode only)")
+        if name in ("Ok", "Err", "Some", "None_", "attempt"):
+            raise CompileError(f"{name}() is not supported in compiled mode (interpreted mode only)")
+        if name == "reverse":
+            self._need_args(name, args, 1, 1)
+            return f"sydra_human_reverse({arg_exprs[0]})"
+        if name in ("upper", "lower", "trim", "title"):
+            self._need_args(name, args, 1, 1)
+            mode = {"upper": 0, "lower": 1, "trim": 2, "title": 3}[name]
+            return f'sydra_human_text({arg_exprs[0]}, "{name}", {mode})'
+        if name == "words":
+            self._need_args(name, args, 1, 1)
+            return f"sydra_human_words({arg_exprs[0]})"
+        if name == "join":
+            self._need_args(name, args, 1, 2)
+            sep = arg_exprs[1] if len(arg_exprs) > 1 else 'v_string(", ")'
+            return f"sydra_human_join({arg_exprs[0]}, {sep})"
+        if name in ("average", "mean"):
+            self._need_args(name, args, 1, 1)
+            return f"sydra_human_average({arg_exprs[0]})"
+        if name == "clamp":
+            self._need_args(name, args, 3, 3)
+            return (f"sydra_human_clamp({arg_exprs[0]}, {arg_exprs[1]}, "
+                    f"{arg_exprs[2]})")
+        if name in ("first", "last"):
+            self._need_args(name, args, 1, 1)
+            return (f"sydra_human_first_last({arg_exprs[0]}, "
+                    f"{1 if name == 'last' else 0})")
+        if name == "isEmpty":
+            self._need_args(name, args, 1, 1)
+            return f"sydra_human_is_empty({arg_exprs[0]})"
         if name == "typeOf":
             self._need_args(name, args, 1, 1)
             return f"sydra_typeof({arg_exprs[0]})"
