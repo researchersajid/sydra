@@ -51,6 +51,7 @@ export function SiteHeader() {
           <Link href="/docs" className={navLink}>{t.docs}</Link>
           <Link href={t.bookHref} className={navLink}>{t.book}</Link>
           <Link href="/packages" className={navLink}>{t.packages}</Link>
+          <Link href="/benchmarks" className={navLink}>{t.benchmarks}</Link>
           <Link href="/releases" className={navLink}>{t.releases}</Link>
           <LangSwitcher />
           <ThemeSwitcher />
