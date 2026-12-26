@@ -46,7 +46,7 @@ export default function Page() {
       </section>
 
       {/* How versioning works */}
-      <section className="mt-8 rounded-2xl border border-line bg-card p-6">
+      <section className="mt-8 rounded-2xl border border-line bg-card p-6 max-[700px]:p-5">
         <h2 className="mt-0 text-[1.35rem] font-bold tracking-[-0.02em]">How releases work</h2>
         <ul className="m-0 list-disc space-y-1.5 pl-5 text-muted">
           <li>
@@ -67,8 +67,8 @@ export default function Page() {
       </section>
 
       {/* Release timeline */}
-      <h2 className="mt-12 text-[2.1rem] font-bold tracking-[-0.02em]">Release timeline</h2>
-      <div className="relative mt-6 ml-2 border-l-2 border-line pl-[clamp(18px,3vw,36px)]">
+      <h2 className="mt-12 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Release timeline</h2>
+      <div className="relative mt-6 ml-2 border-l-2 max-[700px]:ml-1 border-line pl-[clamp(18px,3vw,36px)]">
         {releases.map((r) => (
           <article key={r.version} className="relative pb-10 last:pb-2">
             <span
@@ -77,7 +77,7 @@ export default function Page() {
                 r.status === "released" ? "bg-iris" : "bg-lime"
               }`}
             />
-            <div className="rounded-2xl border border-line bg-card p-6 shadow-[0_10px_34px_rgba(33,29,46,0.06)]">
+            <div className="rounded-2xl border border-line bg-card p-6 max-[700px]:p-5 shadow-[0_10px_34px_rgba(33,29,46,0.06)]">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 className="m-0 text-[1.6rem] font-extrabold tracking-[-0.02em]">
                   v{r.version}
@@ -124,13 +124,13 @@ export default function Page() {
       </div>
 
       {/* Website changelog */}
-      <h2 className="mt-12 text-[2.1rem] font-bold tracking-[-0.02em]">Website updates</h2>
+      <h2 className="mt-12 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Website updates</h2>
       <p className="max-w-[78ch] text-muted">
         Changes to this website only, kept separate from the language version so version numbers
         stay honest.
       </p>
       {siteUpdates.map((u) => (
-        <section key={u.date} className="mt-4 rounded-2xl border border-line bg-card p-6">
+        <section key={u.date} className="mt-4 rounded-2xl border border-line bg-card p-6 max-[700px]:p-5">
           <h3 className="m-0 text-[1.15rem] font-bold">{u.date}</h3>
           <ul className="mb-0 list-disc space-y-1.5 pl-5">
             {u.changes.map((c) => (
