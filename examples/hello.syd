@@ -1,0 +1,8 @@
+// My first Sydra program
+String name = "Ayesha";
+var city = "Dhaka";
+print("Hello, ${name} from ${city}!");
+int add(int a, int b) {
+    return a + b;
+}
+print(add(10, 32));

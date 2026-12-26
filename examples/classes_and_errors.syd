@@ -1,0 +1,27 @@
+// Classes, inheritance, try/catch, enum, switch
+class Animal {
+    String name;
+    String speak() { return "${name} makes a sound"; }
+}
+class Dog extends Animal {
+    String speak() { return "${name} says woof"; }
+}
+var dog = Dog("Rex");
+print(dog.speak());
+
+try {
+    print(1 / 0);
+} catch (e) {
+    print("caught: ${e}");
+} finally {
+    print("finally always runs");
+}
+
+enum Color { red, green, blue }
+print(Color.red);
+
+switch (2) {
+    case 1: print("one"); break;
+    case 2: print("two"); break;
+    default: print("other");
+}

@@ -1,0 +1,9 @@
+// SydraPandas demo — pandas-style data work, written in Sydra.
+// Run from the sydra folder: python3 sydra.py run examples/data_demo.syd
+import sydrapandas as pd;
+var df = pd.read_csv("examples/students.csv");
+print(df.head().show());
+print("shape:", df.shape);
+print("columns:", df.columns);
+print(df[df["score"] > 80].show());
+print(df.groupby("city").mean().show());

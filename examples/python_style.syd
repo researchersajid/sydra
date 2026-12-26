@@ -1,0 +1,15 @@
+# Python style in Sydra: def, f-strings, range, comprehension
+def greet(name, city):
+    return f"Hello, {name} from {city}"
+
+name = "Ayesha"
+city = "Dhaka"
+print(greet(name, city))
+
+scores = [80, 95, 60, 70]
+passed = [s for s in scores if s >= 70]
+print(f"Passed scores: {passed}")
+print(f"Total: {sum(passed)}")
+
+for day in range(1, 4):
+    print(f"Day {day}: keep learning")
