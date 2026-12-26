@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { chrome, useLang, type Lang } from "@/lib/i18n";
@@ -7,32 +8,63 @@ import { wrap } from "@/lib/ui";
 const navLink =
   "ml-4 py-2 font-semibold text-[#4a4364] no-underline hover:text-iris-d max-[700px]:ml-2 max-[700px]:text-[0.88rem] dark:text-mist dark:hover:text-white";
 
-/** Clean EN | বাংলা pill switch, sitting beside the theme icon. */
+/** Hidden language dropdown: globe icon only in EN mode (no visible
+ *  Bengali text for international visitors); options appear on click. */
 export function LangSwitcher() {
   const { lang, setLang } = useLang();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open ]);
   const opt = (l: Lang, label: string) => (
     <button
       key={l}
       type="button"
-      role="radio"
+      role="menuitemradio"
       aria-checked={lang === l}
-      onClick={() => setLang(l)}
-      className={`cursor-pointer rounded-full border-0 px-2.5 py-1 text-[0.82rem] font-bold transition max-[700px]:px-2 ${
-        lang === l ? "bg-iris text-white" : "bg-transparent text-[#4a4364] hover:text-iris-d dark:text-mist dark:hover:text-white"
+      onClick={() => { setLang(l); setOpen(false); }}
+      className={`flex w-full cursor-pointer items-center justify-between gap-6 border-0 bg-transparent px-3.5 py-2 text-left text-[0.9rem] font-semibold transition hover:bg-[#f1eefc] dark:hover:bg-[#26223c] ${
+        lang === l ? "text-iris-d dark:text-white" : "text-[#4a4364] dark:text-mist"
       }`}
     >
-      {label}
+      <span>{label}</span>
+      {lang === l && <span aria-hidden="true" className="font-black text-iris">✓</span>}
     </button>
   );
   return (
-    <span
-      className="ml-4 inline-flex items-center gap-0.5 rounded-full border border-line p-0.5 max-[700px]:ml-2 dark:border-[#37324f]"
-      role="radiogroup"
-      aria-label="Language / ভাষা"
-      title="Language / ভাষা"
-    >
-      {opt("en", "EN")}
-      {opt("bn", "বাংলা")}
+    <span ref={ref} className="relative ml-4 inline-flex max-[700px]:ml-2">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={lang === "bn" ? "ভাষা বদলান" : "Change language"}
+        title={lang === "bn" ? "ভাষা" : "Language"}
+        onClick={() => setOpen((v) => !v)}
+        className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-line bg-transparent text-[#4a4364] transition hover:border-iris hover:text-iris-d dark:border-[#37324f] dark:text-mist dark:hover:text-white"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.7"/><path d="M2.8 12h18.4" stroke="currentColor" strokeWidth="1.4"/><path d="M12 2.8c2.5 2.5 3.8 5.7 3.8 9.2s-1.3 6.7-3.8 9.2c-2.5-2.5-3.8-5.7-3.8-9.2S9.5 5.3 12 2.8Z" stroke="currentColor" strokeWidth="1.4"/></svg>
+      </button>
+      {open && (
+        <span
+          role="menu"
+          aria-label={lang === "bn" ? "ভাষা" : "Language"}
+          className="absolute top-[calc(100%+8px)] right-0 z-50 block min-w-[150px] overflow-hidden rounded-xl border border-line bg-white py-1.5 shadow-[0_18px_45px_rgba(20,14,48,.18)] dark:border-[#37324f] dark:bg-[#1b1830]"
+        >
+          {opt("en", "English")}
+          {opt("bn", "বাংলা")}
+        </span>
+      )}
     </span>
   );
 }
