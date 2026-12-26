@@ -155,7 +155,7 @@ export default function Page() {
         স্রষ্টা: <strong>Md. Sajedur Rahman</strong> · ফাইল এক্সটেনশন <code>.syd</code> · লাইসেন্স MIT
       </p>
       <p className="mt-2 text-muted">
-        English edition: <a href="/sydra-book.pdf" download className="font-bold text-iris-d underline dark:text-[#bdb4f2]">⬇ Sydra — The Complete Book (PDF)</a>
+        English edition (primary): <Link href="/book" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Sydra — The Complete Book</Link> · <a href="/sydra-book.pdf" download className="font-bold text-iris-d underline dark:text-[#bdb4f2]">⬇ PDF</a>
         {" · "}<Link href="/docs" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Documentation</Link>
         {" · "}<Link href="/playground" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Playground</Link>
       </p>
