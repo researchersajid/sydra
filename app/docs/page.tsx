@@ -34,7 +34,6 @@ export default function Page() {
           <Link href="/playground" className={sideLink}>Playground</Link>
           <Link href="/book" className={`${sideLink} font-bold`}>📖 The Complete Book</Link>
           <Link href="/book#pdf" className={sideLink}>📖 Book PDF — read here</Link>
-          <Link href="/book/bengali" className={`${sideLink} text-[0.85rem] opacity-70`}>বাংলা বই (optional)</Link>
         </aside>
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
           <h2 id="install" className={h2}>Install</h2>
@@ -116,15 +115,15 @@ print(math.sqrt(144));   // 12
 import statistics;
 print(statistics.mean([10, 20, 30]));   // 20`}</code></pre>
           <p><strong>Packages — download with <code>sydra add</code>.</strong> Download more packages from the internet, uv-style — the registry is hosted free on this site, every download is SHA-256 verified, and packages install to <code>~/.sydra/packages/</code>:</p>
-          <pre className={codeBlock}><code>{`sydra add pandas        # uv-style; also: sydra add numpy json
+          <pre className={codeBlock}><code>{`sydra add sydrapandas        # uv-style; also: sydra add sydranumpy sydrajson
 sydra pkg list          # what is available
 sydra pkg installed     # what is on this machine
-sydra pkg remove pandas # uninstall`}</code></pre>
-          <p>Then import exactly like Python:</p>
-          <pre className={codeBlock}><code>{`import pandas as pd;
+sydra pkg remove sydrapandas # uninstall`}</code></pre>
+          <p>Then import it by its package name:</p>
+          <pre className={codeBlock}><code>{`import sydrapandas as pd;
 var df = pd.read_csv("students.csv");
 print(df[df["score"] > 80].show());`}</code></pre>
-          <p className="text-muted"><code>sydra add pandas</code> installs SydraPandas, <code>numpy</code> → SydraNumPy, <code>json</code> → SydraJSON (<code>import sydrajson</code>). This ships in the source download; the standalone Linux executable gets it in the next rebuild.</p>
+          <p className="text-muted"><code>sydra add sydrapandas</code> installs SydraPandas, <code>sydra add sydranumpy</code> installs SydraNumPy, <code>sydra add sydrajson</code> installs SydraJSON — import them by their package names: <code>import sydrapandas as pd;</code>, <code>import sydranumpy as np;</code>, <code>import sydrajson;</code>. This ships in the source download; the standalone Linux executable gets it in the next rebuild.</p>
 
           <h2 id="safe" className={h2}>Safe mode</h2>
           <pre className={codeBlock}><code>python3 sydra.py --safe program.syd</code></pre>
@@ -139,7 +138,7 @@ print(df[df["score"] > 80].show());`}</code></pre>
             <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
           </ul>
-          <p className="text-muted">Read the full book: <Link href="/book"><strong>Sydra — The Complete Book</strong> on the web</Link> or <Link href="/book#pdf">read / download the PDF here</Link>. <span className="text-[0.9em]">A <Link href="/book/bengali">Bengali edition</Link> is also available.</span></p>
+          <p className="text-muted">Read the full book: <Link href="/book"><strong>Sydra — The Complete Book</strong> on the web</Link> or <Link href="/book#pdf">read / download the PDF here</Link>.</p>
         </div>
         <aside className="sticky top-[76px] grid gap-4 max-[1240px]:hidden">
           <div className={railCard}>
