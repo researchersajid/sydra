@@ -45,19 +45,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </nav>
         {children}
-        <footer className="mt-10 border-t border-line py-5 text-center text-muted dark:border-[#2e2a45]">
-          <div className={`${wrap} flex flex-col items-center gap-1`}>
-            <Link href="/" aria-label="Sydra home" className="text-xl font-black tracking-[-0.02em] text-ink no-underline dark:text-[#f4f1ff]">Sydra<span className="text-lime">.</span></Link>
-            <p className="text-sm font-medium text-[#4a4364] dark:text-mist">Created by Md. Sajedur Rahman</p>
-            <p className="text-sm">v0.1.0 · MIT · © 2026 Md. Sajedur Rahman</p>
-            <div className="mt-1 flex items-center gap-2">
-              <a href="https://github.com/researchersajid" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman on GitHub" title="GitHub" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-[#4a4364] hover:text-[#241f3d] dark:border-[#2e2a45] dark:text-mist dark:hover:text-white">
+        <footer className="mt-10 border-t border-line py-6 text-muted dark:border-[#2e2a45]">
+          <div className={`${wrap} grid items-center gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:text-left`}>
+            <div className="flex flex-col items-center gap-0.5 sm:items-start">
+              <Link href="/" aria-label="Sydra home" className="text-[1.35rem] leading-none font-black tracking-[-0.02em] text-ink no-underline dark:text-[#f4f1ff]">Sydra<span className="text-lime">.</span></Link>
+              <p className="text-[0.82rem] font-medium text-[#4a4364] dark:text-mist">Created by <span className="font-semibold text-ink dark:text-[#f4f1ff]">Md. Sajedur Rahman</span></p>
+            </div>
+            <p className="justify-self-center rounded-full border border-line px-3.5 py-1.5 text-[0.78rem] font-medium tracking-wide whitespace-nowrap dark:border-[#2e2a45]">v0.1.0 <span className="opacity-50">·</span> MIT <span className="opacity-50">·</span> © 2026</p>
+            <div className="flex items-center justify-center gap-2.5 sm:justify-end">
+              <a href="https://github.com/researchersajid" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman on GitHub" title="GitHub" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-iris hover:text-iris-d dark:border-[#2e2a45] dark:text-mist dark:hover:border-iris dark:hover:text-white">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28.41.36.78 1.06.78 2.15v3.18c0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
               </a>
-              <a href="https://www.linkedin.com/in/researchersajid" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman on LinkedIn" title="LinkedIn" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-[#4a4364] hover:text-[#241f3d] dark:border-[#2e2a45] dark:text-mist dark:hover:text-white">
+              <a href="https://www.linkedin.com/in/researchersajid" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman on LinkedIn" title="LinkedIn" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-iris hover:text-iris-d dark:border-[#2e2a45] dark:text-mist dark:hover:border-iris dark:hover:text-white">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.55V9h3.57v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.72v20.55C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.72C24 .77 23.2 0 22.22 0Z"/></svg>
               </a>
-              <a href="https://researchersajid.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman portfolio" title="Portfolio" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-[#4a4364] hover:text-[#241f3d] dark:hover:text-white dark:border-[#2e2a45] dark:text-mist">
+              <a href="https://researchersajid.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Md. Sajedur Rahman portfolio" title="Portfolio" className="grid h-9 w-9 place-items-center rounded-full border border-line text-[#4a4364] transition hover:-translate-y-0.5 hover:border-iris hover:text-iris-d dark:hover:border-iris dark:hover:text-white dark:border-[#2e2a45] dark:text-mist">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="M2.8 12h18.4" stroke="currentColor" strokeWidth="1.4"/><path d="M4.6 7.4c2.2 1.1 4.7 1.7 7.4 1.7s5.2-.6 7.4-1.7M4.6 16.6c2.2-1.1 4.7-1.7 7.4-1.7s5.2.6 7.4 1.7" stroke="currentColor" strokeWidth="1.2" opacity="0.75"/><path d="M12 2.8c2.5 2.5 3.8 5.7 3.8 9.2s-1.3 6.7-3.8 9.2c-2.5-2.5-3.8-5.7-3.8-9.2S9.5 5.3 12 2.8Z" stroke="currentColor" strokeWidth="1.4"/></svg>
               </a>
             </div>
