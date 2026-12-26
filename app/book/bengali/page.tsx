@@ -10,9 +10,9 @@ export const metadata: Metadata = {
   description: "Sydra programming language-এর সম্পূর্ণ বাংলা বই, ওয়েবে পড়ার মতো করে সাজানো। Created by Md. Sajedur Rahman.",
 };
 
-// Readable web edition of the Bengali book. The source stays
-// public/SYDRA_BOOK.md; this page renders it as proper HTML
-// (headings, code blocks, tables) instead of showing raw markdown.
+// Readable web edition of the Bengali book (Bengali mode; English is the default).
+// Source: public/SYDRA_BOOK.md, rendered as proper HTML instead
+// of raw markdown.
 
 function inline(text: string, keyBase: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -146,19 +146,37 @@ export default function Page() {
   }
 
   return (
-    <main className={page} lang="bn">
+    <main className={page}>
       <h1 className="my-[0.4em] text-[2.4rem] leading-[1.15] font-extrabold tracking-[-0.02em] max-[700px]:text-[1.8rem]">
-        Sydra প্রোগ্রামিং ভাষা — সম্পূর্ণ বই
+        Sydra — সম্পূর্ণ বই
       </h1>
       <p className="text-[1.1rem] text-muted">
-        Python + Dart + JavaScript-এর সেরা অংশ নিয়ে তৈরি একটি standard ভাষা।
-        স্রষ্টা: <strong>Md. Sajedur Rahman</strong> · ফাইল এক্সটেনশন <code>.syd</code> · লাইসেন্স MIT
+        তুমি ইতিমধ্যে প্রায় জানো এমন ভাষা। স্রষ্টা <strong>Md. Sajedur Rahman</strong> ·
+        v0.1.0 · 2026 · MIT · ফাইলের এক্সটেনশন <code>.syd</code>
       </p>
-      <p className="mt-2 text-muted">
-        English edition (primary): <Link href="/book" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Sydra — The Complete Book</Link> · <Link href="/book#pdf" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">📖 PDF — read / download</Link>
-        {" · "}<Link href="/docs" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Documentation</Link>
-        {" · "}<Link href="/playground" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Playground</Link>
+      <p className="mt-4 flex flex-wrap items-center gap-3">
+        <a href="#pdf" className="rounded-lg bg-iris px-5 py-2.5 font-bold text-white no-underline hover:bg-iris-d">📖 PDF এখানে পড়ো (English)</a>
+        <a href="/sydra-book.pdf" download="Sydra-The-Complete-Book.pdf" className="rounded-lg border border-iris px-5 py-2.5 font-bold text-iris-d no-underline hover:bg-iris hover:text-white dark:text-[#bdb4f2]">⬇ PDF ডাউনলোড / সেভ করো</a>
+        <Link href="/docs" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">ডকুমেন্টেশন</Link>
+        <Link href="/playground" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">প্লেগ্রাউন্ড</Link>
       </p>
+      <section id="pdf" className="mt-8 scroll-mt-24">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border border-line bg-card px-5 py-3">
+          <p className="font-bold">Sydra — The Complete Book (English PDF)</p>
+          <p className="flex flex-wrap items-center gap-4 text-[0.95rem]">
+            <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">পুরো স্ক্রিনে খোলো</a>
+            <a href="/sydra-book.pdf" download="Sydra-The-Complete-Book.pdf" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">⬇ ডাউনলোড / সেভ</a>
+          </p>
+        </div>
+        <iframe
+          src="/sydra-book.pdf#view=FitH"
+          title="Sydra — The Complete Book (PDF)"
+          className="h-[82vh] min-h-[540px] w-full rounded-b-2xl border border-t-0 border-line bg-card max-[700px]:h-[72vh] max-[700px]:min-h-[440px]"
+        />
+        <p className="mt-2 text-[0.9rem] text-muted">
+          PDF-এর ভেতরে scroll করে এখানেই পড়ো, অথবা ডাউনলোড করে সেভ করো। ফোনের ব্রাউজারে PDF না দেখালে ব্যবহার করো <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold underline">পুরো স্ক্রিনে খোলো</a>.
+        </p>
+      </section>
       <div className="mt-6 grid grid-cols-[280px_minmax(0,1fr)] items-start gap-9 max-[900px]:grid-cols-[minmax(0,1fr)]">
         <aside className={`${sideBox} max-[900px]:static max-[900px]:max-h-none`}>
           <p className={sideHead}>সূচিপত্র</p>
