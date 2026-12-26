@@ -58,9 +58,9 @@ export default function ThemeSwitcher() {
   }
 
   return (
-    <span className="themeswitch" ref={ref}>
+    <span className="relative ml-4 inline-flex max-[700px]:ml-2 dark:text-mist" ref={ref}>
       <button
-        className="themeicon"
+        className="inline-flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border border-line bg-transparent text-[1.05rem] leading-none text-inherit transition hover:scale-[1.08] hover:border-iris dark:border-[#37324f]"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -70,17 +70,17 @@ export default function ThemeSwitcher() {
         {ICONS[choice]}
       </button>
       {open && (
-        <span className="thememenu" role="menu" aria-label="Theme">
+        <span className="absolute top-[calc(100%+8px)] right-0 z-[60] flex min-w-[150px] flex-col gap-0.5 rounded-[14px] border border-line bg-card p-1.5 shadow-[0_16px_40px_rgba(20,16,40,.18)] dark:border-[#37324f] dark:bg-obsidian2 dark:text-[#e8e4f8]" role="menu" aria-label="Theme">
           {(Object.keys(LABELS) as Choice[]).map((c) => (
             <button
               key={c}
               role="menuitemradio"
               aria-checked={choice === c}
-              className={choice === c ? "on" : ""}
+              className={`flex cursor-pointer items-center gap-2 rounded-[9px] border-0 px-3 py-[9px] text-left text-[0.92rem] font-semibold ${choice === c ? "bg-iris text-white" : "bg-transparent text-inherit hover:bg-iris/10"}`}
               onClick={() => pick(c)}
             >
               <span aria-hidden="true">{ICONS[c]}</span> {LABELS[c]}
-              {choice === c && <span className="themecheck" aria-hidden="true">✓</span>}
+              {choice === c && <span className="ml-auto" aria-hidden="true">✓</span>}
             </button>
           ))}
         </span>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Chapter } from "@/lib/data";
+import { layout3, railCard, sideBox, sideHead, sideLink } from "@/lib/ui";
 
 // W3Schools-style tutorial layout: chapter sidebar (drawer on mobile),
 // wide main column, "on this page" rail on large screens, reading
@@ -31,60 +32,60 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
 
   return (
     <>
-      <div className="progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
-      <button className="drawerbtn" onClick={() => setDrawer(!drawer)} aria-expanded={drawer}>
+      <div className="fixed inset-x-0 top-0 z-[60] h-1 bg-transparent" aria-hidden="true"><span className="block h-full bg-lime transition-[width] duration-150" style={{ width: `${progress}%` }} /></div>
+      <button className="mb-4 hidden w-full cursor-pointer rounded-xl border-0 bg-obsidian px-[18px] py-3.5 text-left font-extrabold text-[#f4f1ff] max-[900px]:block" onClick={() => setDrawer(!drawer)} aria-expanded={drawer}>
         ☰ Chapters ({activeIdx + 1}/{chapters.length})
       </button>
-      <div className="layout3">
-        <aside className={`side${drawer ? " open" : ""}`}>
-          <p className="sidehead">Sydra Tutorial</p>
+      <div className={layout3}>
+        <aside className={`${sideBox} max-[900px]:static max-[900px]:max-h-none ${drawer ? "max-[900px]:block" : "max-[900px]:hidden"}`}>
+          <p className={sideHead}>Sydra Tutorial</p>
           {chapters.map((c, i) => (
-            <a key={c.id} href={`#${c.id}`} className={c.id === active ? "on" : ""} onClick={() => setDrawer(false)}>
-              <span className="num">{i + 1}</span>{c.title}
+            <a key={c.id} href={`#${c.id}`} className={`${sideLink} ${c.id === active ? "bg-iris text-white hover:bg-iris" : ""}`} onClick={() => setDrawer(false)}>
+              <span className={`inline-flex h-6 w-6 flex-none items-center justify-center rounded-full text-[0.8rem] font-extrabold ${c.id === active ? "bg-white/25 text-white" : "bg-line"}`}>{i + 1}</span>{c.title}
             </a>
           ))}
-          <p className="sidehead">More</p>
-          <Link href="/docs">Full documentation</Link>
-          <Link href="/playground">Playground</Link>
-          <a href="/SYDRA_BOOK.md">Book (Bengali, optional)</a>
+          <p className={sideHead}>More</p>
+          <Link href="/docs" className={sideLink}>Full documentation</Link>
+          <Link href="/playground" className={sideLink}>Playground</Link>
+          <a href="/SYDRA_BOOK.md" className={sideLink}>Book (Bengali, optional)</a>
         </aside>
 
-        <div className="maincol">
+        <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
           {chapters.map((c, i) => (
-            <article className="lesson" id={c.id} key={c.id}>
-              <p className="chapmeta">Chapter {i + 1} of {chapters.length}</p>
-              <h2>{c.title}</h2>
+            <article className="mb-7 scroll-mt-20 rounded-2xl border border-line bg-card px-[clamp(20px,3vw,40px)] py-7 max-[900px]:px-[18px] max-[900px]:py-[22px]" id={c.id} key={c.id}>
+              <p className="m-0 text-[0.8rem] font-extrabold tracking-[0.12em] text-iris-d uppercase">Chapter {i + 1} of {chapters.length}</p>
+              <h2 className="mt-0.5 text-[2.1rem] font-bold tracking-[-0.02em]">{c.title}</h2>
               <p>{c.body}</p>
-              <pre className="plain"><code>{c.code}</code></pre>
-              <p className="muted outlbl">Output:</p>
-              <pre className="plain outp"><code>{c.out}</code></pre>
-              <p><Link className="try" href={`/playground?code=${encodeURIComponent(c.code)}`}>▶ Try it yourself in the playground</Link></p>
-              <nav className="prevnext" aria-label="Chapter navigation">
+              <pre className="overflow-x-auto rounded-xl bg-obsidian p-[18px] text-left font-mono text-[0.95rem] text-[#e9e5ff]"><code>{c.code}</code></pre>
+              <p className="mt-3.5 mb-1.5 font-bold text-muted">Output:</p>
+              <pre className="overflow-x-auto rounded-xl bg-[#0b2e1f] p-[18px] text-left font-mono text-[0.95rem] text-[#b7f4d2]"><code>{c.out}</code></pre>
+              <p><Link className="font-bold text-iris-d dark:text-[#bdb4f2]" href={`/playground?code=${encodeURIComponent(c.code)}`}>▶ Try it yourself in the playground</Link></p>
+              <nav className="mt-[22px] flex flex-wrap justify-between gap-3 border-t border-line pt-[18px]" aria-label="Chapter navigation">
                 {i > 0
-                  ? <a href={`#${chapters[i - 1].id}`}>← {chapters[i - 1].title}</a>
+                  ? <a className="rounded-[10px] border border-line bg-paper px-4 py-2.5 font-bold text-iris-d no-underline hover:border-iris dark:bg-obsidian2 dark:text-[#bdb4f2]" href={`#${chapters[i - 1].id}`}>← {chapters[i - 1].title}</a>
                   : <span />}
                 {i < chapters.length - 1
-                  ? <a href={`#${chapters[i + 1].id}`}>{chapters[i + 1].title} →</a>
-                  : <Link href="/docs">Documentation →</Link>}
+                  ? <a className="rounded-[10px] border border-line bg-paper px-4 py-2.5 font-bold text-iris-d no-underline hover:border-iris dark:bg-obsidian2 dark:text-[#bdb4f2]" href={`#${chapters[i + 1].id}`}>{chapters[i + 1].title} →</a>
+                  : <Link className="rounded-[10px] border border-line bg-paper px-4 py-2.5 font-bold text-iris-d no-underline hover:border-iris dark:bg-obsidian2 dark:text-[#bdb4f2]" href="/docs">Documentation →</Link>}
               </nav>
             </article>
           ))}
-          <p className="muted">Next: <Link href="/docs">documentation</Link> for install, packages, compiler and safe mode, or the optional Bengali book linked in the sidebar.</p>
+          <p className="text-muted">Next: <Link href="/docs">documentation</Link> for install, packages, compiler and safe mode, or the optional Bengali book linked in the sidebar.</p>
         </div>
 
-        <aside className="rail">
-          <div className="railcard">
-            <p className="sidehead">On this page</p>
+        <aside className="sticky top-[76px] grid gap-4 max-[1240px]:hidden">
+          <div className={railCard}>
+            <p className={sideHead}>On this page</p>
             {chapters.map((c) => (
-              <a key={c.id} href={`#${c.id}`} className={c.id === active ? "on" : ""}>{c.title}</a>
+              <a key={c.id} href={`#${c.id}`} className={`${sideLink} text-[0.93rem] ${c.id === active ? "bg-line text-iris-d" : ""}`}>{c.title}</a>
             ))}
           </div>
-          <div className="railcard">
-            <p className="sidehead">Quick start</p>
-            <Link href="/playground">▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download>⬇ Download Sydra (145 KB)</a>
-            <Link href="/docs#install">Install guide</Link>
-            <Link href="/docs#limits">Honest limits</Link>
+          <div className={railCard}>
+            <p className={sideHead}>Quick start</p>
+            <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (145 KB)</a>
+            <Link href="/docs#install" className={sideLink}>Install guide</Link>
+            <Link href="/docs#limits" className={sideLink}>Honest limits</Link>
           </div>
         </aside>
       </div>
