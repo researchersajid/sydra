@@ -3,7 +3,7 @@
 Created by Md. Sajedur Rahman (Dinajpur, Bangladesh), 2026.
 
 Design (best term from each language, perfectly organized):
-  Python    : print(), list [ ], dict { }, for x in xs, import numpy as np, no main() required
+  Python    : print(), list [ ], dict { }, for x in xs, import sydranumpy as np, no main() required
   Dart      : typed variables (int age = 26;), null safety (String? name),
               functions with return type (int add(int a, int b) { return a + b; }),
               arrow functions (=>), class / extends / implements, async / await
@@ -1769,10 +1769,11 @@ SCRIPT_DIR = os.getcwd()
 _MODULE_CACHE = {}
 _MODULE_LOADING = set()
 BUNDLED_PACKAGES = {"sydrapandas", "sydranumpy", "sydrajson"}
-# Friendly aliases, like Python: `import pandas as pd` loads SydraPandas.
-# (These shadow any Python pandas/numpy inside Sydra programs, on purpose:
-# Sydra packages are searched before Python modules.)
-PACKAGE_ALIASES = {"pandas": "sydrapandas", "numpy": "sydranumpy"}
+# Package names are exact: SydraPandas imports as `import sydrapandas as pd`,
+# never `import pandas`. The Python names get a clear error (see
+# _import_module) instead of silently loading Python's pandas/numpy.
+WRONG_PACKAGE_NAMES = {"pandas": ("sydrapandas", "SydraPandas", "pd"),
+                       "numpy": ("sydranumpy", "SydraNumPy", "np")}
 
 def _user_packages_dir():
     # Where `sydra pkg install <name>` puts downloaded packages.
@@ -1782,8 +1783,63 @@ def _user_packages_dir():
 def _stdlib_dir():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "packages")
 
+def _python_package_dirs():
+    """site-packages/sydra_packages/ dirs: where pip/uv installs land.
+
+    `pip install sydrapandas` / `uv add sydrapandas` (or the wheel URL
+    from the Sydra site) put the pure-Sydra source in
+    <site-packages>/sydra_packages/sydrapandas/sydrapandas.syd.
+    Searched after ~/.sydra/packages, before the bundled packages/.
+    Only .syd source is read from there; nothing executes on install.
+    """
+    import glob as _glob
+    import site as _site
+    import sysconfig as _sysconfig
+    roots = []
+    venv = os.environ.get("VIRTUAL_ENV")
+    if venv:
+        roots += _glob.glob(os.path.join(venv, "lib", "python*", "site-packages"))
+        roots.append(os.path.join(venv, "Lib", "site-packages"))  # Windows
+    # A project .venv next to where the program runs (uv creates .venv).
+    for base in (SCRIPT_DIR, os.getcwd()):
+        roots += _glob.glob(os.path.join(base, ".venv", "lib", "python*",
+                                         "site-packages"))
+        roots.append(os.path.join(base, ".venv", "Lib", "site-packages"))
+    try:
+        paths = _sysconfig.get_paths()
+        roots += [paths.get("purelib"), paths.get("platlib")]
+    except Exception:
+        pass
+    try:
+        roots.append(_site.getusersitepackages())
+        roots += _site.getsitepackages()
+    except Exception:
+        pass
+    roots += [p for p in sys.path if p and os.path.isdir(p)]
+    dirs, seen = [], set()
+    for r in roots:
+        if not r:
+            continue
+        d = os.path.join(r, "sydra_packages")
+        if d not in seen and os.path.isdir(d):
+            seen.add(d)
+            dirs.append(d)
+    return dirs
+
+def _install_hint(mod, display):
+    """Warning + every install method for a missing Sydra package."""
+    wheel = (f"https://sydra-lang.vercel.app/wheels/"
+             f"{mod}-0.1.0-py3-none-any.whl")
+    return (f"package '{mod}' ({display}) is not installed on this device. "
+            f"Install it with any of:\n"
+            f"  sydra add {mod}        (recommended)\n"
+            f"  pip install {wheel}\n"
+            f"  uv add {wheel}\n"
+            f"then run your program again -- `import {mod}` will work. "
+            f"See all packages: sydra pkg list  "
+            f"(or https://sydra-lang.vercel.app/packages)")
+
 def _find_sydra_module(mod):
-    mod = PACKAGE_ALIASES.get(mod, mod)
     parts = mod.split(".")
     if SAFE_MODE:
         # safe mode: only bundled Sydra packages, never user-local code files
@@ -1794,8 +1850,9 @@ def _find_sydra_module(mod):
         dirs = []
         for d in os.environ.get("SYDRA_PATH", "").split(os.pathsep):
             if d: dirs.append(d)
-        dirs += [SCRIPT_DIR, os.getcwd(), _user_packages_dir(),
-                 _stdlib_dir()]
+        dirs += [SCRIPT_DIR, os.getcwd(), _user_packages_dir()]
+        dirs += _python_package_dirs()  # pip/uv installs (site-packages)
+        dirs.append(_stdlib_dir())
     for d in dirs:
         base = os.path.join(d, *parts)
         for cand in (base + ".syd", os.path.join(base, parts[-1] + ".syd"),
@@ -1831,7 +1888,14 @@ def _load_sydra_module(mod):
 
 def _import_module(mod):
     """Resolve an import: Sydra package first, then Python module."""
-    if SAFE_MODE and PACKAGE_ALIASES.get(mod, mod) not in BUNDLED_PACKAGES \
+    if mod in WRONG_PACKAGE_NAMES:
+        correct, display, alias = WRONG_PACKAGE_NAMES[mod]
+        raise ImportError(
+            f"'{mod}' is not a Sydra package name. Sydra's package is "
+            f"'{correct}' ({display}): install it with:  "
+            f"sydra add {correct}  then write:  "
+            f"import {correct} as {alias};")
+    if SAFE_MODE and mod not in BUNDLED_PACKAGES \
             and mod not in SAFE_ALLOWED_MODULES:
         raise PermissionError(
             f"Safe mode: import '{mod}' is blocked (security). "
@@ -1842,19 +1906,12 @@ def _import_module(mod):
     # Known Sydra packages never fall back to a Python module of the same
     # name (e.g. Python's pandas): if it is not installed, say so clearly
     # and give the exact uv-style add command.
-    known = {"pandas": ("SydraPandas", "pandas"),
-             "sydrapandas": ("SydraPandas", "pandas"),
-             "numpy": ("SydraNumPy", "numpy"),
-             "sydranumpy": ("SydraNumPy", "numpy"),
-             "sydrajson": ("SydraJSON", "json")}
+    known = {"sydrapandas": ("SydraPandas", "sydrapandas"),
+             "sydranumpy": ("SydraNumPy", "sydranumpy"),
+             "sydrajson": ("SydraJSON", "sydrajson")}
     if mod in known:
         display, add_name = known[mod]
-        raise ImportError(
-            f"package '{mod}' ({display}) is not installed on this device. "
-            f"Install it with:  sydra add {add_name}  "
-            f"then run your program again -- `import {mod}` will work. "
-            f"See all packages: sydra pkg list  "
-            f"(or https://sydra-lang.vercel.app/packages)")
+        raise ImportError(_install_hint(add_name, display))
     try:
         return importlib.import_module(mod)
     except ModuleNotFoundError:
@@ -7913,6 +7970,13 @@ def _expand_imports(stmts, base_dir, seen):
             continue
         if st[0] in ("import", "from_import", "from_import_all"):
             mod = st[1]
+            if mod in WRONG_PACKAGE_NAMES:
+                correct, display, alias = WRONG_PACKAGE_NAMES[mod]
+                raise CompileError(
+                    f"'{mod}' is not a Sydra package name. Sydra's package "
+                    f"is '{correct}' ({display}): install it with:  "
+                    f"sydra add {correct}  then write:  "
+                    f"import {correct} as {alias};")
             saved = SCRIPT_DIR
             SCRIPT_DIR = base_dir
             try:
@@ -7920,6 +7984,11 @@ def _expand_imports(stmts, base_dir, seen):
             finally:
                 SCRIPT_DIR = saved
             if path is None:
+                if mod in BUNDLED_PACKAGES:
+                    display = {"sydrapandas": "SydraPandas",
+                               "sydranumpy": "SydraNumPy",
+                               "sydrajson": "SydraJSON"}[mod]
+                    raise CompileError(_install_hint(mod, display))
                 # Python module: warned + skipped by CodeGen as before
                 if st[0] == "import":
                     out.append(st); py_aliases.add(st[2])
@@ -8051,7 +8120,7 @@ def _usage():
     print("  sydra program.syd                     same as run")
     print("  sydra --safe program.syd              run in safe mode (blocks dangerous imports/file access)")
     print("  sydra repl [--safe]                   interactive REPL (try code line by line)")
-    print("  sydra add pandas                      uv-style: download a package, then import pandas as pd")
+    print("  sydra add sydrapandas                 uv-style: download a package, then import sydrapandas as pd")
     print("  sydra pkg list|install <name>|installed|remove <name>")
     print("                                        download packages from the internet, like pip")
     print("  sydra --version                       show the installed Sydra version")
