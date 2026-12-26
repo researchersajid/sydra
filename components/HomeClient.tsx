@@ -134,10 +134,9 @@ export default function HomeClient() {
           </motion.div>
         </div>
 
-      {/* Circles spread in an arc around Sydra (breathing room, not
-          clustered); power arrives as distinct glowing light PACKETS with clear
-          spacing (not a uniform linear stream), each travelling into Sydra —
-          into the growing Sydra orb. */}
+      {/* Circles spread in an arc around Sydra; power flows as a seamless
+          continuous linear current of light (gradient sweep inside each
+          beam, no dots or balls) into the growing Sydra orb. */}
       <div className="relative mx-auto mt-16 h-[320px] max-w-[1020px] max-[700px]:mt-12 max-[700px]:h-[280px]"
         aria-label="Python, JavaScript and Dart merge into Sydra">
         <svg className="merge-lines absolute inset-0 h-full w-full" viewBox="0 0 1000 320" aria-hidden="true" preserveAspectRatio="none">
@@ -166,6 +165,33 @@ export default function HomeClient() {
               <stop offset="0.85" stopColor="#0ea5e9" />
               <stop offset="1" stopColor="#075985" />
             </linearGradient>
+            {/* Seamless current: repeating gradient sweeps inside each beam.
+                Translating by exactly one gradient period = no visible seam,
+                start or end - light just keeps flowing into Sydra. */}
+            <linearGradient id="flow-python" gradientUnits="userSpaceOnUse" x1="130" y1="51" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#f59e0b" stopOpacity="0" />
+              <stop offset="0.3" stopColor="#fbbf24" stopOpacity="0.65" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.7" stopColor="#fbbf24" stopOpacity="0.65" />
+              <stop offset="1" stopColor="#f59e0b" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="-370 -135;0 0" dur="2.6s" repeatCount="indefinite" />
+            </linearGradient>
+            <linearGradient id="flow-js" gradientUnits="userSpaceOnUse" x1="130" y1="269" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#8b5cf6" stopOpacity="0" />
+              <stop offset="0.3" stopColor="#a78bfa" stopOpacity="0.65" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.7" stopColor="#a78bfa" stopOpacity="0.65" />
+              <stop offset="1" stopColor="#8b5cf6" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="-370 83;0 0" dur="2.6s" begin="-0.9s" repeatCount="indefinite" />
+            </linearGradient>
+            <linearGradient id="flow-dart" gradientUnits="userSpaceOnUse" x1="870" y1="51" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#0ea5e9" stopOpacity="0" />
+              <stop offset="0.3" stopColor="#38bdf8" stopOpacity="0.65" />
+              <stop offset="0.5" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.7" stopColor="#38bdf8" stopOpacity="0.65" />
+              <stop offset="1" stopColor="#0ea5e9" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="370 -135;0 0" dur="2.6s" begin="-1.7s" repeatCount="indefinite" />
+            </linearGradient>
           </defs>
           <circle className="sydra-halo" cx="500" cy="186" r="96" fill="url(#sydra-halo)" />
           <g className={`beam ${mergeKey === "python" ? "on" : ""}`}>
@@ -173,27 +199,8 @@ export default function HomeClient() {
             <path className="beam-glow" stroke="#fbbf24" d="M130 51 C300 51 380 186 500 186" />
             <path className="beam-body" stroke="url(#beam-python)" d="M130 51 C300 51 380 186 500 186" />
             <path className="beam-core" stroke="#fff7cc" d="M130 51 C300 51 380 186 500 186" />
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#f59e0b" opacity="0.35" />
-              <circle r="8" fill="#f59e0b" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="0.00s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.00s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#f59e0b" opacity="0.35" />
-              <circle r="8" fill="#f59e0b" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="0.90s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.90s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#f59e0b" opacity="0.35" />
-              <circle r="8" fill="#f59e0b" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="1.80s" repeatCount="indefinite" path="M130 51 C300 51 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.80s" repeatCount="indefinite" />
-            </g>
+            <path className="beam-flow-glow" stroke="url(#flow-python)" d="M130 51 C300 51 380 186 500 186" />
+            <path className="beam-flow" stroke="url(#flow-python)" d="M130 51 C300 51 380 186 500 186" />
             <text className="beam-label" x="300" y="42" textAnchor="middle">ease →</text>
           </g>
           <g className={`beam ${mergeKey === "js" ? "on" : ""}`}>
@@ -201,27 +208,8 @@ export default function HomeClient() {
             <path className="beam-glow" stroke="#a78bfa" d="M130 269 C300 269 380 186 500 186" />
             <path className="beam-body" stroke="url(#beam-js)" d="M130 269 C300 269 380 186 500 186" />
             <path className="beam-core" stroke="#ede9fe" d="M130 269 C300 269 380 186 500 186" />
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#8b5cf6" opacity="0.35" />
-              <circle r="8" fill="#8b5cf6" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="0.30s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.30s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#8b5cf6" opacity="0.35" />
-              <circle r="8" fill="#8b5cf6" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="1.20s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.20s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#8b5cf6" opacity="0.35" />
-              <circle r="8" fill="#8b5cf6" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="2.10s" repeatCount="indefinite" path="M130 269 C300 269 380 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="2.10s" repeatCount="indefinite" />
-            </g>
+            <path className="beam-flow-glow" stroke="url(#flow-js)" d="M130 269 C300 269 380 186 500 186" />
+            <path className="beam-flow" stroke="url(#flow-js)" d="M130 269 C300 269 380 186 500 186" />
             <text className="beam-label" x="300" y="278" textAnchor="middle">flow →</text>
           </g>
           <g className={`beam ${mergeKey === "dart" ? "on" : ""}`}>
@@ -229,27 +217,8 @@ export default function HomeClient() {
             <path className="beam-glow" stroke="#38bdf8" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-body" stroke="url(#beam-dart)" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-core" stroke="#e0f2fe" d="M870 51 C700 51 620 186 500 186" />
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#0ea5e9" opacity="0.35" />
-              <circle r="8" fill="#0ea5e9" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="0.60s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="0.60s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#0ea5e9" opacity="0.35" />
-              <circle r="8" fill="#0ea5e9" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="1.50s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="1.50s" repeatCount="indefinite" />
-            </g>
-            <g className="packet" opacity="0">
-              <circle r="15" fill="#0ea5e9" opacity="0.35" />
-              <circle r="8" fill="#0ea5e9" />
-              <circle r="3.6" fill="#ffffff" />
-              <animateMotion dur="2.7s" begin="2.40s" repeatCount="indefinite" path="M870 51 C700 51 620 186 500 186" keyPoints="0;0.45;1" keyTimes="0;0.55;1" calcMode="spline" keySplines="0.4 0 0.6 1;0.55 0 0.85 0.4" />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="2.7s" begin="2.40s" repeatCount="indefinite" />
-            </g>
+            <path className="beam-flow-glow" stroke="url(#flow-dart)" d="M870 51 C700 51 620 186 500 186" />
+            <path className="beam-flow" stroke="url(#flow-dart)" d="M870 51 C700 51 620 186 500 186" />
             <text className="beam-label" x="700" y="42" textAnchor="middle">← structure</text>
           </g>
         </svg>
