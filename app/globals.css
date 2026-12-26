@@ -48,19 +48,41 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
       radial-gradient(700px 520px at 72% 118%,rgba(56,189,248,.16),transparent 62%); }
   html[data-theme="light"] .hero-bg { background:linear-gradient(180deg,#fffdf7,#f6efdd); }
   html[data-theme="dark"] .hero-bg { background:#12101c; }
-  .demo-glow::before { content:""; position:absolute; inset:6% -3% -4% 8%; border-radius:28px; pointer-events:none;
-    background:linear-gradient(135deg,rgba(124,108,240,.45),rgba(56,189,248,.28) 55%,rgba(184,230,46,.38));
-    filter:blur(38px); opacity:.75; }
+  .demo-glow::before { content:""; position:absolute; inset:8% -2% -3% 10%; border-radius:28px; pointer-events:none;
+    background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(56,189,248,.14) 70%,transparent);
+    filter:blur(42px); opacity:.55; }
 
   /* Three languages merge into Sydra — continuous stream + growing orb.
      One shared 4s cycle: animated gradient beams (SMIL in HomeClient) flow
      continuously from Python / JavaScript / Dart as the Sydra orb swells. */
-  .merge-lines .flow{fill:none;stroke-width:2.5;stroke-linecap:round;opacity:.28}
-  .merge-lines .flow.python{stroke:#e8c832}.merge-lines .flow.js{stroke:#7c6cf0}.merge-lines .flow.dart{stroke:#38bdf8}
+  /* Glowing light beams: wide soft bloom + saturated body + white-hot
+     core + a smooth light pulse travelling inside the continuous beam.
+     Saturated colours + shadow glow so they shine on the LIGHT theme
+     too — never dark ribbons, never dots. Hover/select intensifies. */
+  .merge-lines path{fill:none;stroke-linecap:round}
+  /* LIGHT theme first: deep saturated beams + dark underlay outline so the
+     flow is unmistakable on cream (white core/pulse alone vanished there). */
+  .merge-lines .beam-under{stroke-width:13;opacity:.16;transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam-glow{stroke-width:24;opacity:.38;filter:blur(8px);transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam-body{stroke-width:8.5;opacity:1;filter:drop-shadow(0 2px 6px rgba(33,29,46,.35)) drop-shadow(0 0 9px rgba(124,58,237,.45));transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam-core{stroke-width:2.6;opacity:1;filter:drop-shadow(0 0 3px rgba(33,29,46,.45));transition:stroke-width .3s}
+  .merge-lines .beam-pulse{stroke-width:13;opacity:1;filter:blur(1.6px) drop-shadow(0 0 8px rgba(33,29,46,.30));transition:opacity .3s,stroke-width .3s}
+  .merge-lines .beam.on .beam-under{stroke-width:17;opacity:.24}
+  .merge-lines .beam.on .beam-glow{stroke-width:34;opacity:.55}
+  .merge-lines .beam.on .beam-body{stroke-width:11}
+  .merge-lines .beam.on .beam-core{stroke-width:3.6}
+  .merge-lines .beam.on .beam-pulse{stroke-width:17}
+  html[data-theme="dark"] .merge-lines .beam-under{opacity:.10}
+  html[data-theme="dark"] .merge-lines .beam-glow{opacity:.42}
+  html[data-theme="dark"] .merge-lines .beam.on .beam-glow{opacity:.62}
+  html[data-theme="dark"] .merge-lines .beam-body{filter:drop-shadow(0 0 13px rgba(167,139,250,.85))}
+  html[data-theme="dark"] .merge-lines .beam-pulse{filter:blur(1.6px) drop-shadow(0 0 12px rgba(255,255,255,.8))}
+  .merge-lines .sydra-halo{transform-origin:500px 186px;animation:halo-pulse 2.4s ease-in-out infinite}
+  @keyframes halo-pulse{0%,100%{transform:scale(.88);opacity:.75}50%{transform:scale(1.14);opacity:1}}
   .orb{animation:floaty 4.5s ease-in-out infinite}
-  .orb.python{background:radial-gradient(circle at 32% 28%,#fff3b0,#f5d13d)}
-  .orb.js{background:radial-gradient(circle at 32% 28%,#e6e0ff,#a78bfa);animation-delay:-1.5s}
-  .orb.dart{background:radial-gradient(circle at 32% 28%,#d6f2ff,#38bdf8);animation-delay:-3s}
+  .orb.python{background:radial-gradient(circle at 32% 28%,#fff7cc,#fbbf24);box-shadow:0 0 26px rgba(245,158,11,.55),0 10px 24px rgba(245,158,11,.30)}
+  .orb.js{background:radial-gradient(circle at 32% 28%,#efe9ff,#a78bfa);box-shadow:0 0 26px rgba(124,58,237,.50),0 10px 24px rgba(124,58,237,.30);animation-delay:-1.5s}
+  .orb.dart{background:radial-gradient(circle at 32% 28%,#e0f5ff,#38bdf8);box-shadow:0 0 26px rgba(2,132,199,.50),0 10px 24px rgba(2,132,199,.30);animation-delay:-3s}
   .orb.sydra{background:radial-gradient(circle at 32% 28%,#9d8cff,#6d28d9 72%);animation:floaty 5.5s ease-in-out infinite,sydra-grow 4s ease-in-out infinite}
   .orb.sydra .ripple{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(124,108,240,.75);opacity:0;pointer-events:none;animation:ripple-out 4s ease-out infinite}
   .orb.sydra .ripple.r2{border-color:rgba(184,230,46,.8);animation-delay:-2s}
@@ -82,27 +104,31 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
      spotlight (--mx/--my set from HomeClient), icon tile. */
   .card{--accent:#7c6cf0;position:relative;overflow:hidden;
     border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));
-    background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 9%,var(--card)),var(--card) 58%);
+    background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 58%);
     box-shadow:0 6px 18px rgba(33,29,46,.06),inset 0 1px 0 rgba(255,255,255,.55);
     transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
   .card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;z-index:1;
     background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 25%,transparent))}
   .card::after{content:"";position:absolute;top:-70px;right:-70px;width:150px;height:150px;border-radius:50%;
-    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 20%,transparent),transparent 68%);pointer-events:none}
+    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 12%,transparent),transparent 68%);pointer-events:none}
   .card:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
     box-shadow:0 20px 42px color-mix(in srgb,var(--accent) 24%,rgba(33,29,46,.14))}
   .card:nth-child(6n+1){--accent:#7c6cf0}.card:nth-child(6n+2){--accent:#65a30d}
   .card:nth-child(6n+3){--accent:#0284c7}.card:nth-child(6n+4){--accent:#d97706}
-  .card:nth-child(6n+5){--accent:#0f766e}.card:nth-child(6n){--accent:#db2777}
+  .card:nth-child(6n+5){--accent:#0f766e}.card:nth-child(6n){--accent:#e11d63}
   html[data-theme="dark"] .card{box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
   html[data-theme="dark"] .card:hover{box-shadow:0 22px 46px color-mix(in srgb,var(--accent) 30%,rgba(0,0,0,.5))}
   .card.icard{--mx:50%;--my:50%}
   .card.icard::after{top:0;right:auto;left:0;width:100%;height:100%;border-radius:inherit;
     background:radial-gradient(260px circle at var(--mx) var(--my),color-mix(in srgb,var(--accent) 20%,transparent),transparent 65%);
     opacity:0;transition:opacity .25s}
-  .card.icard:hover::after,.card.icard.open::after{opacity:1}
+  .card.icard:hover::after,.card.icard.open::after,.card.icard.auto::after{opacity:1}
+  .card.icard.auto{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
+    box-shadow:0 18px 38px color-mix(in srgb,var(--accent) 26%,rgba(33,29,46,.14));transform:translateY(-4px)}
+  .card.icard.auto .cardicon{animation:icon-wiggle .9s ease-in-out}
+  @keyframes icon-wiggle{0%,100%{transform:none}25%{transform:translateY(-3px) scale(1.08) rotate(-5deg)}55%{transform:translateY(-1px) scale(1.05) rotate(4deg)}75%{transform:translateY(-2px) scale(1.07) rotate(-2deg)}}
   .cardicon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;font-size:1.55rem;line-height:1;
-    background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 26%,var(--card)),color-mix(in srgb,var(--accent) 10%,var(--card)));
+    background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 16%,var(--card)),color-mix(in srgb,var(--accent) 10%,var(--card)));
     border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));
     box-shadow:0 8px 18px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.5);
     transition:transform .22s ease}
@@ -139,8 +165,8 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   @media(max-width:700px){.hl,.editor2{font-size:16px}}
 
   @media(prefers-reduced-motion:reduce){
-    .orb,.orb.sydra,.orb.sydra .ripple,.merge-lines .flow{animation:none}
-    .merge-lines .stream{display:none}
+    .orb,.orb.sydra,.orb.sydra .ripple,.merge-lines .sydra-halo{animation:none}
+    .merge-lines .beam-pulse{display:none}
     .card,.cardicon{transition:none}
     .card:hover{transform:none}.card:hover .cardicon{transform:none}
   }
