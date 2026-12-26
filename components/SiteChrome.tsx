@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { chrome, useLang, type Lang } from "@/lib/i18n";
+import { downloadFor, useVisitorSystem } from "@/lib/os";
 import { wrap } from "@/lib/ui";
 
 const navLink =
@@ -72,6 +73,7 @@ export function LangSwitcher() {
 export function SiteHeader() {
   const { lang } = useLang();
   const t = chrome[lang];
+  const dl = downloadFor(useVisitorSystem(), lang);
   return (
     <nav className="sticky top-0 z-50 border-b border-line bg-[rgba(255,253,247,.92)] backdrop-blur-[6px] dark:border-[#2e2a45] dark:bg-[rgba(18,16,28,.94)] dark:shadow-none">
       <div className={`${wrap} flex flex-wrap items-center justify-between gap-2 py-3`}>
@@ -87,7 +89,7 @@ export function SiteHeader() {
           <Link href="/releases" className={navLink}>{t.releases}</Link>
           <LangSwitcher />
           <ThemeSwitcher />
-          <a className="ml-4 rounded-lg bg-iris px-[18px] py-2.5 font-semibold text-white no-underline hover:bg-iris-d max-[700px]:ml-2 max-[700px]:px-3 max-[700px]:text-[0.88rem]" href="/sydra-source.zip" download>{t.download}</a>
+          <a className="ml-4 rounded-lg bg-iris px-[18px] py-2.5 font-semibold text-white no-underline hover:bg-iris-d max-[700px]:ml-2 max-[700px]:px-3 max-[700px]:text-[0.88rem]" href={dl.href} {...(dl.download ? { download: true } : {})} title={dl.label}>{t.download}</a>
         </div>
       </div>
     </nav>
