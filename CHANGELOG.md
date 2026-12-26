@@ -1,90 +1,52 @@
-# Sydra Changelog
+# Changelog
 
-Every update gets written release notes here, on the day it ships.
-Previous versions are never deleted — they stay downloadable from their
-GitHub release tag (`https://github.com/researchersajid/sydra/releases`),
-so records are never lost.
+## Unreleased — human helpers in compiled mode
 
-Version scheme: `0.1.0 -> 0.1.1 -> 0.1.2 ...` — small fixes and
-additions bump the last number, new features the middle one, and
-`1.0.0` comes when Sydra is ready.
+- `reverse`, `upper`, `lower`, `trim`, `title`, `words`, `join`,
+  `average`, `mean`, `clamp`, `first`, `last` and `isEmpty` now work in
+  compiled mode too, with the same results and error messages as the
+  interpreter — so `print(reverse("Sydra"));` and
+  `print(average([92, 88]));` compile to a native executable instead of
+  failing with "not supported in compiled mode yet".
+- Text is handled by UTF-8 codepoint (Bengali/emoji stay whole);
+  case mapping is ASCII in compiled mode.
 
-Honesty rule: an item is listed under a version only when it is
-actually in that release. Work still in progress is marked as such and
-is not downloadable until it is verified. Website-only changes are
-tracked separately at the bottom so language version numbers stay
-truthful. This file mirrors `lib/releases.ts`, which powers
-https://sydra-lang.vercel.app/releases — update both together.
+## 0.1.0 — first public release, install + version
 
-## [0.1.1] — in progress
+- `sydra --version` (also `-V` / `sydra version`) prints the installed
+  version, e.g. `Sydra 0.1.0`; listed in `sydra --help`. The REPL banner
+  shows the version too.
+- `install.sh` for Linux/macOS: installs `sydra` into `~/.local/bin`
+  (`--system` for `/usr/local/bin`), adds it to PATH, and verifies with
+  `sydra --version` — so Sydra runs from any terminal, like Python.
+  The Windows installer already adds the install folder to PATH; verify
+  in a new CMD/PowerShell with `sydra --version`.
 
-Being built now. These items move into the 0.1.1 release notes only
-when each one is verified working — nothing here is downloadable yet.
+## Unreleased — chr() / ord() builtins
 
-- Windows: `SydraSetup.exe` installer with the Sydra logo, automatic
-  PATH entry, Start-menu shortcut and uninstaller (built on GitHub's
-  Windows machine).
-- Windows one-line install in PowerShell:
-  `irm https://sydra-lang.vercel.app/install.ps1 | iex`
-- Package manager, uv-style: `sydra add pandas` downloads SydraPandas
-  from the online registry (checksum-verified), then
-  `import sydrapandas as pd;` works.
-- Built-in libraries (math, random, time, json, statistics, datetime)
-  documented separately from installable packages.
+- New `chr(n)` and `ord(s)` builtins in interpreter and compiled mode:
+  Unicode code points, so `chr(2453)` is the Bengali letter and
+  `ord(chr(128512))` round-trips an emoji. `chr(0)` keeps its NUL
+  character (`len(chr(0)) == 1`). Out-of-range code points, surrogate
+  values, non-int arguments and multi-character `ord()` input raise a
+  catchable error with the same message in both modes.
 
-## [0.1.0] — 2026-12-26
+## 2026-12-15 — interactive REPL
 
-First public release. Sydra goes public: the language, the website,
-the tutorial and the playground — free and open source (MIT), by
-Md. Sajedur Rahman.
-
-- The language: Python's ease, JavaScript's flow and Dart's structure
-  in one syntax — typed and untyped together, null safety, classes,
-  template strings, comprehensions.
-- Interpreter + interactive REPL + native compiler (`.syd` -> C ->
-  standalone executable, no Python needed for compiled programs).
-- Bundled packages: SydraPandas (data tables), SydraNumPy (arrays),
-  SydraJSON.
-- `sydra --version` prints the installed version, like Python — check
-  your install from any terminal.
-- Linux: standalone executable, no Python needed. One-line install for
-  Linux/macOS:
-  `curl -fsSL https://sydra-lang.vercel.app/install.sh | sh`
-  (checksum-verified, adds Sydra to PATH).
-- Source zip (about 147 KB): engine, REPL, examples, packages,
-  install scripts.
-- Safe mode (`--safe`) for running semi-trusted code: import allowlist,
-  file access confined to the working folder.
-- Honest limits, stated plainly: interpreted Sydra is not faster than
-  Python today, multiple inheritance and true async are not in this
-  release, macOS is untested on a real Mac, and there is no debugger
-  yet.
-
-Downloads: https://sydra-lang.vercel.app/download ·
-GitHub release: https://github.com/researchersajid/sydra/releases/tag/v0.1.0
-
-## Website updates
-
-Changes to the website only, kept separate from the language version.
-
-### 2026-12-26
-
-- Site launched at https://sydra-lang.vercel.app: homepage, 14-chapter
-  tutorial, playground, English documentation, downloads.
-- Rebuilt with the latest stack: Next.js 16, React 19, TypeScript,
-  Tailwind CSS 4 and Motion.
-- Light theme by default, with dark and system options behind a small
-  theme icon.
-- Playground is a real IDE-style editor: syntax colours, line numbers,
-  autocomplete with indentation help — and Run executes the real Sydra
-  engine in your browser (safe mode).
-- Homepage: short Mac-window code demo (less code, clear result),
-  Python/JavaScript/Dart light streams flowing into a growing Sydra,
-  interactive why-cards.
-- OS- and architecture-aware download: Windows visitors see the
-  Windows download first, Linux visitors the Linux one, with the
-  bit/architecture labelled.
-- Install terminal card with Linux/macOS/Windows tabs and copy buttons
-  beside each command.
-- Releases page: current version, written notes for every update, and
-  previous versions kept downloadable.
+- New `sydra repl` command (add `--safe` for safe mode): try Sydra code
+  line by line with a persistent session — variables, functions and
+  classes stay defined between lines. Bare `sydra` with no arguments
+  also starts the REPL, like Python/Node.
+- A trailing expression echoes its value (`x + 2` prints `42`);
+  `print(...)` does not echo an extra `null`.
+- Multi-line input: unbalanced `{ ( [` continues with a `... ` prompt;
+  a blank line runs the buffered input.
+- Session commands: `:help`, `:vars`, `:load <file.syd>`, `:clear`,
+  `:exit`. Errors are reported and never end the session.
+- Piped input produces clean output without prompts, so the REPL can be
+  scripted and tested.
+- Anonymous functions can now be passed as arguments and assigned to
+  variables: `apply(fn(x) { return x * 2; }, 21)`,
+  `var g = function(x) { return x + 1; };`, `fn(x = 5) => x * 2`
+  (interpreter and compiled mode; regression test
+  `anonymous_fn_argument`).
