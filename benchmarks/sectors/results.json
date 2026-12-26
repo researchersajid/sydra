@@ -1,0 +1,439 @@
+{
+  "date_utc": "2026-12-26 16:40 UTC",
+  "machine": "x86_64 / Linux 7.0.0-58-generic",
+  "cpu": "AMD EPYC 9D25 126-Core Processor",
+  "versions": {
+    "python": "Python 3.12.3",
+    "node": "v24.22.1",
+    "dart": null,
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "sydra": "Sydra 0.1.0"
+  },
+  "method": "1 warmup + 5 measured runs, median wall time incl. process startup; outputs verified identical",
+  "sectors": [
+    {
+      "name": "00_startup",
+      "label": "Startup / hello",
+      "description": "Process start + print one line",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 0.222,
+          "runs_s": [
+            0.2046,
+            0.2998,
+            0.3578,
+            0.222,
+            0.217
+          ],
+          "output": "hello"
+        },
+        "sydra_compiled": {
+          "median_s": 0.0026,
+          "runs_s": [
+            0.0032,
+            0.0012,
+            0.0026,
+            0.0027,
+            0.0025
+          ],
+          "output": "hello"
+        },
+        "python": {
+          "median_s": 0.0429,
+          "runs_s": [
+            0.0187,
+            0.0556,
+            0.0429,
+            0.0196,
+            0.0479
+          ],
+          "output": "hello"
+        },
+        "node": {
+          "median_s": 0.0918,
+          "runs_s": [
+            0.0557,
+            0.0872,
+            0.0918,
+            0.1644,
+            0.1028
+          ],
+          "output": "hello"
+        }
+      },
+      "outputs_identical": true,
+      "output": "hello"
+    },
+    {
+      "name": "01_loop_sum",
+      "label": "Loop sum",
+      "description": "While loop adding 1..5,000,000",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 0.5212,
+          "runs_s": [
+            0.5212,
+            0.4997,
+            0.5748,
+            0.4994,
+            0.5769
+          ],
+          "output": "12500002500000"
+        },
+        "sydra_compiled": {
+          "median_s": 0.3808,
+          "runs_s": [
+            0.362,
+            0.3378,
+            0.3814,
+            0.5135,
+            0.3808
+          ],
+          "output": "12500002500000"
+        },
+        "python": {
+          "median_s": 0.6135,
+          "runs_s": [
+            0.6135,
+            0.6087,
+            0.6766,
+            0.6312,
+            0.5832
+          ],
+          "output": "12500002500000"
+        },
+        "node": {
+          "median_s": 0.1168,
+          "runs_s": [
+            0.1168,
+            0.1008,
+            0.104,
+            0.1175,
+            0.1809
+          ],
+          "output": "12500002500000"
+        }
+      },
+      "outputs_identical": true,
+      "output": "12500002500000"
+    },
+    {
+      "name": "02_fib_recursive",
+      "label": "Fibonacci recursion",
+      "description": "Naive recursive fib(28), function-call heavy",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 11.9773,
+          "runs_s": [
+            10.0171,
+            9.3373,
+            11.9773,
+            13.0936,
+            12.7716
+          ],
+          "output": "317811"
+        },
+        "sydra_compiled": {
+          "median_s": 0.0232,
+          "runs_s": [
+            0.0443,
+            0.0229,
+            0.0232,
+            0.0478,
+            0.0231
+          ],
+          "output": "317811"
+        },
+        "python": {
+          "median_s": 0.075,
+          "runs_s": [
+            0.0509,
+            0.075,
+            0.0821,
+            0.0508,
+            0.0784
+          ],
+          "output": "317811"
+        },
+        "node": {
+          "median_s": 0.0966,
+          "runs_s": [
+            0.1044,
+            0.0966,
+            0.0973,
+            0.0966,
+            0.0925
+          ],
+          "output": "317811"
+        }
+      },
+      "outputs_identical": true,
+      "output": "317811"
+    },
+    {
+      "name": "03_string_building",
+      "label": "String building",
+      "description": "Append \"Sydra\" 30,000 times, print length",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 0.1875,
+          "runs_s": [
+            0.1806,
+            0.1902,
+            0.201,
+            0.1875,
+            0.1843
+          ],
+          "output": "150000"
+        },
+        "sydra_compiled": {
+          "median_s": 0.0086,
+          "runs_s": [
+            0.0084,
+            0.0086,
+            0.0095,
+            0.0101,
+            0.008
+          ],
+          "output": "150000"
+        },
+        "python": {
+          "median_s": 0.3368,
+          "runs_s": [
+            0.3745,
+            0.346,
+            0.3368,
+            0.2563,
+            0.2572
+          ],
+          "output": "150000"
+        },
+        "node": {
+          "median_s": 0.0582,
+          "runs_s": [
+            0.0589,
+            0.0582,
+            0.0572,
+            0.0606,
+            0.0552
+          ],
+          "output": "150000"
+        }
+      },
+      "outputs_identical": true,
+      "output": "150000"
+    },
+    {
+      "name": "04_list_ops",
+      "label": "List / array ops",
+      "description": "Append 1,000,000 items, then sum them by index",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 6.0288,
+          "runs_s": [
+            5.8426,
+            5.7874,
+            6.0288,
+            9.2587,
+            10.124
+          ],
+          "output": "499500000\n1000000"
+        },
+        "sydra_compiled": {
+          "median_s": 0.2122,
+          "runs_s": [
+            0.206,
+            0.2986,
+            0.2205,
+            0.2122,
+            0.1798
+          ],
+          "output": "499500000\n1000000"
+        },
+        "python": {
+          "median_s": 0.2993,
+          "runs_s": [
+            0.2998,
+            0.2993,
+            0.3265,
+            0.2864,
+            0.297
+          ],
+          "output": "499500000\n1000000"
+        },
+        "node": {
+          "median_s": 0.1598,
+          "runs_s": [
+            0.1598,
+            0.1322,
+            0.213,
+            0.2621,
+            0.1369
+          ],
+          "output": "499500000\n1000000"
+        }
+      },
+      "outputs_identical": true,
+      "output": "499500000\n1000000"
+    },
+    {
+      "name": "05_dict_ops",
+      "label": "Dictionary / map ops",
+      "description": "5,000 string keys inserted, 20 rounds of lookups",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 1.4058,
+          "runs_s": [
+            1.4851,
+            1.4058,
+            1.4552,
+            1.2351,
+            1.2872
+          ],
+          "output": "749850000\n5000"
+        },
+        "sydra_compiled": {
+          "median_s": 0.1557,
+          "runs_s": [
+            0.1856,
+            0.1683,
+            0.1423,
+            0.1557,
+            0.0947
+          ],
+          "output": "749850000\n5000"
+        },
+        "python": {
+          "median_s": 0.0619,
+          "runs_s": [
+            0.0641,
+            0.0391,
+            0.0619,
+            0.0366,
+            0.0961
+          ],
+          "output": "749850000\n5000"
+        },
+        "node": {
+          "median_s": 0.1612,
+          "runs_s": [
+            0.225,
+            0.1242,
+            0.1716,
+            0.1186,
+            0.1612
+          ],
+          "output": "749850000\n5000"
+        }
+      },
+      "outputs_identical": true,
+      "output": "749850000\n5000"
+    },
+    {
+      "name": "06_oop_objects",
+      "label": "Objects + method calls",
+      "description": "Create 300,000 Counter objects, call a method on each",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 6.4432,
+          "runs_s": [
+            6.4,
+            5.8301,
+            6.908,
+            8.4824,
+            6.4432
+          ],
+          "output": "45000150000"
+        },
+        "sydra_compiled": {
+          "median_s": 0.1197,
+          "runs_s": [
+            0.1098,
+            0.1197,
+            0.1828,
+            0.1913,
+            0.1126
+          ],
+          "output": "45000150000"
+        },
+        "python": {
+          "median_s": 0.129,
+          "runs_s": [
+            0.1289,
+            0.129,
+            0.1621,
+            0.1283,
+            0.2008
+          ],
+          "output": "45000150000"
+        },
+        "node": {
+          "median_s": 0.1711,
+          "runs_s": [
+            0.1101,
+            0.1191,
+            0.1711,
+            0.1952,
+            0.2494
+          ],
+          "output": "45000150000"
+        }
+      },
+      "outputs_identical": true,
+      "output": "45000150000"
+    },
+    {
+      "name": "07_sorting",
+      "label": "Sorting (selection sort)",
+      "description": "Hand-written selection sort of 3,000 numbers, same algorithm everywhere",
+      "runners": {
+        "sydra_interpreted": {
+          "median_s": 0.5299,
+          "runs_s": [
+            0.5299,
+            0.5047,
+            0.5575,
+            0.5297,
+            0.5616
+          ],
+          "output": "2370\n52370\n99245"
+        },
+        "sydra_compiled": {
+          "median_s": 0.2952,
+          "runs_s": [
+            0.2819,
+            0.2211,
+            0.2972,
+            0.2952,
+            0.4895
+          ],
+          "output": "2370\n52370\n99245"
+        },
+        "python": {
+          "median_s": 1.025,
+          "runs_s": [
+            0.6897,
+            1.025,
+            1.2713,
+            1.0174,
+            1.4192
+          ],
+          "output": "2370\n52370\n99245"
+        },
+        "node": {
+          "median_s": 0.2014,
+          "runs_s": [
+            0.1989,
+            0.2839,
+            0.3168,
+            0.2014,
+            0.1883
+          ],
+          "output": "2370\n52370\n99245"
+        }
+      },
+      "outputs_identical": true,
+      "output": "2370\n52370\n99245"
+    }
+  ]
+}
