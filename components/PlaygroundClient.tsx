@@ -1,7 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  applyCompletion, enterInsert, getCompletions, indentLines, tokenize, wordBefore,
+  type Completion,
+} from "@/lib/editor";
 
 // The Playground runs the REAL Sydra engine (the same sydra.py served from
 // /sydra.py) inside Pyodide, in Sydra safe mode, entirely in the visitor's
@@ -24,6 +28,34 @@ int add(int a, int b) {
 }
 print(add(10, 32));   // 42`;
 
+const EXAMPLES: { label: string; code: string }[] = [
+  { label: "Hello", code: DEFAULT_CODE },
+  {
+    label: "Loops & lists",
+    code: `var scores = [80, 95, 60, 70];
+for (var s in scores) {
+    if (s >= 70) {
+        print("passed: \${s}");
+    }
+}
+print("average: \${sum(scores) / scores.len}");`,
+  },
+  {
+    label: "Class",
+    code: `class Student {
+    String name;
+    int score;
+    String grade() {
+        if (score >= 80) { return "A"; }
+        if (score >= 60) { return "B"; }
+        return "C";
+    }
+}
+var s = Student("Rahim", 92);
+print("\${s.name}: \${s.score} (\${s.grade()})");`,
+  },
+];
+
 const RUNNER = `
 import io, contextlib, sydra
 buf = io.StringIO()
@@ -38,6 +70,9 @@ except BaseException as e:
     result = buf.getvalue() + "Sydra error: " + str(e)
 result`;
 
+const PAIRS: Record<string, string> = { "(": ")", "{": "}", "[": "]", '"': '"', "'": "'", "`": "`" };
+const CLOSERS = new Set([")", "}", "]", '"', "'", "`"]);
+
 export default function PlaygroundClient() {
   const params = useSearchParams();
   const [code, setCode] = useState(() => params.get("code") ?? DEFAULT_CODE);
@@ -45,6 +80,147 @@ export default function PlaygroundClient() {
   const [status, setStatus] = useState("First run downloads the Python runtime (a few MB, one time). The rest of this site stays light.");
   const [running, setRunning] = useState(false);
   const pyodideRef = useRef<Pyodide | null>(null);
+
+  // ---- editor state ----
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const preRef = useRef<HTMLPreElement | null>(null);
+  const gutterRef = useRef<HTMLDivElement | null>(null);
+  const pendingSel = useRef<{ start: number; end: number } | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [scroll, setScroll] = useState({ top: 0, left: 0 });
+  const [suggest, setSuggest] = useState<Completion[]>([]);
+  const [suggestIdx, setSuggestIdx] = useState(0);
+  const [focused, setFocused] = useState(false);
+
+  const tokens = useMemo(() => tokenize(code), [code]);
+  const lineCount = useMemo(() => code.split("\n").length, [code]);
+  const caretLine = useMemo(() => code.slice(0, caret).split("\n").length, [code, caret]);
+  const caretCol = caret - (code.lastIndexOf("\n", caret - 1) + 1) + 1;
+
+  useLayoutEffect(() => {
+    if (pendingSel.current && taRef.current) {
+      taRef.current.selectionStart = pendingSel.current.start;
+      taRef.current.selectionEnd = pendingSel.current.end;
+      pendingSel.current = null;
+    }
+  }, [code]);
+
+  useEffect(() => { setSuggestIdx(0); }, [suggest]);
+
+  function edit(next: string, selStart: number, selEnd = selStart) {
+    pendingSel.current = { start: selStart, end: selEnd };
+    setCode(next);
+    setCaret(selStart);
+  }
+
+  function refreshSuggest(nextCode: string, nextCaret: number, force = false) {
+    setSuggest(getCompletions(nextCode, nextCaret, force));
+  }
+
+  function accept(item: Completion) {
+    const ta = taRef.current;
+    if (!ta) return;
+    const r = applyCompletion(code, ta.selectionStart, item);
+    edit(r.code, r.caret);
+    setSuggest([]);
+    ta.focus();
+  }
+
+  function onScroll() {
+    const ta = taRef.current;
+    if (!ta) return;
+    setScroll({ top: ta.scrollTop, left: ta.scrollLeft });
+    if (preRef.current) {
+      preRef.current.scrollTop = ta.scrollTop;
+      preRef.current.scrollLeft = ta.scrollLeft;
+    }
+    if (gutterRef.current) gutterRef.current.scrollTop = ta.scrollTop;
+  }
+
+  function onChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    const v = e.target.value;
+    const c = e.target.selectionStart;
+    setCode(v);
+    setCaret(c);
+    refreshSuggest(v, c);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    const ta = e.currentTarget;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const open = suggest.length > 0;
+
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      void run();
+      return;
+    }
+    if (e.ctrlKey && e.key === " ") {
+      e.preventDefault();
+      refreshSuggest(code, start, true);
+      return;
+    }
+    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      setSuggestIdx((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + suggest.length) % suggest.length);
+      return;
+    }
+    if (open && e.key === "Escape") {
+      e.preventDefault();
+      setSuggest([]);
+      return;
+    }
+    if (open && (e.key === "Tab" || e.key === "Enter") && start === end) {
+      e.preventDefault();
+      accept(suggest[suggestIdx]);
+      return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey || code.slice(start, end).includes("\n")) {
+        const r = indentLines(code, start, end, e.shiftKey);
+        edit(r.code, r.start, r.end);
+      } else {
+        edit(code.slice(0, start) + "    " + code.slice(end), start + 4);
+      }
+      setSuggest([]);
+      return;
+    }
+    if (e.key === "Enter" && start === end) {
+      e.preventDefault();
+      const { insert, caretOffset } = enterInsert(code, start);
+      edit(code.slice(0, start) + insert + code.slice(end), start + caretOffset);
+      setSuggest([]);
+      return;
+    }
+    // Auto-close brackets/quotes; type over an existing closer.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+      if (CLOSERS.has(e.key) && code[start] === e.key && start === end) {
+        e.preventDefault();
+        pendingSel.current = { start: start + 1, end: start + 1 };
+        setCaret(start + 1);
+        ta.selectionStart = ta.selectionEnd = start + 1;
+        return;
+      }
+      const close = PAIRS[e.key];
+      if (close) {
+        // Don't auto-close a quote right after a word char (apostrophes).
+        if ((e.key === "'" || e.key === '"') && /[A-Za-z0-9_]/.test(code[start - 1] ?? "")) return;
+        e.preventDefault();
+        const inner = code.slice(start, end);
+        edit(code.slice(0, start) + e.key + inner + close + code.slice(end), start + 1, start + 1 + inner.length);
+        return;
+      }
+    }
+    if (e.key === "Backspace" && start === end && start > 0) {
+      const prev = code[start - 1];
+      if (PAIRS[prev] && code[start] === PAIRS[prev]) {
+        e.preventDefault();
+        edit(code.slice(0, start - 1) + code.slice(start + 1), start - 1);
+      }
+    }
+  }
 
   async function loadEngine(): Promise<Pyodide> {
     // Clear, step-by-step loading state: first load downloads a few MB and
@@ -100,6 +276,8 @@ export default function PlaygroundClient() {
     setRunning(false);
   }
 
+  const word = wordBefore(code, caret).word;
+
   return (
     <main className="page wide">
       <h1>Sydra Playground</h1>
@@ -107,14 +285,83 @@ export default function PlaygroundClient() {
         Write Sydra code and run it right here. This runs the <strong>real Sydra engine</strong> in your
         browser — the same <code>sydra.py</code> from the download, in safe mode.
       </p>
+      <div className="chips pgchips" role="group" aria-label="Examples">
+        {EXAMPLES.map((ex) => (
+          <button key={ex.label} type="button" className={code === ex.code ? "on" : ""}
+            onClick={() => { edit(ex.code, 0); setSuggest([]); }}>
+            {ex.label}
+          </button>
+        ))}
+      </div>
       <div className="pggrid">
-        <div className="pgpane">
-          <p className="pglbl">main.syd — your code</p>
-          <textarea className="editor" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} aria-label="Sydra code editor" />
+        <div className="ide">
+          <div className="idehead">
+            <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+            <span className="idetab on">main.syd</span>
+            <span className="idehint">Ctrl+Space suggestions · Ctrl+Enter run</span>
+          </div>
+          <div className="idebody">
+            <div className="gutter" ref={gutterRef} aria-hidden="true">
+              {Array.from({ length: lineCount }, (_, i) => (
+                <span key={i} className={i + 1 === caretLine ? "on" : ""}>{i + 1}</span>
+              ))}
+            </div>
+            <div className="codewrap">
+              <div className="curline" aria-hidden="true"
+                style={{ top: `calc(14px + ${(caretLine - 1)} * 1.55em - ${scroll.top}px)` }} />
+              <pre className="hl" ref={preRef} aria-hidden="true">
+                <code>
+                  {tokens.map((t, i) => (
+                    <span key={i} className={`tok-${t.cls}`}>{t.text}</span>
+                  ))}
+                  {"\n"}
+                </code>
+              </pre>
+              <textarea
+                className="editor2" ref={taRef} spellCheck={false} value={code}
+                onChange={onChange} onKeyDown={onKeyDown} onScroll={onScroll}
+                onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => { setFocused(false); setTimeout(() => setSuggest([]), 150); }}
+                aria-label="Sydra code editor" autoCapitalize="off" autoCorrect="off"
+              />
+              {focused && suggest.length > 0 && (
+                <ul className="suggest" role="listbox" aria-label="Suggestions"
+                  style={{
+                    top: `calc(14px + ${caretLine} * 1.55em - ${scroll.top}px)`,
+                    left: `min(calc(16px + ${Math.max(0, caretCol - 1 - word.length)}ch - ${scroll.left}px), calc(100% - 264px))`,
+                  }}>
+                  {suggest.map((s, i) => (
+                    <li key={`${s.kind}-${s.label}`} role="option" aria-selected={i === suggestIdx}
+                      className={i === suggestIdx ? "on" : ""}
+                      onMouseDown={(e) => { e.preventDefault(); accept(s); }}
+                      onMouseEnter={() => setSuggestIdx(i)}>
+                      <span className={`skind sk-${s.kind.replace(" ", "-")}`}>{s.kind}</span>
+                      <span className="slabel">{s.label}</span>
+                      <span className="sdetail">{s.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+          <div className="idestatus">
+            <span>Sydra 0.1.0</span>
+            <span>Ln {caretLine}, Col {caretCol}</span>
+            <span>Spaces: 4</span>
+            <span className="idestatus-r">safe mode</span>
+          </div>
         </div>
-        <div className="pgpane">
-          <p className="pglbl">Output</p>
-          <pre className="plain outp pgout">{output}</pre>
+        <div className="ide term">
+          <div className="idehead">
+            <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+            <span className="idetab on">Output</span>
+            <span className="idehint">{running ? "running…" : status === "Done." ? "done" : "ready"}</span>
+          </div>
+          <pre className="termout">{output}</pre>
+          <div className="idestatus">
+            <span>{status}</span>
+          </div>
         </div>
       </div>
       <p className="pgbar">
