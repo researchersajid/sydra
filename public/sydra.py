@@ -1769,11 +1769,21 @@ SCRIPT_DIR = os.getcwd()
 _MODULE_CACHE = {}
 _MODULE_LOADING = set()
 BUNDLED_PACKAGES = {"sydrapandas", "sydranumpy", "sydrajson"}
+# Friendly aliases, like Python: `import pandas as pd` loads SydraPandas.
+# (These shadow any Python pandas/numpy inside Sydra programs, on purpose:
+# Sydra packages are searched before Python modules.)
+PACKAGE_ALIASES = {"pandas": "sydrapandas", "numpy": "sydranumpy"}
+
+def _user_packages_dir():
+    # Where `sydra pkg install <name>` puts downloaded packages.
+    return (os.environ.get("SYDRA_PACKAGES_DIR")
+            or os.path.join(os.path.expanduser("~"), ".sydra", "packages"))
 
 def _stdlib_dir():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "packages")
 
 def _find_sydra_module(mod):
+    mod = PACKAGE_ALIASES.get(mod, mod)
     parts = mod.split(".")
     if SAFE_MODE:
         # safe mode: only bundled Sydra packages, never user-local code files
@@ -1784,7 +1794,8 @@ def _find_sydra_module(mod):
         dirs = []
         for d in os.environ.get("SYDRA_PATH", "").split(os.pathsep):
             if d: dirs.append(d)
-        dirs += [SCRIPT_DIR, os.getcwd(), _stdlib_dir()]
+        dirs += [SCRIPT_DIR, os.getcwd(), _user_packages_dir(),
+                 _stdlib_dir()]
     for d in dirs:
         base = os.path.join(d, *parts)
         for cand in (base + ".syd", os.path.join(base, parts[-1] + ".syd"),
@@ -1820,7 +1831,8 @@ def _load_sydra_module(mod):
 
 def _import_module(mod):
     """Resolve an import: Sydra package first, then Python module."""
-    if SAFE_MODE and mod not in BUNDLED_PACKAGES and mod not in SAFE_ALLOWED_MODULES:
+    if SAFE_MODE and PACKAGE_ALIASES.get(mod, mod) not in BUNDLED_PACKAGES \
+            and mod not in SAFE_ALLOWED_MODULES:
         raise PermissionError(
             f"Safe mode: import '{mod}' is blocked (security). "
             f"Allowed in safe mode: {', '.join(sorted(SAFE_ALLOWED_MODULES | BUNDLED_PACKAGES))}")
@@ -1831,8 +1843,8 @@ def _import_module(mod):
         return importlib.import_module(mod)
     except ModuleNotFoundError:
         raise ImportError(
-            f"module '{mod}' not found (not a Sydra package in packages/, "
-            f"the program folder, or an installed Python module)")
+            f"module '{mod}' not found. Try: sydra pkg install {mod} "
+            f"(or check the name -- available: sydra pkg list)")
 
 def _is_module(v):
     return isinstance(v, dict) and "__module__" in v
@@ -8021,6 +8033,9 @@ def _usage():
     print("  sydra program.syd                     same as run")
     print("  sydra --safe program.syd              run in safe mode (blocks dangerous imports/file access)")
     print("  sydra repl [--safe]                   interactive REPL (try code line by line)")
+    print("  sydra add pandas                      uv-style: download a package, then import pandas as pd")
+    print("  sydra pkg list|install <name>|installed|remove <name>")
+    print("                                        download packages from the internet, like pip")
     print("  sydra --version                       show the installed Sydra version")
     print("  sydra                                 same as sydra repl")
 
@@ -8030,6 +8045,18 @@ if __name__ == "__main__":
         _usage(); sys.exit(0)
     if args and args[0] in ("--version", "-V", "version"):
         print(f"Sydra {VERSION}"); sys.exit(0)
+    if args and args[0] in ("pkg", "add"):
+        _here = os.path.dirname(os.path.abspath(__file__))
+        if _here not in sys.path:
+            sys.path.insert(0, _here)
+        try:
+            import sydra_pkg
+        except ImportError:
+            print("Sydra error: sydra_pkg.py not found next to sydra.py",
+                  file=sys.stderr)
+            sys.exit(1)
+        sys.exit(sydra_pkg.main(args[1:] if args[0] == "pkg"
+                                 else ["add"] + args[1:]))
     SAFE_MODE = "--safe" in args
     args = [a for a in args if a != "--safe"]
     # Bare `sydra` (no arguments, or only --safe) and `sydra repl` both

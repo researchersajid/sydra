@@ -23,7 +23,7 @@ case "$OS-$ARCH" in
     ;;
   Darwin-*)
     FILE="sydra-source.zip"
-    SHA256="36d90dd1f418a686e3a015c8562c3364dfba92711ceb2aaa27d502fda4eab335"
+    SHA256="c72dcb495842202e1d30db4d615a7235077482cf6e9dc18d637dbf26dc01d383"
     if ! command -v python3 >/dev/null 2>&1; then
       echo "ERROR: Python 3 is required on macOS (no native Mac binary yet)." >&2
       echo "Install Python 3 from https://www.python.org/downloads/ and re-run." >&2
