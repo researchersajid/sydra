@@ -96,22 +96,26 @@ export function needsSource(sys: VisitorSystem | null): boolean {
   return !!sys && sys.os !== "mobile" && (sys.arch === "arm64" || sys.arch === "arm" || sys.arch === "x86") && sys.os !== "macos";
 }
 
-/** Direct download for the detected OS/arch (hero / closing CTA). */
-export function downloadFor(sys: VisitorSystem | null): { href: string; label: string; download: boolean } {
+/** Direct download for the detected OS/arch (hero / closing CTA).
+ *  Detection logic unchanged; only the label language follows the
+ *  EN/বাংলা switch, so a Linux visitor still gets the Linux build
+ *  first and a Windows visitor the Windows installer. */
+export function downloadFor(sys: VisitorSystem | null, lang: "en" | "bn" = "en"): { href: string; label: string; download: boolean } {
+  const bn = lang === "bn";
   if (needsSource(sys)) {
-    return { href: "/sydra-source.zip", label: `⬇ Download source (${ARCH_LABEL[sys!.arch]})`, download: true };
+    return { href: "/sydra-source.zip", label: bn ? `⬇ সোর্স ডাউনলোড (${ARCH_LABEL[sys!.arch]})` : `⬇ Download source (${ARCH_LABEL[sys!.arch]})`, download: true };
   }
   if (sys?.os === "mobile") {
-    return { href: "/playground", label: "▶ Try Sydra in the Playground", download: false };
+    return { href: "/playground", label: bn ? "▶ প্লেগ্রাউন্ডে Sydra চালিয়ে দেখুন" : "▶ Try Sydra in the Playground", download: false };
   }
   switch (sys?.os) {
     case "windows":
-      return { href: WINDOWS_EXE, label: sys.arch === "x64" ? "⬇ Download for Windows (64-bit)" : "⬇ Download for Windows", download: false };
+      return { href: WINDOWS_EXE, label: sys.arch === "x64" ? (bn ? "⬇ Windows-এর জন্য ডাউনলোড (64-bit)" : "⬇ Download for Windows (64-bit)") : (bn ? "⬇ Windows-এর জন্য ডাউনলোড" : "⬇ Download for Windows"), download: false };
     case "linux":
-      return { href: "/sydra-linux-x86_64.tar.gz", label: "⬇ Download for Linux (x86_64)", download: true };
+      return { href: "/sydra-linux-x86_64.tar.gz", label: bn ? "⬇ Linux-এর জন্য ডাউনলোড (x86_64)" : "⬇ Download for Linux (x86_64)", download: true };
     case "macos":
-      return { href: "/sydra-source.zip", label: "⬇ Download for macOS", download: true };
+      return { href: "/sydra-source.zip", label: bn ? "⬇ macOS-এর জন্য ডাউনলোড" : "⬇ Download for macOS", download: true };
     default:
-      return { href: "/sydra-source.zip", label: "⬇ Download & Install", download: true };
+      return { href: "/sydra-source.zip", label: bn ? "⬇ ডাউনলোড ও ইনস্টল" : "⬇ Download & Install", download: true };
   }
 }
