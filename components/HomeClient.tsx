@@ -34,6 +34,7 @@ export default function HomeClient() {
   const [heroKey, setHeroKey] = useState("students");
   const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("python");
+  const [openCard, setOpenCard] = useState<string | null>(null);
   const [typed, setTyped] = useState(styleDemos.python.code);
   const [styleOut, setStyleOut] = useState(styleDemos.python.out);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -68,37 +69,42 @@ export default function HomeClient() {
   return (
     <>
       <div className="hero"><div className="wrap">
-        <span className="eyebrow fade">Free · Open source · No Python needed on Linux</span>
-        <h1 className="fade d1">The language you<br /><span className="accent">already almost know.</span></h1>
-        <p className="lead fade d2">Python&apos;s ease, JavaScript&apos;s flow, Dart&apos;s structure — one coherent syntax, from first script to real app.</p>
-        <div className="fade d3">
-          <a className="btn primary" href="/sydra-source.zip" download>⬇ Download &amp; Install</a>
-          <Link className="btn ghost" href="/playground">▶ Try in Browser</Link>
-          <Link className="btn ghost" href="/tutorial">Get Started</Link>
-        </div>
-        <div className="stats fade d3">
-          <div><b>145 KB</b>source download</div>
-          <div><b>3 styles</b>Python · JS · Dart</div>
-          <div><b>14 chapters</b>step-by-step tutorial</div>
-          <div><b>2 ways to run</b>interpret or compile</div>
-        </div>
-        <div className="demo macwin fade d3">
-          <div className="bar">
-            <span className="dots" aria-hidden="true"><i className="r" /><i className="y" /><i className="g" /></span>
-            <span className="fname">main.syd</span>
-            <span className="real">real code · real output</span>
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <span className="eyebrow fade">Free · Open source · No Python needed on Linux</span>
+            <h1 className="fade d1">The language you<br /><span className="accent">already almost know.</span></h1>
+            <p className="lead fade d2">Python&apos;s ease, JavaScript&apos;s flow, Dart&apos;s structure — one coherent syntax, from first script to real app.</p>
+            <div className="hero-btns fade d3">
+              <a className="btn primary" href="/sydra-source.zip" download>⬇ Download &amp; Install</a>
+              <Link className="btn ghost" href="/playground">▶ Try in Browser</Link>
+              <Link className="btn ghost" href="/tutorial">Get Started</Link>
+            </div>
+            <div className="stats fade d3">
+              <div><b>145 KB</b>source download</div>
+              <div><b>3 styles</b>Python · JS · Dart</div>
+              <div><b>14 chapters</b>step-by-step tutorial</div>
+              <div><b>2 ways to run</b>interpret or compile</div>
+            </div>
           </div>
-          <pre><code>{hero.code}</code></pre>
-          <div className="out"><span className="lbl">▶ output</span>{hero.out}</div>
+          <div className="hero-demo fade d3">
+            <div className="demo macwin">
+              <div className="bar">
+                <span className="dots" aria-hidden="true"><i className="r" /><i className="y" /><i className="g" /></span>
+                <span className="fname">main.syd</span>
+                <span className="real">real code · real output</span>
+              </div>
+              <pre><code>{hero.code}</code></pre>
+              <div className="out"><span className="lbl">▶ output</span>{hero.out}</div>
+            </div>
+            <div className="chips">
+              {chips.map(([k, label]) => (
+                <button key={k} className={heroKey === k ? "on" : ""} onClick={() => setHeroKey(k)}>{label}</button>
+              ))}
+            </div>
+            <p className="runline">A few lines, a clear result — that is the point.{" "}
+              <Link href={`/playground?code=${encodeURIComponent(hero.code)}`}><strong>Run and edit it yourself →</strong></Link></p>
+          </div>
         </div>
-        <div className="chips">
-          {chips.map(([k, label]) => (
-            <button key={k} className={heroKey === k ? "on" : ""} onClick={() => setHeroKey(k)}>{label}</button>
-          ))}
-        </div>
-        <p className="runline">A few lines, a clear result — that is the point.{" "}
-          <Link href={`/playground?code=${encodeURIComponent(hero.code)}`}><strong>Run and edit it yourself →</strong></Link></p>
-      </div></div>
 
       <div className="merge3" aria-label="Python, JavaScript and Dart merge into Sydra">
         <div className="merge-src">
@@ -111,11 +117,39 @@ export default function HomeClient() {
           ))}
         </div>
         <svg className="merge-lines" viewBox="0 0 220 150" aria-hidden="true" preserveAspectRatio="none">
-          <path className={`flow python${mergeKey === "python" ? " on" : ""}`} d="M0 22 C90 22 130 75 220 75" />
-          <path className={`flow js${mergeKey === "js" ? " on" : ""}`} d="M0 75 L220 75" />
-          <path className={`flow dart${mergeKey === "dart" ? " on" : ""}`} d="M0 128 C90 128 130 75 220 75" />
+          <path id="flow-python" className={`flow python${mergeKey === "python" ? " on" : ""}`} d="M0 22 C90 22 130 75 220 75" />
+          <path id="flow-js" className={`flow js${mergeKey === "js" ? " on" : ""}`} d="M0 75 L220 75" />
+          <path id="flow-dart" className={`flow dart${mergeKey === "dart" ? " on" : ""}`} d="M0 128 C90 128 130 75 220 75" />
+          {/* Energy particles: power travelling from each language into
+              Sydra. Two waves per 4s loop, staggered per language; the
+              Sydra orb's grow animation (same 4s cycle in globals.css)
+              swells as each wave arrives, then settles and repeats. */}
+          {([["python", "#f5d13d", 0], ["js", "#a78bfa", 0.35], ["dart", "#38bdf8", 0.7]] as const).flatMap(([k, fill, delay]) =>
+            [0, 2].map((wave) => {
+              // One 4s cycle for everything: travel takes the first 1.6s
+              // (40%), then the particle waits invisible. Negative begin
+              // phase-shifts each wave inside the shared loop.
+              const begin = `${-((4 - (delay + wave)) % 4)}s`;
+              return (
+              <circle key={`${k}-${wave}`} className={`particle ${k}${mergeKey === k ? " on" : ""}`} r="3.6" fill={fill} opacity="0">
+                <animateMotion dur="4s" begin={begin} repeatCount="indefinite"
+                  keyPoints="0;1;1" keyTimes="0;0.4;1" calcMode="spline" keySplines="0.45 0 0.8 0.6;0 0 1 1">
+                  <mpath href={`#flow-${k}`} />
+                </animateMotion>
+                <animate attributeName="opacity" dur="4s" begin={begin} repeatCount="indefinite"
+                  values="0;1;1;0;0" keyTimes="0;0.06;0.33;0.4;1" />
+                <animate attributeName="r" dur="4s" begin={begin} repeatCount="indefinite"
+                  values="2.4;3.8;5.2;5.2" keyTimes="0;0.28;0.4;1" />
+              </circle>
+              );
+            }),
+          )}
         </svg>
-        <div className="orb sydra" title="Sydra"><span>S</span><small>Sydra</small></div>
+        <div className="orb sydra" title="Sydra">
+          <span className="ripple" aria-hidden="true" />
+          <span className="ripple r2" aria-hidden="true" />
+          <span>S</span><small>Sydra</small>
+        </div>
       </div>
       <p className="merge-cap" aria-live="polite">
         {mergeKey === "python" && "Python's ease — readable, friendly, quick to write."}
@@ -123,6 +157,7 @@ export default function HomeClient() {
         {mergeKey === "dart" && "Dart's structure — typed classes and null safety."}
         {" "}<strong>One language: Sydra.</strong>
       </p>
+      </div></div>
 
       <main className="wrap">
         <section className="reveal"><h2>Familiar from line one</h2>
@@ -140,13 +175,45 @@ export default function HomeClient() {
             <Link href={`/playground?code=${encodeURIComponent(styleDemos[styleKey].code)}`}><strong>run and edit it yourself →</strong></Link></p>
         </section>
 
-        <section className="reveal"><h2>Why would you download it?</h2><div className="grid">
-          <div className="card"><h3>🧠 Nothing new to memorise</h3><p>Already know Python, JavaScript or Dart? You can read Sydra today. Typed or untyped, your choice per variable.</p></div>
-          <div className="card"><h3>🛡️ Null safety built in</h3><p><code>String? nickname;</code> — the compiler mindset of Dart, without giving up Python&apos;s ease.</p></div>
-          <div className="card"><h3>📦 Data work included</h3><p>SydraPandas, SydraNumPy and SydraJSON ship in the download. Filter, group and analyse data in a few lines.</p></div>
-          <div className="card"><h3>🚀 Ships as an executable</h3><p>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</p></div>
-          <div className="card"><h3>🪶 Light core, edge-friendly</h3><p>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</p></div>
-          <div className="card"><h3>📚 Learn by running</h3><p>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</p></div>
+        <section className="reveal"><h2>Why would you download it?</h2>
+          <p className="muted">Tap a card — each one shows a tiny real example.</p>
+          <div className="grid">
+          {([
+            ["memorise","🧠","Nothing new to memorise",<>Already know Python, JavaScript or Dart? You can read Sydra today. Typed or untyped, your choice per variable.</>,
+             'int age = 26;\nvar city = "Dhaka";\nscore = 95;\nprint("${city}: ${score}");',"Dhaka: 95"],
+            ["null","🛡️","Null safety built in",<><code>String? nickname;</code> — the compiler mindset of Dart, without giving up Python&apos;s ease.</>,
+             'String? nickname;\nprint(nickname ?? "no nickname");',"no nickname"],
+            ["data","📦","Data work included",<>SydraPandas, SydraNumPy and SydraJSON ship in the download. Filter, group and analyse data in a few lines.</>,
+             'var scores = [80, 95, 60, 70];\nvar passed = [s for s in scores if s >= 70];\nprint(passed);',"[80, 95, 70]"],
+            ["ship","🚀","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
+             "sydra compile app.syd\n./app","a standalone program, no Python needed"],
+            ["light","🪶","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
+             "145 KB  source download\n8.9 MB  Linux executable","small enough for modest hardware"],
+            ["learn","📚","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
+             'print("Hello, Sydra!")',"Hello, Sydra!"],
+          ] as const).map(([id, icon, title, body, code, out]) => {
+            const open = openCard === id;
+            return (
+            <div key={id} className={`card icard${open ? " open" : ""}`}
+              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+                e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); }}>
+              <button type="button" className="cardtoggle" aria-expanded={open}
+                aria-controls={`card-${id}`} onClick={() => setOpenCard(open ? null : id)}>
+                <span className="cardicon" aria-hidden="true">{icon}</span>
+                <h3>{title}</h3>
+                <span className="cardchev" aria-hidden="true">+</span>
+              </button>
+              <p>{body}</p>
+              {open ? (
+                <div className="cardexpand" id={`card-${id}`}>
+                  <pre><code>{code}</code></pre>
+                  <p className="cardout"><b>▶</b> {out}</p>
+                </div>
+              ) : <p className="cardhint">See a tiny example →</p>}
+            </div>
+            );
+          })}
         </div></section>
 
         <svg className="braid" viewBox="0 0 560 36" aria-hidden="true"><path d="M0 6 C140 6 200 18 300 18 L560 18" fill="none" stroke="#e8c832" strokeWidth="2.5" /><path d="M0 18 L560 18" fill="none" stroke="#7c6cf0" strokeWidth="2.5" /><path d="M0 30 C140 30 200 18 300 18 L560 18" fill="none" stroke="#38bdf8" strokeWidth="2.5" /></svg>
