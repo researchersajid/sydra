@@ -22,7 +22,7 @@
   --color-mist: #cfc9e8;
   --color-fog: #9d95bd;
   --color-ghostline: #4a4470;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", "Hind Siliguri", sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;
 }
 
