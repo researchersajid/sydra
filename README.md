@@ -40,7 +40,7 @@ sydra run examples/hello.syd
 | Spread, destructuring, optional chaining | JavaScript + Dart | `[...xs, 3]`, `var {name} = person;`, `user?.name` |
 | Comprehensions, slicing | Python | `[x*x for x in xs if x > 0]`, `xs[1:3]` |
 | `.len`, range syntax | Sydra convenience | `fruits.len`, `for i in 1..=5 { }` |
-| async / await | Dart + JavaScript | `async String fetch() { }` (synchronous today; see limits) |
+| async / await | Dart + JavaScript | `async String fetch() { }` (truly concurrent interpreted; compiled rejects async — see limits) |
 | Case-insensitive types | Sydra original | `string`, `String`, `STRING` all work |
 | No main() required | Python | code runs top to bottom; `main()` called if defined |
 
@@ -327,8 +327,18 @@ ASan/UBSan/LSan program set, interpreter-vs-compiled output diffing
   a rest parameter when present, otherwise ignored. `range()` supports a
   step in both modes. Functions/classes are hoisted in compiled mode
   (usable before their definition) but not in interpreted mode. There are
-  no threads or event loop yet: `async`/`await` is interpreted-mode only
-  and runs synchronously.
+  `async`/`await` is truly concurrent in interpreted mode: calling an
+  async function/method/lambda starts a task on its own thread,
+  `await` waits for its value (errors raise at the await), and
+  `delay(ms)` / `waitAll([t1, t2])` are built in. Tasks overlap
+  waiting (sleep/file/network), not CPU maths (one Python core).
+  Un-awaited tasks finish before the program exits. Compiled mode
+  rejects async/await/`delay`/`waitAll` with a clear error.
+  Multiple inheritance works in both modes: `class Duck extends
+  Flyer, Swimmer` with C3 method order (left parent wins ties,
+  diamond ancestors once), cooperative `super`, fields/defaults from
+  all parents; inconsistent hierarchies are clear errors. Inherited
+  `static` members are not yet visible through a subclass.
 - Dict key decision: `{name: "Sajid"}` has literal key `"name"`;
   use `{(key): value}` for a variable key. `{x, y}` is shorthand dict,
   while `{1, 2, 2}` is a set-style literal represented as `[1, 2]`.

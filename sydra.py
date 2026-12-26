@@ -7,6 +7,9 @@ Design (best term from each language, perfectly organized):
   Dart      : typed variables (int age = 26;), null safety (String? name),
               functions with return type (int add(int a, int b) { return a + b; }),
               arrow functions (=>), class / extends / implements, async / await
+  Multiple inheritance: class C extends A, B (C3 method resolution order,
+              like Python; see _mro). Async functions run as real concurrent
+              tasks (threads) in interpreted mode; await waits for the result.
   JavaScript: var / let / const, { } blocks, template strings "Hello ${name}"
   Case-insensitive types: string, String, STRING all work.
 
@@ -14,7 +17,7 @@ Run interpreted : sydra run program.syd        (all features, incl. Python impor
 Compile native  : sydra compile program.syd    (Sydra -> C -> machine code;
                   the executable runs WITHOUT Python)
 """
-import sys, re, os, math, random, time, importlib, subprocess, asyncio, types
+import sys, re, os, math, random, time, importlib, subprocess, asyncio, types, threading
 
 VERSION = "0.1.0"
 
@@ -604,12 +607,13 @@ class Parser:
         self.next()  # class / interface
         name = self.expect("name")[1]
         self._skip_generics()
-        parent = None
+        parents = []
         if self.accept("extends"):
-            parent = self.expect("name")[1]
+            parents.append(self.expect("name")[1])
             self._skip_generics()
             while self.accept("op", ","):
-                self.expect("name"); self._skip_generics()
+                parents.append(self.expect("name")[1])
+                self._skip_generics()
         if self.accept("implements"):
             self.expect("name"); self._skip_generics()
             while self.accept("op", ","):
@@ -723,7 +727,7 @@ class Parser:
                 continue
             raise SyntaxError(f"Unexpected in class: {self.peek()}{self._line()}")
         self.next(); self.semi()
-        return ("class", name, parent, fields, methods, defaults,
+        return ("class", name, tuple(parents), fields, methods, defaults,
                 getters, setters, statics, constructor)
     def stmt(self):
         kind, val = self.peek()
@@ -1374,7 +1378,7 @@ class Parser:
                     break
         self.expect("op", ")")
         return out, names
-    def _lambda(self, params, defaults=None, rest=None):
+    def _lambda(self, params, defaults=None, rest=None, is_async=False):
         _LAMBDA_COUNTER[0] += 1
         lname = f"__lambda_{_LAMBDA_COUNTER[0]}"
         if self.peek() == ("op", "{"):
@@ -1382,7 +1386,7 @@ class Parser:
         else:
             body = [("return", self.expr())]
         return ("lambda", params, body, lname,
-                defaults or [None] * len(params), rest)
+                defaults or [None] * len(params), rest, is_async)
     def _comp_clauses(self):
         clauses = []
         while self.peek()[0] == "for":
@@ -1437,6 +1441,8 @@ class Parser:
                  (self.peek(1)[0] == "name" and self.peek(2) == ("op", "=>"))):
             self.next()
             node = self.atom()
+            if node[0] == "lambda":
+                node = node[:6] + (True,)
             return node
         # JavaScript arrow: (a, b = 1, ...rest) => expr   |   x => expr
         if self.peek() == ("op", "("):
@@ -1682,6 +1688,9 @@ def fmt(v, _seen=None):
                     break
                 return result if isinstance(result, str) else fmt(result, (_seen or set()) | {id(v)})
         return f"<{v.get('class_name', 'Object')} object>"
+    if isinstance(v, SydraTask):
+        state = "done" if v.done else "running"
+        return f"<task {v.name} {state}>"
     if isinstance(v, tuple) and v and v[0] in ("function", "class"):
         return f"<{v[0]}>"
     if isinstance(v, types.ModuleType):
@@ -1924,8 +1933,87 @@ def _import_module(mod):
 def _is_module(v):
     return isinstance(v, dict) and "__module__" in v
 
+def _ast_parents(node):
+    """Parent names of a class AST node, as a list. Old single-parent
+    nodes (a bare string / None) are still accepted."""
+    parents = node[2]
+    if not parents:
+        return []
+    if isinstance(parents, str):
+        return [parents]
+    return list(parents)
+
+def _class_parents(cls):
+    """Parent class values of a class value, as a list."""
+    parents = cls[3]
+    if not parents:
+        return []
+    if isinstance(parents, tuple) and parents and parents[0] == "class":
+        return [parents]          # legacy single-parent value
+    return list(parents)
+
+def _c3_merge(seqs, eq):
+    """C3 merge step: repeatedly take a head that appears in no tail."""
+    seqs = [list(seq) for seq in seqs if seq]
+    out = []
+    while seqs:
+        for seq in seqs:
+            head = seq[0]
+            if any(any(eq(head, x) for x in other[1:]) for other in seqs):
+                continue
+            out.append(head)
+            seqs = [[x for x in other if not eq(x, head)]
+                    for other in seqs]
+            seqs = [other for other in seqs if other]
+            break
+        else:
+            raise TypeError(
+                "inconsistent class hierarchy: no method resolution "
+                "order satisfies all parents (reorder the extends list)")
+    return out
+
+def _mro(cls, _seen=()):
+    """Method resolution order (MRO) of a class value: C3 linearization,
+    the same rule Python uses.
+
+    - a class comes before all its parents;
+    - parents are searched left to right, as written in `extends A, B`;
+    - a shared ancestor (diamond) appears exactly once, after every
+      class that inherits from it.
+    Example: D extends B, C and both B and C extend A
+             -> MRO is D, B, C, A.  A method defined in both B and C
+             resolves to B's; super() inside B's method continues at C,
+             then A (cooperative super).
+    Duplicate parents (extends A, A) are deduplicated."""
+    if any(cls is seen for seen in _seen):
+        raise TypeError("circular class inheritance")
+    parents = []
+    for parent in _class_parents(cls):
+        if not any(parent is kept for kept in parents):
+            parents.append(parent)
+    seqs = [_mro(parent, _seen + (cls,)) for parent in parents]
+    seqs.append(parents)
+    return [cls] + _c3_merge(seqs, lambda a, b: a is b)
+
+def _field_order(cls):
+    """Classes in field-layout order: ancestors before descendants,
+    left parent's subtree before the right parent's, each class once.
+    Diamond D(B, C), B(A), C(A) -> A, B, C, D. Positional constructor
+    arguments follow this order (then the class's own fields last,
+    exactly as single inheritance already behaved)."""
+    out, visited = [], set()
+    def visit(c):
+        if id(c) in visited:
+            return
+        visited.add(id(c))
+        for parent in _class_parents(c):
+            visit(parent)
+        out.append(c)
+    visit(cls)
+    return out
+
 def _class_parts(cls):
-    # class value: ("class", fields, methods, parent, defaults, env,
+    # class value: ("class", fields, methods, parents, defaults, env,
     #               getters, setters, statics, constructor, name, static_values)
     getters = cls[6] if len(cls) > 6 else {}
     setters = cls[7] if len(cls) > 7 else {}
@@ -1936,36 +2024,43 @@ def _class_parts(cls):
     return getters, setters, statics, constructor, name, static_values
 
 def collect_class(cls):
-    fields, methods, parent = cls[1], cls[2], cls[3]
-    getters, setters, statics, constructor, name, svals = _class_parts(cls)
-    if parent:
-        pf, pm, pg, ps = collect_class(parent)
-        merged = dict(pm); merged.update(methods)
-        gmerged = dict(pg); gmerged.update(getters)
-        smerged = dict(ps); smerged.update(setters)
-        return pf + [f for f in fields if f not in pf], merged, gmerged, smerged
-    return list(fields), dict(methods), dict(getters), dict(setters)
+    # Fields: field-layout order, a name shared by several parents is
+    # ONE field (first position wins). Methods/getters/setters: the
+    # first definition in MRO order wins.
+    fields = []
+    for c in _field_order(cls):
+        for f in c[1]:
+            if f not in fields:
+                fields.append(f)
+    methods, getters, setters = {}, {}, {}
+    for c in reversed(_mro(cls)):
+        methods.update(c[2])
+        g, st, _statics, _ctor, _name, _svals = _class_parts(c)
+        getters.update(g)
+        setters.update(st)
+    return fields, methods, getters, setters
 
 def _defining_class(cls, name, kind="methods"):
+    # cls is a class value (search its whole MRO) or a list of class
+    # values to search in order (used for cooperative super()).
     index = {"methods": 2, "getters": 6, "setters": 7}[kind]
-    cur = cls
-    while cur is not None:
+    if cls is None:
+        return None
+    seq = cls if isinstance(cls, list) else _mro(cls)
+    for cur in seq:
         table = cur[index] if len(cur) > index else {}
         if name in table:
             return cur
-        cur = cur[3]
     return None
 
 def _make_instance(cls, name, args, env, named=None):
     fields, methods, getters, setters = collect_class(cls)
     defaults = cls[4] if len(cls) > 4 else {}
     _g, _s, statics, constructor, _n, svals = _class_parts(cls)
-    # merge field defaults from the whole hierarchy
+    # merge field defaults from the whole hierarchy; when several
+    # parents default the same field, the first in MRO order wins
     all_defaults = {}
-    chain, cur = [], cls
-    while cur is not None:
-        chain.append(cur); cur = cur[3]
-    for c in reversed(chain):
+    for c in reversed(_mro(cls)):
         all_defaults.update(c[4] if len(c) > 4 else {})
     obj = {"fields": {}, "methods": methods, "getters": getters,
            "setters": setters, "statics": statics, "static_values": svals,
@@ -2034,28 +2129,132 @@ def _func_parts(fn):
     kwargs = fn[9] if len(fn) > 9 else None
     return defaults, rest, named_only, required, kwargs
 
-def call_function(fn, arg_values, named=None):
+class SydraTask:
+    """A running async call. Calling an async function/method starts it
+    immediately on its own thread and returns a task; `await task`
+    waits for it and gives its return value (or re-raises its error,
+    so try/catch around await works). Two tasks started before either
+    is awaited therefore overlap: two sleep(500) waits take ~500 ms
+    in total, not 1000 ms. Threads share memory, so sleep/file/network
+    waits overlap well; pure CPU loops still share one Python core
+    (the GIL), so async is for waiting, not for parallel maths."""
+    def __init__(self, name, thunk):
+        self.name = name or "task"
+        self._done = threading.Event()
+        self._result = None
+        self._error = None
+        self._awaited = False
+        self._reported = False
+        self.thread = threading.Thread(
+            target=self._run, args=(thunk,), daemon=True,
+            name=f"sydra-{self.name}")
+        with _TASKS_LOCK:
+            _TASKS.add(self)
+        self.thread.start()
+    def _run(self, thunk):
+        try:
+            self._result = thunk()
+        except BaseException as e:      # delivered to whoever awaits
+            self._error = e
+        finally:
+            self._done.set()
+    def wait(self):
+        """Block until finished; return the value or re-raise the error."""
+        if threading.current_thread() is self.thread:
+            raise RuntimeError(
+                f"async task '{self.name}' cannot await itself (deadlock)")
+        self._awaited = True
+        self._done.wait()
+        if self._error is not None:
+            raise self._error
+        return self._result
+    @property
+    def done(self):
+        return self._done.is_set()
+
+_TASKS = set()
+_TASKS_LOCK = threading.Lock()
+
+def _join_pending_tasks():
+    """Wait for tasks nobody awaited, so a program does not exit (and
+    lose their output) while they are still running. An error in an
+    un-awaited task is raised here, once, instead of vanishing.
+    Called at the end of an interpreted run and when the REPL exits;
+    it can wait forever only if a task itself never finishes."""
+    first_error = None
+    while True:
+        with _TASKS_LOCK:
+            pending = [t for t in _TASKS
+                       if not t.done or (t._error is not None
+                                         and not t._awaited
+                                         and not t._reported)]
+            done = [t for t in _TASKS if t.done]
+            for t in done:
+                _TASKS.discard(t)
+        if not pending:
+            break
+        for t in pending:
+            t._done.wait()
+            if t._error is not None and not t._awaited and not t._reported:
+                t._reported = True
+                if first_error is None:
+                    first_error = t._error
+    if first_error is not None:
+        raise first_error
+
+def _await_value(value):
+    if isinstance(value, SydraTask):
+        return value.wait()
+    if asyncio.iscoroutine(value):
+        # a coroutine handed back by an imported Python library
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(value)
+        finally:
+            loop.close()
+    return value
+
+def _delay(ms):
+    """delay(ms): a task that finishes after ms milliseconds.
+    `await delay(500)` waits; starting two delays and awaiting both
+    (or waitAll) waits only ~500 ms in total."""
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)):
+        raise TypeError("delay() needs milliseconds, e.g. await delay(500)")
+    return SydraTask("delay", lambda: time.sleep(max(0, ms) / 1000))
+
+def _wait_all(tasks):
+    """waitAll([task1, task2]): wait for all, return their values in
+    order. The first error (in list order) is raised."""
+    if not isinstance(tasks, list):
+        raise TypeError("waitAll() needs a list of tasks")
+    return [_await_value(t) for t in tasks]
+
+def call_function(fn, arg_values, named=None, name=None):
     _, params, body, closure, is_async = fn[:5]
     defaults, rest, named_only, required, kwargs = _func_parts(fn)
     local = Env(closure)
     _bind_params(params, defaults, rest, named_only, required, kwargs,
                  arg_values, named, local)
-    try:
-        run(body, local); result = None
-    except Return as r:
-        result = r.value
-    except (Break, Continue):
-        raise RuntimeError("break/continue outside a loop")
+    def execute():
+        try:
+            run(body, local)
+            return None
+        except Return as r:
+            return r.value
+        except (Break, Continue):
+            raise RuntimeError("break/continue outside a loop")
     if is_async:
-        async def coro(): return result
-        return coro()
-    return result
+        # start now, on its own thread; the caller gets a task and
+        # only blocks when it awaits. Argument errors above still
+        # raise immediately, at the call, like Python.
+        return SydraTask(name or "async", execute)
+    return execute()
 
 def _call_value(fn, args, env, name="?", named=None):
     if isinstance(fn, tuple) and fn[0] == "class":
         return _make_instance(fn, name, args, env, named)
     if isinstance(fn, tuple) and fn[0] == "function":
-        return call_function(fn, args, named)
+        return call_function(fn, args, named, name)
     if named:
         return _safe_result_guard(fn(*args, **named))
     return _safe_result_guard(fn(*args))
@@ -2109,8 +2308,21 @@ def _call_method_node(obj, method, defining_cls, args, env, named=None):
         len(defining_cls) > 5 else env
     local = _MethodEnv(closure, obj)
     local.vars["this"] = obj
-    parent_cls = defining_cls[3] if defining_cls is not None else None
-    local.vars["super"] = {"__super__": (obj, parent_cls)}
+    # super searches the instance class's MRO *after* the class that
+    # defines this method (cooperative super): in a diamond, B's
+    # super() reaches C before the shared ancestor A.
+    search = []
+    if defining_cls is not None:
+        obj_cls = obj.get("class") if isinstance(obj, dict) else None
+        mro = _mro(obj_cls) if isinstance(obj_cls, tuple) and \
+            obj_cls and obj_cls[0] == "class" else _mro(defining_cls)
+        for i, c in enumerate(mro):
+            if c is defining_cls:
+                search = mro[i + 1:]
+                break
+        else:
+            search = _mro(defining_cls)[1:]
+    local.vars["super"] = {"__super__": (obj, search)}
     params, body = method[2], method[3]
     defaults = method[5] if len(method) > 5 else None
     rest = method[6] if len(method) > 6 else None
@@ -2119,13 +2331,17 @@ def _call_method_node(obj, method, defining_cls, args, env, named=None):
     kwargs = method[9] if len(method) > 9 else None
     _bind_params(params, defaults, rest, named_only, required, kwargs,
                  args, named, local)
-    try:
-        run(body, local)
-        return None
-    except Return as r:
-        return r.value
-    except (Break, Continue):
-        raise RuntimeError("break/continue outside a loop")
+    def execute():
+        try:
+            run(body, local)
+            return None
+        except Return as r:
+            return r.value
+        except (Break, Continue):
+            raise RuntimeError("break/continue outside a loop")
+    if len(method) > 4 and method[4]:       # async method
+        return SydraTask(method[1], execute)
+    return execute()
 
 def _call_method(obj, name, args, env, named=None, start_cls=None):
     cls = start_cls if start_cls is not None else obj.get("class")
@@ -2718,7 +2934,15 @@ def run(stmts, env):
                               s[8] if len(s) > 8 else [],
                               s[9] if len(s) > 9 else None)
         elif k == "class":
-            parent = env.get(s[2]) if s[2] else None
+            parents = []
+            for pname in _ast_parents(s):
+                parent = env.get(pname)
+                if not (isinstance(parent, tuple) and parent
+                        and parent[0] == "class"):
+                    raise TypeError(
+                        f"'{pname}' is not a class, so '{s[1]}' "
+                        f"cannot extend it")
+                parents.append(parent)
             getters = s[6] if len(s) > 6 else {}
             setters = s[7] if len(s) > 7 else {}
             statics = s[8] if len(s) > 8 else {}
@@ -2727,10 +2951,13 @@ def run(stmts, env):
             for sname, (skind, sval) in statics.items():
                 if skind == "field":
                     static_values[sname] = ev(sval, env) if sval is not None else None
-            env.vars[s[1]] = ("class", s[3], s[4], parent,
-                              s[5] if len(s) > 5 else {}, env,
-                              getters, setters, statics, constructor,
-                              s[1], static_values)
+            new_class = ("class", s[3], s[4], tuple(parents),
+                         s[5] if len(s) > 5 else {}, env,
+                         getters, setters, statics, constructor,
+                         s[1], static_values)
+            _mro(new_class)   # fail here, not at first use, if the
+                              # hierarchy is inconsistent/circular
+            env.vars[s[1]] = new_class
         elif k == "return":
             raise Return(ev(s[1], env) if s[1] is not None else None)
         elif k == "break":
@@ -2755,10 +2982,9 @@ def _member_assign(obj, name, value, env):
             return
         raise NameError(f"class has no static field '{name}'")
     if isinstance(obj, dict) and "__super__" in obj:
-        target, parent_cls = obj["__super__"]
-        if parent_cls is not None and \
-                _defining_class(parent_cls, name, "setters"):
-            _call_setter(target, name, value, env, start_cls=parent_cls)
+        target, search = obj["__super__"]
+        if search and _defining_class(search, name, "setters"):
+            _call_setter(target, name, value, env, start_cls=search)
             return
         target["fields"][name] = value
         return
@@ -2805,15 +3031,15 @@ def _eval_args(args, argnames, env):
 
 def _member_value(obj, name, env):
     if isinstance(obj, dict) and "__super__" in obj:
-        target, parent_cls = obj["__super__"]
-        if parent_cls is None:
+        target, search = obj["__super__"]
+        if not search:
             raise NameError("super used in a class with no parent")
-        if _defining_class(parent_cls, name, "getters"):
-            return _call_getter(target, name, env, start_cls=parent_cls)
+        if _defining_class(search, name, "getters"):
+            return _call_getter(target, name, env, start_cls=search)
         if name in target["fields"]:
             return target["fields"][name]
-        if _defining_class(parent_cls, name, "methods"):
-            return _call_method(target, name, [], env, start_cls=parent_cls)
+        if _defining_class(search, name, "methods"):
+            return _call_method(target, name, [], env, start_cls=search)
         raise NameError(f"super has no member '{name}'")
     if _is_module(obj):
         if name not in obj["__module__"]:
@@ -2878,11 +3104,11 @@ def _member_value(obj, name, env):
 
 def _mcall_value(obj, name, args, named, env):
     if isinstance(obj, dict) and "__super__" in obj:
-        target, parent_cls = obj["__super__"]
-        if parent_cls is None:
+        target, search = obj["__super__"]
+        if not search:
             raise NameError("super used in a class with no parent")
         return _call_method(target, name, args, env, named,
-                            start_cls=parent_cls)
+                            start_cls=search)
     if _is_module(obj):
         if name not in obj["__module__"]:
             raise NameError(f"module '{obj['__module_name__']}' has no '{name}'")
@@ -3000,10 +3226,8 @@ def _is_type(value, tname):
         return isinstance(value, dict) and "fields" not in value
     if _is_object(value):
         cur = value.get("class")
-        while cur is not None:
-            if len(cur) > 10 and cur[10] == tname:
-                return True
-            cur = cur[3]
+        if isinstance(cur, tuple) and cur and cur[0] == "class":
+            return any(len(c) > 10 and c[10] == tname for c in _mro(cur))
         return value.get("class_name") == tname
     return False
 
@@ -3137,7 +3361,8 @@ def ev(node, env):
                 return math.tau
             raise
     if k == "lambda":
-        return ("function", node[1], node[2], env, False,
+        return ("function", node[1], node[2], env,
+                node[6] if len(node) > 6 else False,
                 node[4] if len(node) > 4 else None,
                 node[5] if len(node) > 5 else None, [], [], None)
     if k == "ternary":
@@ -3152,9 +3377,7 @@ def ev(node, env):
         value = ev(node[1], env)
         return ev(node[2], env) if value else value
     if k == "await":
-        value = ev(node[1], env)
-        return asyncio.get_event_loop().run_until_complete(value) \
-            if asyncio.iscoroutine(value) else value
+        return _await_value(ev(node[1], env))
     if k == "member":
         return _member_value(ev(node[1], env), node[2], env)
     if k == "mcall":
@@ -3522,6 +3745,7 @@ def _type_of(v):
     if isinstance(v, list): return "list"
     if isinstance(v, dict) and "fields" in v: return v.get("class_name", "object")
     if isinstance(v, dict): return "map"
+    if isinstance(v, SydraTask): return "task"
     if isinstance(v, tuple): return "function"
     return type(v).__name__
 
@@ -3602,6 +3826,8 @@ BUILTINS = {
     "unique": lambda xs: list(dict.fromkeys(xs)) if all(isinstance(x, (int, float, str, bool, type(None))) for x in xs) else [x for i, x in enumerate(xs) if x not in xs[:i]],
     "isinstance": lambda v, t: _is_type(v, t if isinstance(t, str) else getattr(t, "__name__", str(t))),
     "sleep": lambda ms: time.sleep(max(0, ms) / 1000),
+    "delay": _delay,
+    "waitAll": _wait_all,
     "now": lambda: int(time.time() * 1000),
     "randint": lambda a, b: random.randint(int(a), int(b)),
     "choice": lambda xs: random.choice(xs),
@@ -3616,7 +3842,8 @@ BUILTINS = {
 #
 # Supported in compiled mode: flexible optional types (var/let/const/typed/bare),
 # case-sensitive variables, case-insensitive types, functions (typed/untyped/arrow),
-# classes with extends + methods + fields, lists, dicts, for-in over lists, while,
+# classes with extends (incl. multiple inheritance, C3 order) + methods +
+# fields, lists, dicts, for-in over lists, while,
 # if/else, template strings ${name}, print/len/append/range/sqrt/exp/time/random,
 # readFile/writeFile.
 # NOT supported in compiled mode (clear compile-time error or warning):
@@ -3652,7 +3879,12 @@ typedef struct ClassInfo ClassInfo;
 typedef Value (*MethodFn)(Value self, int argc, Value* argv);
 struct ClassInfo { const char* name; const char** field_names; int nfields;
                    const char** method_names; MethodFn* methods; int nmethods;
-                   MethodFn init; MethodFn ctor; ClassInfo* parent; };
+                   MethodFn init; MethodFn ctor; ClassInfo* parent;
+                   /* multiple inheritance: C3 order incl. self, and the
+                      methods this class itself defines (for super) */
+                   ClassInfo** mro; int nmro;
+                   const char** own_method_names; MethodFn* own_methods;
+                   int nown_methods; };
 /* Str: rope string. Leaf node holds flat data; concat node points to two
    children, so `a + b` is O(1) instead of copying both strings. Flattening
    (for printing/comparison/indexing) is iterative and cached in the node. */
@@ -4408,6 +4640,57 @@ static Value sydra_mcall(Value o, const char* name, int argc, Value* argv) {
         if (strcmp(o.obj->cls->method_names[i], name) == 0)
             return o.obj->cls->methods[i](o, argc, argv);
     sydra_die("object has no such method"); return v_null();
+}
+/* Field access by name: with multiple inheritance a field's index
+   depends on the instance's class, so methods of MI classes must not
+   bake in the defining class's index. Returns a pointer so the
+   result is assignable: (*sydra_field_ptr(self, "x")) = v; */
+static Value* sydra_field_ptr(Value o, const char* name) {
+    if (o.type != V_OBJECT) sydra_die("field access on non-object");
+    for (int i = 0; i < o.obj->cls->nfields; i++)
+        if (strcmp(o.obj->cls->field_names[i], name) == 0)
+            return &o.obj->fields[i];
+    sydra_die("object has no such field"); return (Value*)0;
+}
+/* Cooperative super: search the instance class's MRO after the class
+   that defines the calling method, for a method defined there. */
+static MethodFn sydra_super_lookup(Value o, ClassInfo* defining,
+                                   const char* name) {
+    if (o.type != V_OBJECT) sydra_die("super used on non-object");
+    int start = -1;
+    for (int i = 0; i < o.obj->cls->nmro; i++)
+        if (o.obj->cls->mro[i] == defining) {
+            start = i + 1; break;
+        }
+    if (start < 0) sydra_die("super used outside its class hierarchy");
+    for (int i = start; i < o.obj->cls->nmro; i++) {
+        ClassInfo* c = o.obj->cls->mro[i];
+        for (int j = 0; j < c->nown_methods; j++)
+            if (strcmp(c->own_method_names[j], name) == 0)
+                return c->own_methods[j];
+    }
+    return (MethodFn)0;
+}
+static Value sydra_super_call(Value o, ClassInfo* defining,
+                              const char* name, int argc, Value* argv) {
+    MethodFn fn = sydra_super_lookup(o, defining, name);
+    if (!fn) sydra_die("super has no such method");
+    return fn(o, argc, argv);
+}
+static Value sydra_super_member(Value o, ClassInfo* defining,
+                                const char* name) {
+    MethodFn fn = sydra_super_lookup(o, defining, name);
+    if (fn) return fn(o, 0, (Value*)0);   /* getter */
+    return *sydra_field_ptr(o, name);
+}
+static Value sydra_super_assign(Value o, ClassInfo* defining,
+                                const char* name, Value val) {
+    char setter[256];
+    snprintf(setter, sizeof setter, "__set_%s", name);
+    MethodFn fn = sydra_super_lookup(o, defining, setter);
+    if (fn) return fn(o, 1, &val);
+    *sydra_field_ptr(o, name) = val;
+    return val;
 }
 static Value sydra_list_of(int n, Value* items) {
     Value out = v_list_new();
@@ -5302,8 +5585,9 @@ static Value sydra_isinstance(Value v, const char* tname) {
     if (sydra_str_ieq(tname, "map") || sydra_str_ieq(tname, "dict"))
         return v_bool(v.type == V_DICT);
     if (v.type == V_OBJECT) {
-        for (ClassInfo* c = v.obj->cls; c; c = c->parent)
-            if (strcmp(c->name, tname) == 0) return v_bool(1);
+        for (int i = 0; i < v.obj->cls->nmro; i++)
+            if (strcmp(v.obj->cls->mro[i]->name, tname) == 0)
+                return v_bool(1);
         return v_bool(0);
     }
     return v_bool(0);
@@ -5381,6 +5665,12 @@ static Value sydra_call_list(Value f, Value args) {
 static Value sydra_mcall_list(Value o, const char* name, Value args) {
     if (args.type != V_LIST) sydra_die("spread argument must be a list");
     return sydra_method(o, name, args.list->len, args.list->items);
+}
+static Value sydra_super_call_list(Value o, ClassInfo* defining,
+                                   const char* name, Value args) {
+    if (args.type != V_LIST) sydra_die("spread argument must be a list");
+    return sydra_super_call(o, defining, name,
+                            args.list->len, args.list->items);
 }
 static Value sydra_print_list(Value args) {
     if (args.type != V_LIST) sydra_die("spread argument must be a list");
@@ -5864,10 +6154,22 @@ class CodeGen:
                         self.globals.add(name)
         # lift lambda expressions to named functions
         for lam in self._collect_lambdas(self.stmts):
+            if len(lam) > 6 and lam[6]:
+                raise CompileError("async function is not supported in compiled mode (interpreted mode only)")
             self.functions[lam[3]] = ("func", lam[3], lam[1], lam[2], False,
                                       lam[4] if len(lam) > 4 else None,
                                       lam[5] if len(lam) > 5 else None,
                                       [], [], None, [])
+        # method resolution order per class (C3, same as interpreter);
+        # mi_classes = every class in the MRO of a multiple-inheritance
+        # class: their methods need by-name field access and dynamic
+        # cooperative super, because field indices / the next class
+        # after them depend on the instance's class.
+        self.mros = {name: self._mro_names(name) for name in self.classes}
+        self.mi_classes = set()
+        for name, cls in self.classes.items():
+            if len(_ast_parents(cls)) > 1:
+                self.mi_classes.update(self.mros[name])
         # resolve class fields/methods with inheritance
         self.resolved = {}
         for name in self.classes:
@@ -5975,29 +6277,61 @@ class CodeGen:
         constructor = cls[9] if len(cls) > 9 else None
         return getters, setters, statics, constructor
 
-    def _resolve_class(self, name, seen):
-        # returns (fields, methods incl. getters/setters, defaults)
-        if name in self.resolved:
-            return self.resolved[name]
-        if name in seen or name not in self.classes:
+    def _mro_names(self, name, seen=()):
+        # C3 linearization over class names; same rule as _mro().
+        if name not in self.classes:
             raise CompileError(f"unknown parent class '{name}'")
-        seen.add(name)
-        cls = self.classes[name]
-        parent, fields, methods = cls[2], cls[3], cls[4]
+        if name in seen:
+            raise CompileError(f"circular class inheritance involving '{name}'")
+        parents = []
+        for parent in _ast_parents(self.classes[name]):
+            if parent not in parents:
+                parents.append(parent)
+        seqs = [self._mro_names(parent, seen + (name,))
+                for parent in parents]
+        seqs.append(parents)
+        try:
+            return [name] + _c3_merge(seqs, lambda a, b: a == b)
+        except TypeError as e:
+            raise CompileError(f"class '{name}': {e}")
+
+    def _field_order_names(self, name):
+        out, visited = [], set()
+        def visit(cname):
+            if cname in visited:
+                return
+            visited.add(cname)
+            for parent in _ast_parents(self.classes[cname]):
+                visit(parent)
+            out.append(cname)
+        visit(name)
+        return out
+
+    def _own_methods(self, cls):
         getters, setters, _statics, _ctor = self._class_tables(cls)
-        own = dict(methods)
+        own = dict(cls[4])
         own.update(getters)
         for sname, fn in setters.items():
             own["__set_" + sname] = fn
-        defaults = dict(cls[5]) if len(cls) > 5 else {}
-        if parent:
-            pf, pm, pd = self._resolve_class(parent, seen)
-            all_fields = pf + [f for f in fields if f not in pf]
-            all_methods = dict(pm); all_methods.update(own)
-            all_defaults = dict(pd); all_defaults.update(defaults)
-        else:
-            all_fields, all_methods, all_defaults = list(fields), own, defaults
-        return all_fields, all_methods, all_defaults
+        return own
+
+    def _resolve_class(self, name, seen=None):
+        # returns (fields, methods incl. getters/setters, defaults)
+        # fields in field-layout order (shared name = one field);
+        # methods/defaults: first definition in MRO order wins.
+        if name in self.resolved:
+            return self.resolved[name]
+        fields = []
+        for cname in self._field_order_names(name):
+            for f in self.classes[cname][3]:
+                if f not in fields:
+                    fields.append(f)
+        methods, defaults = {}, {}
+        for cname in reversed(self.mros[name]):
+            methods.update(self._own_methods(self.classes[cname]))
+            cls = self.classes[cname]
+            defaults.update(dict(cls[5]) if len(cls) > 5 else {})
+        return fields, methods, defaults
 
     def uses_import(self, node):
         # iterative: ASTs from long operator chains are thousands deep
@@ -6093,21 +6427,20 @@ class CodeGen:
         return {n: v for n, v in statics.items() if v[0] == "field"}
 
     def _defining_class(self, cname, mname):
-        cur = cname
-        while cur is not None:
+        for cur in self.mros[cname]:
             cls = self.classes[cur]
             getters, setters, _st, _ctor = self._class_tables(cls)
             if mname in cls[4] or mname in getters:
                 return cur
             if mname.startswith("__set_") and mname[6:] in setters:
                 return cur
-            cur = cls[2]
         raise CompileError(f"method '{mname}' not found in class '{cname}'")
 
     def _method_node(self, cname, mname):
         # find a method/getter/setter func node in a class hierarchy
-        cur = cname
-        while cur is not None and cur in self.classes:
+        for cur in self.mros.get(cname, [cname]):
+            if cur not in self.classes:
+                continue
             cls = self.classes[cur]
             getters, setters, statics, _ctor = self._class_tables(cls)
             if mname in cls[4]:
@@ -6116,7 +6449,6 @@ class CodeGen:
                 return getters[mname]
             if mname in statics and statics[mname][0] == "method":
                 return statics[mname][1]
-            cur = cls[2]
         return None
 
     def _find_method_anywhere(self, mname):
@@ -6174,10 +6506,19 @@ class CodeGen:
             display_name = cname.split("__", 1)[1] if "__" in cname else cname
             _g, _s, _st, constructor = self._class_tables(self.classes[cname])
             ctor = f"meth_{cname}___constructor" if constructor is not None else "NULL"
-            parent = self.classes[cname][2]
+            parents = _ast_parents(self.classes[cname])
+            parent = parents[0] if parents else None
             parent_c = f"&cls_{parent}" if parent in self.classes else "NULL"
+            own = self._own_methods(self.classes[cname])
+            onames = ", ".join(f'"{m}"' for m in own) or '""'
+            ofuncs = ", ".join(f"meth_{cname}_{m}" for m in own) or "NULL"
+            out.append(f"static const char* ownnames_{cname}[] = {{{onames}}};")
+            out.append(f"static MethodFn ownfuncs_{cname}[] = {{{ofuncs}}};")
+            mro_c = ", ".join(f"&cls_{m}" for m in self.mros[cname])
+            out.append(f"static ClassInfo* mro_{cname}[] = {{{mro_c}}};")
             out.append(f'static ClassInfo cls_{cname} = {{"{display_name}", fields_{cname}, {len(fields)}, '
-                       f'mnames_{cname}, mfuncs_{cname}, {len(methods)}, init_{cname}, {ctor}, {parent_c}}};')
+                       f'mnames_{cname}, mfuncs_{cname}, {len(methods)}, init_{cname}, {ctor}, {parent_c}, '
+                       f'mro_{cname}, {len(self.mros[cname])}, ownnames_{cname}, ownfuncs_{cname}, {len(own)}}};')
         for cname, cls in self.classes.items():
             fields, methods, defaults = self.resolved[cname]
             getters, setters, statics, constructor = self._class_tables(cls)
@@ -6251,8 +6592,9 @@ class CodeGen:
         saved_consts, saved_globals = self.current_consts, self.current_global_names
         saved_pending = self.current_const_pending
         self.current_class = class_name
-        self.current_parent = self.classes[class_name][2] \
-            if class_name in self.classes else None
+        _parents = _ast_parents(self.classes[class_name]) \
+            if class_name in self.classes else []
+        self.current_parent = _parents[0] if _parents else None
         self.current_global_names = global_names
         consts, const_pending = set(), set()
         self._collect_consts(body, consts, const_pending)
@@ -6333,6 +6675,8 @@ class CodeGen:
         if name in self.current_global_names:
             return f"g_{name}"
         if fields is not None and name in fields:
+            if self.current_class in getattr(self, "mi_classes", ()):
+                return f'(*sydra_field_ptr(self, "{name}"))'
             return f"self.obj->fields[{fields.index(name)}]"
         if self.current_class and name in self._static_fields(self.current_class):
             return f"stat_{self.current_class}_{name}"
@@ -6355,6 +6699,8 @@ class CodeGen:
         if name in self.current_global_names:
             return f"g_{name}"
         if fields is not None and name in fields:
+            if self.current_class in getattr(self, "mi_classes", ()):
+                return f'(*sydra_field_ptr(self, "{name}"))'
             return f"self.obj->fields[{fields.index(name)}]"
         if self.current_class and name in self._static_fields(self.current_class):
             return f"stat_{self.current_class}_{name}"
@@ -6455,6 +6801,11 @@ class CodeGen:
                             f"(v_null(), 1, (Value[]){{{value}}});\n")
                 raise CompileError(
                     f"class {target[1]} has no static field '{s[2]}'")
+            if s[1] == ("var", "super") and \
+                    self.current_class in getattr(self, "mi_classes", ()):
+                return (f"{pad}(void)sydra_super_assign(self, "
+                        f"&cls_{self.current_class}, \"{s[2]}\", "
+                        f"{self.gen_expr(s[3], locals_, fields)});\n")
             return (f"{pad}(void)sydra_member_assign({self.gen_expr(s[1], locals_, fields)}, "
                     f'"{s[2]}", {self.gen_expr(s[3], locals_, fields)});\n')
         if k == "index_assign_expr":
@@ -7267,11 +7618,22 @@ class CodeGen:
             if obj == ("var", "super"):
                 if not self.current_parent:
                     raise CompileError("super used in a class with no parent")
-                parent_fields = self.resolved[self.current_parent][0]
+                if self.current_class in self.mi_classes:
+                    return (f"sydra_super_member(self, "
+                            f"&cls_{self.current_class}, \"{node[2]}\")")
+                # search after the defining class in its MRO
+                search = self.mros[self.current_class][1:]
+                for cname in search:
+                    getters, _se, _st, _c = self._class_tables(
+                        self.classes[cname])
+                    if node[2] in getters:
+                        return f"meth_{cname}_{node[2]}(self, 0, (Value*)0)"
+                parent_fields = self.resolved[self.current_class][0]
                 if node[2] in parent_fields:
-                    return f"self.obj->fields[{parent_fields.index(node[2])}]"
-                return (f"meth_{self.current_parent}_{node[2]}"
-                        f"(self, 0, (Value*)0)")
+                    return f'(*sydra_field_ptr(self, "{node[2]}"))'
+                defining = self._defining_class(
+                    self.current_parent, node[2])
+                return f"meth_{defining}_{node[2]}(self, 0, (Value*)0)"
             return self._gen_member_c(
                 self.gen_expr(obj, locals_, fields), node[2],
                 locals_, fields)
@@ -7312,7 +7674,7 @@ class CodeGen:
             return (f"({{ Value _old{t} = {target}; "
                     f"{target} = sydra_add({target}, {delta}); {result}; }})")
         if k == "await":
-            raise CompileError("await is not supported in compiled mode (interpreted mode only)")
+            raise CompileError("async/await is not supported in compiled mode (interpreted mode only)")
         if k == "not":
             return f"v_bool(!sydra_truthy({self.gen_expr(node[1], locals_, fields)}))"
         if k == "bitnot":
@@ -7420,8 +7782,18 @@ class CodeGen:
             if not self.current_parent:
                 raise CompileError("super used in a class with no parent")
             parent = self.current_parent
-            defining = self._defining_class(parent, name)
             method = self._method_node(parent, name)
+            if self.current_class in self.mi_classes:
+                # cooperative: next definition after this class in the
+                # instance's MRO, decided at run time
+                if spread:
+                    return (f"sydra_super_call_list(self, "
+                            f"&cls_{self.current_class}, \"{name}\", "
+                            f"{self.gen_args_list(args, argnames, locals_, fields)})")
+                return (f"sydra_super_call(self, &cls_{self.current_class}, "
+                        f"\"{name}\", "
+                        f"{self.gen_args(args, locals_, fields, argnames, params=method[2] if method else None, named_only=method[7] if method and len(method) > 7 else [], kwargs=method[9] if method and len(method) > 9 else None)})")
+            defining = self._defining_class(parent, name)
             if spread:
                 return (f"sydra_mcall_list(self, \"{name}\", "
                         f"{self.gen_args_list(args, argnames, locals_, fields)})")
@@ -7617,6 +7989,8 @@ class CodeGen:
             return f"sydra_file_exists({arg_exprs[0]})"
         if name == "server":
             raise CompileError("server() web server is not supported in compiled mode (interpreted mode only)")
+        if name in ("delay", "waitAll"):
+            raise CompileError(f"async {name}() is not supported in compiled mode (interpreted mode only)")
         if name == "typeOf":
             self._need_args(name, args, 1, 1)
             return f"sydra_typeof({arg_exprs[0]})"
@@ -7810,7 +8184,8 @@ def _rename_module_stmts(stmts, defined, prefix, shadow=frozenset()):
                 if constructor is not None:
                     constructor = walk_func(constructor, inner_shadow,
                                             rename_name=False)
-                parent = rn(node[2], shadow) if node[2] else None
+                parent = tuple(rn(pname, shadow)
+                               for pname in _ast_parents(node))
                 defaults = {dk: walk(dv, shadow) for dk, dv in
                             (node[5].items() if len(node) > 5 else [])}
                 return ("class", rn(node[1], shadow), parent, node[3],
@@ -8199,11 +8574,11 @@ if __name__ == "__main__":
             if "--compile" in sys.argv:  # legacy mode: compile and run
                 subprocess.run([os.path.abspath(out_bin)], check=True)
         else:
-            asyncio.set_event_loop(asyncio.new_event_loop())
             env = Env()
             run(parse_program(src), env)
             if "main" in env.vars and isinstance(env.vars["main"], tuple):
-                call_function(env.vars["main"], [])
+                call_function(env.vars["main"], [], name="main")
+            _join_pending_tasks()
     try:
         # Work in a thread with a large stack so deep Sydra recursion and
         # deeply nested expressions work in BOTH modes instead of hitting
