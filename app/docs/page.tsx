@@ -33,7 +33,13 @@ export default function Page() {
         </aside>
         <div className="maincol">
           <h2 id="install">Install</h2>
-          <p><strong>Linux (no Python needed):</strong> download the standalone executable, extract, install — then <code>sydra</code> works from any terminal, like Python.</p>
+          <p><strong>Linux (no Python needed) — one line:</strong> copy this, paste it in a terminal and press Enter. It downloads Sydra automatically, verifies the checksum and installs it; no file to download by hand. Then <code>sydra</code> works from any terminal, like Python.</p>
+          <pre className="plain"><code>{`curl -fsSL https://sydra-lang.vercel.app/install.sh | sh
+
+# open a NEW terminal, then verify:
+sydra --version         # prints: Sydra 0.1.0
+sydra repl`}</code></pre>
+          <p>Prefer downloading the file yourself? Then extract and install:</p>
           <pre className="plain"><code>{`tar -xzf sydra-linux-x86_64.tar.gz
 cd sydra-linux-x86_64
 ./install.sh            # installs to ~/.local/bin (--system for /usr/local/bin)
