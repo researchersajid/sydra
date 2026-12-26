@@ -32,7 +32,8 @@ export default function Page() {
           <p className={sideHead}>More</p>
           <Link href="/tutorial" className={sideLink}>Tutorial</Link>
           <Link href="/playground" className={sideLink}>Playground</Link>
-          <a href="/SYDRA_BOOK.md" className={sideLink}>Book (Bengali, optional)</a>
+          <Link href="/book/bengali" className={sideLink}>Book (Bengali)</Link>
+          <a href="/sydra-book.pdf" download className={sideLink}>Book PDF (English)</a>
         </aside>
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
           <h2 id="install" className={h2}>Install</h2>
@@ -137,7 +138,7 @@ print(df[df["score"] > 80].show());`}</code></pre>
             <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
           </ul>
-          <p className="text-muted">Optional extra: a 25-chapter book in Bengali ships in the download and is <a href="/SYDRA_BOOK.md">available here (Bengali)</a>. This English documentation is the main reference.</p>
+          <p className="text-muted">Read the full book: <Link href="/book/bengali">Bengali edition on the web</Link> or <a href="/sydra-book.pdf" download>English edition as PDF</a>. This English documentation is the main reference.</p>
         </div>
         <aside className="sticky top-[76px] grid gap-4 max-[1240px]:hidden">
           <div className={railCard}>
