@@ -40,7 +40,7 @@ export function CopyButton({ text }: { text: string }) {
   );
 }
 export function Cmd({ text }: { text: string }) {
-  return <div className="my-2 flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 py-1.5 pr-1.5 pl-3"><span className="font-mono text-lime" aria-hidden="true">$</span><code className="min-w-0 flex-1 overflow-x-auto font-mono text-[0.9rem] whitespace-nowrap text-[#e9e5ff]">{text}</code><CopyButton text={text} /></div>;
+  return <div className="my-2.5 flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/6 py-2.5 pr-2 pl-4 max-[700px]:pl-3"><span className="font-mono text-lime" aria-hidden="true">$</span><code className="min-w-0 flex-1 overflow-x-auto font-mono text-[1rem] whitespace-nowrap max-[700px]:text-[0.88rem] text-[#e9e5ff]">{text}</code><CopyButton text={text} /></div>;
 }
 
 // Entrance: content starts VISIBLE (opacity .92, small rise) — never a
@@ -341,8 +341,8 @@ export default function HomeClient() {
             <a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (8.9 MB, no Python needed)</a>
             <a className={btnGhost} href="/sydra-source.zip" download>⬇ Source code .zip (147 KB)</a>
           </p>
-          <div className="mt-8 max-w-3xl overflow-hidden rounded-2xl border border-[#37324f] bg-obsidian shadow-[0_30px_60px_rgba(20,14,48,.30)]">
-            <div className="flex flex-wrap items-center gap-3 bg-night px-4 py-2.5">
+          <div className="mt-9 w-full max-w-5xl overflow-hidden rounded-3xl border border-[#453e6e] bg-obsidian shadow-[0_36px_80px_rgba(20,14,48,.38),0_0_44px_rgba(124,108,240,.22)]">
+            <div className="flex flex-wrap items-center gap-3.5 bg-night px-6 py-4 max-[700px]:px-4 max-[700px]:py-3">
               <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
               <span className="font-mono text-[0.85rem] font-bold text-[#e9e5ff]">{installTab === "windows" ? "PowerShell" : "Terminal"}</span>
               <div className="ml-auto flex flex-wrap gap-1 max-[700px]:ml-0" role="tablist" aria-label="Operating system">
@@ -354,7 +354,7 @@ export default function HomeClient() {
             </div>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={installTab} initial={{ opacity: 0.85, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0.85, y: -6 }}
-                transition={{ duration: 0.2 }} className="px-5 py-4 text-[#cfc9e8] [&_code]:text-lime">
+                transition={{ duration: 0.2 }} className="px-7 py-6 text-[1.03rem] leading-[1.7] text-[#cfc9e8] [&_code]:text-lime max-[700px]:px-4 max-[700px]:py-4 max-[700px]:text-[0.97rem]">
                 {installTab === "linux" && <>
                   <p className="mt-0"><strong className="text-white">One line</strong> — copy, paste in a terminal, press Enter. Downloads automatically, verifies the checksum, installs. Linux gets the standalone executable (no Python); macOS gets the source install (Python 3 required, untested on a real Mac).</p>
                   <Cmd text="curl -fsSL https://sydra-lang.vercel.app/install.sh | sh" />
@@ -388,11 +388,13 @@ export default function HomeClient() {
         <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Honest limits</h2>
           <p>Sydra is young, and this page will not oversell it: interpreted Sydra is not faster than Python today, multiple inheritance does not work yet, <code>async</code> runs synchronously, macOS is untested on a real Mac, the package registry is young (three packages so far — try <code>sydra add pandas</code> — no version pinning or publishing by others yet), and there is no debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</p></motion.section>
 
-        <motion.section {...inView} className="my-16 max-[700px]:my-11 rounded-3xl border border-line bg-card px-6 py-12 text-center text-ink shadow-[0_1px_2px_rgba(33,29,46,.05),0_16px_40px_rgba(33,29,46,.07)] max-[700px]:px-4 max-[700px]:py-9 max-[700px]:[&>a]:block dark:shadow-[0_1px_2px_rgba(0,0,0,.3),0_18px_44px_rgba(0,0,0,.35)]"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Curious what is inside?</h2>
-          <p className="mx-auto max-w-xl text-muted">Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.</p>
-          <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
-          <Link className={btnGhost} href="/playground">▶ Open the Playground</Link>
-          <Link className={btnGhost} href="/tutorial">Read the Tutorial</Link>
+        <motion.section {...inView} className="my-16 -mx-[clamp(16px,4vw,48px)] max-[700px]:my-11 rounded-3xl border border-line bg-card px-[clamp(20px,5vw,72px)] py-14 text-center text-ink shadow-[0_1px_2px_rgba(33,29,46,.05),0_16px_40px_rgba(33,29,46,.07)] max-[700px]:px-5 max-[700px]:py-10 dark:shadow-[0_1px_2px_rgba(0,0,0,.3),0_18px_44px_rgba(0,0,0,.35)]"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">Curious what is inside?</h2>
+          <p className="mx-auto mt-3 max-w-3xl text-[1.05rem] leading-relaxed text-muted">Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.</p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 max-[700px]:flex-col max-[700px]:items-stretch">
+            <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
+            <Link className={btnGhost} href="/playground">▶ Open the Playground</Link>
+            <Link className={btnGhost} href="/tutorial">Read the Tutorial</Link>
+          </div>
         </motion.section>
       </main>
     </>
