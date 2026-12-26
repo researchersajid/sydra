@@ -3,7 +3,7 @@ import Link from "next/link";
 import { chapters } from "@/lib/data";
 import { btnPrimary, codeBlock, layout3, outBlock, page, railCard, sideBox, sideHead, sideLink } from "@/lib/ui";
 
-const h2 = "mt-10 scroll-mt-20 border-b border-line pb-1.5 text-[2.1rem] font-bold tracking-[-0.02em]";
+const h2 = "mt-10 scroll-mt-20 border-b border-line pb-1.5 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]";
 
 export const metadata: Metadata = {
   title: "Sydra Documentation — install and language reference",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className={page}>
-      <h1 className="my-[0.4em] text-[2.4rem] leading-[1.08] font-extrabold tracking-[-0.03em]">Documentation</h1>
+      <h1 className="my-[0.4em] text-[2.4rem] max-[700px]:text-[1.9rem] leading-[1.08] font-extrabold tracking-[-0.03em]">Documentation</h1>
       <p className="text-[1.1rem] text-muted">
         The full English reference for Sydra. Everything below runs exactly as shown — open any
         example in the <Link href="/playground">playground</Link> to try it. Prefer learning step by
