@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sydra Playground — run Sydra code in your browser</title>
+<meta name="description" content="Run real Sydra code in your browser: the actual Sydra engine in safe mode, with an editor and output. No install needed.">
+<meta name="keywords" content="Sydra, programming language, tutorial, playground, Python, JavaScript, Dart, compiler, REPL, open source, .syd">
+<meta name="author" content="Md. Sajedur Rahman">
+<meta property="og:title" content="Sydra Playground — run Sydra code in your browser"><meta property="og:description" content="Run real Sydra code in your browser: the actual Sydra engine in safe mode, with an editor and output. No install needed."><meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>S</text></svg>">
+<style>
+:root{--ink:#14213d;--accent:#2563eb;--bg:#fbfcfe;--card:#fff;--muted:#5b6b82;--line:#e3e9f2;--code:#0f1b33}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+header,main,footer{max-width:960px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;flex-wrap:wrap;gap:8px}
+.logo{font-weight:800;font-size:1.4rem}.logo span{color:var(--accent)}
+nav a{color:var(--ink);text-decoration:none;margin-left:16px;font-weight:600}
+.btn{display:inline-block;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;margin:4px;border:0;cursor:pointer;font-size:1rem}
+.primary{background:var(--accent);color:#fff}.ghost{border:2px solid var(--accent);color:var(--accent);background:transparent}
+pre{background:var(--code);color:#e8eefb;padding:18px;border-radius:12px;overflow-x:auto;font-size:.95rem;text-align:left}
+.out{background:#0b2e1f;color:#b7f4d2}
+.muted{color:var(--muted)}footer{padding:36px 20px;color:var(--muted);border-top:1px solid var(--line);margin-top:48px}
+@media(prefers-color-scheme:dark){:root{--ink:#e8eefb;--bg:#0b1220;--card:#121c30;--muted:#9fb0c9;--line:#22314f}nav a{color:var(--ink)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.fade{animation:fadeUp .8s ease both}.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}
+.cursor{display:inline-block;width:9px;height:1.1em;background:#7dd3fc;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:32px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.hero{text-align:center;padding:52px 0 30px}h1{font-size:2.6rem;line-height:1.15;margin:.2em 0}
+.lead{color:var(--muted);font-size:1.15rem;max-width:660px;margin:0 auto 26px}
+section{margin:44px 0}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:28px;align-items:start}
+.side{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.side a{display:block;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem}
+.side a:hover{background:var(--line)}
+.lesson{margin-bottom:44px}.try{font-weight:700}
+textarea{width:100%;min-height:260px;background:var(--code);color:#e8eefb;border:0;border-radius:12px;padding:18px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;line-height:1.55}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.side{position:static}h1{font-size:2rem}}
+</style></head><body>
+<header><nav>
+<div class="logo">Sydra<span>.</span></div>
+<div><a href="index.html">Home</a><a href="tutorial.html">Tutorial</a><a href="playground.html">Playground</a><a href="docs.html">Docs</a><a href="sydra-source.zip" download>Download</a></div>
+</nav></header><main>
+<h1>Sydra Playground</h1>
+<p class="lead" style="margin:0 0 20px">Write Sydra code and run it right here. This runs the <strong>real Sydra engine</strong> in your browser — the same <code>sydra.py</code> from the download, in safe mode.</p>
+<textarea id="editor" spellcheck="false">String name = &quot;Ayesha&quot;;
+var city = &quot;Dhaka&quot;;
+print(&quot;Hello, ${name} from ${city}!&quot;);
+
+int add(int a, int b) {
+    return a + b;
+}
+print(add(10, 32));   // 42</textarea>
+<p><button class="btn primary" id="run">▶ Run</button>
+<button class="btn ghost" id="clear">Clear output</button>
+<span class="muted" id="status">First run downloads the Python runtime (a few MB, one time). The rest of this site stays light.</span></p>
+<pre class="out" id="output">Output will appear here.</pre>
+<section><h2>What works here</h2>
+<p>Variables, types, null safety, loops, functions, lists, dictionaries, classes, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). Compiling to a native executable and packages like SydraPandas need the <a href="sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
+<p class="muted">New here? Start with the <a href="tutorial.html">tutorial</a>.</p></section>
+<script>
+var editor = document.getElementById('editor'), out = document.getElementById('output'),
+    status = document.getElementById('status'), runBtn = document.getElementById('run'), pyodide = null;
+var q = new URLSearchParams(location.search).get('code');
+if (q) editor.value = q;
+document.getElementById('clear').onclick = function(){ out.textContent = 'Output will appear here.'; };
+async function loadEngine() {
+  status.textContent = 'Loading Python runtime (first run only)…';
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+  document.head.appendChild(s);
+  await new Promise(function(res, rej){ s.onload = res; s.onerror = rej; });
+  pyodide = await loadPyodide();
+  status.textContent = 'Loading Sydra engine…';
+  var src = await (await fetch('sydra.py')).text();
+  pyodide.FS.writeFile('sydra.py', src);
+  pyodide.runPython("import sys; sys.path.insert(0, '.'); import sydra; sydra.SAFE_MODE = True");
+  status.textContent = 'Engine ready.';
+}
+runBtn.onclick = async function() {
+  runBtn.disabled = true;
+  try {
+    if (!pyodide) await loadEngine();
+    status.textContent = 'Running…';
+    pyodide.globals.set('user_code', editor.value);
+    var result = pyodide.runPython(`
+import io, contextlib, sydra
+buf = io.StringIO()
+try:
+    env = sydra.Env()
+    with contextlib.redirect_stdout(buf):
+        sydra.run(sydra.parse_program(user_code), env)
+        if "main" in env.vars and isinstance(env.vars["main"], tuple):
+            sydra.call_function(env.vars["main"], [])
+    result = buf.getvalue() or "(no output)"
+except BaseException as e:
+    result = buf.getvalue() + "Sydra error: " + str(e)
+result`);
+    out.textContent = result;
+    status.textContent = 'Done.';
+  } catch (e) {
+    out.textContent = 'Could not load the runtime. Check your connection and try again. (' + e + ')';
+    status.textContent = 'Load failed.';
+  }
+  runBtn.disabled = false;
+};
+</script></main><footer><p>Sydra is created by <strong>Md. Sajedur Rahman</strong> (2026), MIT licensed. <a href="https://github.com/researchersajid">github.com/researchersajid</a></p></footer></body></html>
