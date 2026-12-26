@@ -16,13 +16,19 @@ jobs:
   publish:
     name: Publish ${{ matrix.package }} to PyPI
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: ${{ matrix.environment }}
     permissions:
       id-token: write # required for PyPI Trusted Publishing (OIDC)
     strategy:
       fail-fast: false
       matrix:
-        package: [sydrapandas, sydranumpy, sydrajson]
+        include:
+          - package: sydrapandas
+            environment: pypi
+          - package: sydranumpy
+            environment: pypi-sydranumpy
+          - package: sydrajson
+            environment: pypi-sydrajson
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
