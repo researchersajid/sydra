@@ -1,13 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { shopDemos, styleDemos } from "@/lib/data";
+import { heroDemos, styleDemos } from "@/lib/data";
 
 const chips: [string, string][] = [
-  ["shop", "Paid orders only"],
-  ["unpaid", "Include unpaid orders"],
-  ["discount", "Add a 10% discount"],
-  ["top2", "Show top 2"],
+  ["students", "Who passed?"],
+  ["cart", "Shop total"],
+  ["typed", "Typed + null-safe"],
 ];
 const tabs: [string, string][] = [
   ["python", "🐍 Python style"],
@@ -32,7 +31,8 @@ export function Cmd({ text }: { text: string }) {
 }
 
 export default function HomeClient() {
-  const [shopKey, setShopKey] = useState("shop");
+  const [heroKey, setHeroKey] = useState("students");
+  const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("python");
   const [typed, setTyped] = useState(styleDemos.python.code);
   const [styleOut, setStyleOut] = useState(styleDemos.python.out);
@@ -64,7 +64,7 @@ export default function HomeClient() {
     }, 12);
   }
 
-  const shop = shopDemos[shopKey];
+  const hero = heroDemos[heroKey];
   return (
     <>
       <div className="hero"><div className="wrap">
@@ -82,21 +82,47 @@ export default function HomeClient() {
           <div><b>14 chapters</b>step-by-step tutorial</div>
           <div><b>2 ways to run</b>interpret or compile</div>
         </div>
-        <div className="demo fade d3">
-          <div className="bar"><span>shop.syd — a small shop&apos;s orders</span><span>real code · real output</span></div>
-          <pre><code>{shop.code}</code></pre>
-          <div className="out"><span className="lbl">▶ output</span>{shop.out}</div>
+        <div className="demo macwin fade d3">
+          <div className="bar">
+            <span className="dots" aria-hidden="true"><i className="r" /><i className="y" /><i className="g" /></span>
+            <span className="fname">main.syd</span>
+            <span className="real">real code · real output</span>
+          </div>
+          <pre><code>{hero.code}</code></pre>
+          <div className="out"><span className="lbl">▶ output</span>{hero.out}</div>
         </div>
         <div className="chips">
           {chips.map(([k, label]) => (
-            <button key={k} className={shopKey === k ? "on" : ""} onClick={() => setShopKey(k)}>{label}</button>
+            <button key={k} className={heroKey === k ? "on" : ""} onClick={() => setHeroKey(k)}>{label}</button>
           ))}
         </div>
-        <p className="runline">Typed class (Dart), readable filter loop (Python), templates (JavaScript) — one screen.{" "}
-          <Link href={`/playground?code=${encodeURIComponent(shop.code)}`}><strong>Run and edit it yourself →</strong></Link></p>
+        <p className="runline">A few lines, a clear result — that is the point.{" "}
+          <Link href={`/playground?code=${encodeURIComponent(hero.code)}`}><strong>Run and edit it yourself →</strong></Link></p>
       </div></div>
 
-      <svg className="braid" viewBox="0 0 560 36" aria-hidden="true"><path d="M0 6 C140 6 200 18 300 18 L560 18" fill="none" stroke="#e8c832" strokeWidth="2.5" /><path d="M0 18 L560 18" fill="none" stroke="#7c6cf0" strokeWidth="2.5" /><path d="M0 30 C140 30 200 18 300 18 L560 18" fill="none" stroke="#38bdf8" strokeWidth="2.5" /></svg>
+      <div className="merge3" aria-label="Python, JavaScript and Dart merge into Sydra">
+        <div className="merge-src">
+          {([["python", "Py", "Python"], ["js", "JS", "JavaScript"], ["dart", "Dart", "Dart"]] as const).map(([k, badge, name]) => (
+            <button key={k} type="button" className={`orb ${k}${mergeKey === k ? " on" : ""}`}
+              onMouseEnter={() => setMergeKey(k)} onFocus={() => setMergeKey(k)} onClick={() => setMergeKey(k)}
+              aria-pressed={mergeKey === k} title={name}>
+              <span>{badge}</span><small>{name}</small>
+            </button>
+          ))}
+        </div>
+        <svg className="merge-lines" viewBox="0 0 220 150" aria-hidden="true" preserveAspectRatio="none">
+          <path className={`flow python${mergeKey === "python" ? " on" : ""}`} d="M0 22 C90 22 130 75 220 75" />
+          <path className={`flow js${mergeKey === "js" ? " on" : ""}`} d="M0 75 L220 75" />
+          <path className={`flow dart${mergeKey === "dart" ? " on" : ""}`} d="M0 128 C90 128 130 75 220 75" />
+        </svg>
+        <div className="orb sydra" title="Sydra"><span>S</span><small>Sydra</small></div>
+      </div>
+      <p className="merge-cap" aria-live="polite">
+        {mergeKey === "python" && "Python's ease — readable, friendly, quick to write."}
+        {mergeKey === "js" && "JavaScript's flow — templates, arrows, familiar braces."}
+        {mergeKey === "dart" && "Dart's structure — typed classes and null safety."}
+        {" "}<strong>One language: Sydra.</strong>
+      </p>
 
       <main className="wrap">
         <section className="reveal"><h2>Familiar from line one</h2>
