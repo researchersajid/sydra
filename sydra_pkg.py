@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sydra package manager -- fetch packages from the internet, like pip.
 
-    sydra add pandas                uv-style: download + install a package
+    sydra add sydrapandas           uv-style: download + install a package
     sydra pkg list                  packages available in the registry
     sydra pkg install sydrapandas    same as: sydra add sydrapandas
     sydra pkg installed             packages installed on this machine
@@ -9,8 +9,7 @@
 
 Then in a program, exactly like Python:
 
-    import sydrapandas as pd;
-    import pandas as pd;            // friendly alias, same package
+    import sydrapandas as pd;       // package names are exact
 
 The registry is a plain static folder hosted free on the Sydra site:
 
@@ -48,11 +47,22 @@ import zipfile
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 MANIFEST = ".sydra-installed.json"
 DEFAULT_REGISTRY = "https://sydra-lang.vercel.app/registry"
-# Install-time aliases (uv-style): `sydra add pandas`. Note "json" is
-# only an install alias -- `import json` stays Python's stdlib json;
-# the Sydra package is `import sydrajson`.
-ALIASES = {"pandas": "sydrapandas", "numpy": "sydranumpy",
-           "json": "sydrajson"}
+# Package names are exact (uv-style): `sydra add sydrapandas`, then
+# `import sydrapandas as pd;`. The short Python names are refused with
+# a pointer to the real name. Note `import json` stays Python's stdlib
+# json; the Sydra package is `import sydrajson`.
+WRONG_NAMES = {"pandas": "sydrapandas", "numpy": "sydranumpy",
+               "json": "sydrajson"}
+
+
+def _check_name(name):
+    """Return an error code if `name` is a wrong/short package name."""
+    if name in WRONG_NAMES:
+        print(f"sydra pkg: '{name}' is not a Sydra package name. "
+              f"Use the package name:  sydra add {WRONG_NAMES[name]}",
+              file=sys.stderr)
+        return 2
+    return 0
 MAX_PACKAGE_BYTES = 64 * 1024 * 1024  # sanity cap, packages are small
 
 
@@ -206,7 +216,9 @@ def _extract_package(blob, name, dest_dir):
 
 
 def cmd_install(registry, target, name):
-    name = ALIASES.get(name, name)
+    rc = _check_name(name)
+    if rc:
+        return rc
     if not NAME_RE.match(name or ""):
         print(f"sydra pkg: bad package name {name!r} "
               f"(want [a-z][a-z0-9_]*)", file=sys.stderr)
@@ -259,10 +271,6 @@ def cmd_install(registry, target, name):
     print(f"{verb} {name} {entry['version']} -> {dest_dir}")
     print(f"use it in a program:  import {name} as "
           f"{'pd' if name == 'sydrapandas' else 'np' if name == 'sydranumpy' else name};")
-    alias = {"sydrapandas": "import pandas as pd;",
-             "sydranumpy": "import numpy as np;"}.get(name)
-    if alias:
-        print(f"              or simply:  {alias}")
     return 0
 
 
@@ -278,7 +286,9 @@ def cmd_installed(registry, target):
 
 
 def cmd_remove(registry, target, name):
-    name = ALIASES.get(name, name)
+    rc = _check_name(name)
+    if rc:
+        return rc
     if not NAME_RE.match(name or ""):
         print(f"sydra pkg: bad package name {name!r}", file=sys.stderr)
         return 2
