@@ -32,6 +32,7 @@ if errorlevel 1 (
 
 echo [2/4] Building dist\sydra.exe ...
 py -m PyInstaller --onefile --name sydra ^
+  --icon windows\sydra.ico ^
   --hidden-import sydra_repl --hidden-import sydra ^
   --add-data "packages;packages" ^
   sydra.py
@@ -42,6 +43,7 @@ if errorlevel 1 (
 )
 
 echo [3/4] Smoke test...
+dist\sydra.exe --version
 dist\sydra.exe run examples\hello.syd
 if errorlevel 1 (
   echo ERROR: sydra.exe built but the hello example failed.
