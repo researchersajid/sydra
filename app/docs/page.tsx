@@ -32,8 +32,9 @@ export default function Page() {
           <p className={sideHead}>More</p>
           <Link href="/tutorial" className={sideLink}>Tutorial</Link>
           <Link href="/playground" className={sideLink}>Playground</Link>
-          <Link href="/book/bengali" className={sideLink}>Book (Bengali)</Link>
-          <a href="/sydra-book.pdf" download className={sideLink}>Book PDF (English)</a>
+          <Link href="/book" className={`${sideLink} font-bold`}>📖 The Complete Book</Link>
+          <a href="/sydra-book.pdf" download className={sideLink}>⬇ Book PDF</a>
+          <Link href="/book/bengali" className={`${sideLink} text-[0.85rem] opacity-70`}>বাংলা বই (optional)</Link>
         </aside>
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
           <h2 id="install" className={h2}>Install</h2>
@@ -138,7 +139,7 @@ print(df[df["score"] > 80].show());`}</code></pre>
             <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
           </ul>
-          <p className="text-muted">Read the full book: <Link href="/book/bengali">Bengali edition on the web</Link> or <a href="/sydra-book.pdf" download>English edition as PDF</a>. This English documentation is the main reference.</p>
+          <p className="text-muted">Read the full book: <Link href="/book"><strong>Sydra — The Complete Book</strong> on the web</Link> or <a href="/sydra-book.pdf" download>download the PDF</a>. <span className="text-[0.9em]">A <Link href="/book/bengali">Bengali edition</Link> is also available.</span></p>
         </div>
         <aside className="sticky top-[76px] grid gap-4 max-[1240px]:hidden">
           <div className={railCard}>
