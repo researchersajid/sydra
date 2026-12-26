@@ -6,8 +6,10 @@ import { codeBlock, outBlock, page } from "@/lib/ui";
 
 // pub.dev-style package index for Sydra. Data mirrors the live registry
 // (public/registry/index.json); examples below were run with the real
-// engine and their outputs verified. Install is uv-style `sydra add …`
-// (literal `uv add` is Python's tool and cannot install Sydra packages).
+// engine and their outputs verified. Three install methods: `sydra add`
+// (recommended), or pip/uv installing the wheel hosted on this site
+// (public/wheels/). Short `pip install sydrapandas` / `uv add
+// sydrapandas` work only after the PyPI publish — labelled as such.
 
 type Pkg = {
   name: string;
@@ -125,8 +127,8 @@ export default function PackagesClient() {
       </h1>
       <p className="max-w-[78ch] text-[1.1rem] leading-[1.75] text-muted">
         {L(
-          "Libraries for Sydra, in one place — like pub.dev for Dart. Install a package with one uv-style command, then import it in VS Code or any editor exactly like Python. Every download is SHA-256 verified and installs to ~/.sydra/packages/.",
-          "Sydra-র library গুলো এক জায়গায় — Dart-এর pub.dev-এর মতো। একটা uv-style command দিয়ে package install করুন, তারপর VS Code বা যেকোনো editor-এ Python-এর মতোই import করুন। প্রতিটা download SHA-256 verified, install হয় ~/.sydra/packages/-এ।",
+          "Libraries for Sydra, in one place — like pub.dev for Dart. Install a package with sydra add, pip or uv, then import it in VS Code or any editor exactly like Python. sydra add downloads are SHA-256 verified and install to ~/.sydra/packages/; pip/uv install the same pure-Sydra source into site-packages.",
+          "Sydra-র library গুলো এক জায়গায় — Dart-এর pub.dev-এর মতো। sydra add, pip বা uv দিয়ে package install করুন, তারপর VS Code বা যেকোনো editor-এ Python-এর মতোই import করুন। sydra add-এর download SHA-256 verified, install হয় ~/.sydra/packages/-এ; pip/uv একই pure-Sydra source site-packages-এ install করে।",
         )}
       </p>
 
@@ -173,16 +175,28 @@ export default function PackagesClient() {
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               <div>
                 <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
-                  {L("Install (uv-style)", "Install করুন (uv-style)")}
+                  {L("Install — pick any method", "Install করুন — যেকোনো একটা")}
                 </p>
-                <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
-                    {p.install}
-                  </code>
-                  {copyBtn(p.install)}
+                <div className="grid gap-2">
+                  {[
+                    { label: L("Sydra (recommended)", "Sydra (recommended)"), cmd: p.install },
+                    { label: "pip", cmd: `pip install https://sydra-lang.vercel.app/wheels/${p.name}-${p.version}-py3-none-any.whl` },
+                    { label: "uv", cmd: `uv add https://sydra-lang.vercel.app/wheels/${p.name}-${p.version}-py3-none-any.whl` },
+                  ].map((m) => (
+                    <div key={m.label} className="flex items-center gap-2">
+                      <span className="w-[9.5rem] shrink-0 text-[0.85rem] font-bold text-muted max-[700px]:w-[6.5rem]">{m.label}</span>
+                      <code className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
+                        {m.cmd}
+                      </code>
+                      {copyBtn(m.cmd)}
+                    </div>
+                  ))}
                 </div>
                 <p className="mt-1.5 text-[0.88rem] text-muted">
-                  {L("Also works: ", "এটাও চলবে: ")}<code>sydra pkg install {p.name}</code>
+                  {L(
+                    `pip/uv install the wheel hosted here into site-packages; Sydra finds it there. Short forms (pip install ${p.name} / uv add ${p.name}) start working after the PyPI publish.`,
+                    `pip/uv এখানে hosted wheel-টা site-packages-এ install করে; Sydra সেখান থেকে খুঁজে পায়। ছোট form (pip install ${p.name} / uv add ${p.name}) PyPI publish-এর পর থেকে চলবে।`,
+                  )}
                 </p>
               </div>
               <div>
@@ -267,8 +281,8 @@ export default function PackagesClient() {
           </li>
           <li>
             {L(
-              "If a package is not on your device, the error says so and gives the exact command — it never silently uses a Python library of the same name.",
-              "Package device-এ না থাকলে error স্পষ্টভাবে জানিয়ে exact command দেয় — একই নামের Python library চুপচাপ ব্যবহার করে না।",
+              "If a package is not on your device, the warning says so and lists every install method (sydra add / pip / uv) — it never silently uses a Python library of the same name.",
+              "Package device-এ না থাকলে warning স্পষ্টভাবে জানিয়ে সব install method (sydra add / pip / uv) দেখিয়ে দেয় — একই নামের Python library চুপচাপ ব্যবহার করে না।",
             )}
           </li>
           <li>
