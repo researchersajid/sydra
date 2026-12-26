@@ -411,13 +411,13 @@ export default function PlaygroundClient() {
           <div className="flex items-center gap-3 border-b border-line bg-[var(--ide-head)] px-3.5 py-2 dark:border-[#2e2a45]">
             <span className="inline-flex gap-1.5" aria-hidden="true"><i className="h-[11px] w-[11px] rounded-full bg-[#f87171]" /><i className="h-[11px] w-[11px] rounded-full bg-[#fbbf24]" /><i className="h-[11px] w-[11px] rounded-full bg-[#a3e635]" /></span>
             <div ref={tabScrollRef} role="tablist" aria-label="Open files"
-              className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              className="flex min-w-0 flex-1 items-end gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {tabs.map((tab) => {
                 const active = tab.id === activeId;
                 return (
                   <div key={tab.id} data-active-tab={active} role="tab" aria-selected={active}
                     title={`${tab.name} — double-click to rename`}
-                    className={`group flex min-w-[84px] max-w-[190px] flex-[0_1_auto] cursor-pointer items-center gap-1.5 rounded-t-lg px-3 py-[6px] font-mono text-[0.86rem] whitespace-nowrap select-none max-[700px]:min-w-[72px] ${active ? "bg-[var(--ide-bg)] font-bold text-[var(--ide-text)] shadow-[inset_0_2px_0_#7c6cf0]" : "text-[var(--ide-dim)] hover:bg-[var(--ide-bg)]/60 hover:text-[var(--ide-text)]"}`}
+                    className={`group flex min-w-[84px] max-w-[190px] flex-[0_1_auto] cursor-pointer items-center gap-1.5 rounded-t-lg border border-b-0 px-3 py-[6px] font-mono text-[0.86rem] whitespace-nowrap select-none max-[700px]:min-w-[72px] ${active ? "border-[#c9bfff] bg-[var(--ide-bg)] font-bold text-[var(--ide-text)] shadow-[inset_0_3px_0_#7c6cf0,0_-2px_10px_rgba(124,108,240,.25)] dark:border-[#4c3f8f]" : "border-[#d9cdae] bg-[#e8dec6] font-semibold text-[#574e6e] shadow-[inset_0_1px_0_rgba(255,255,255,.7)] hover:bg-[#f1e8d2] hover:text-[#2a2438] dark:border-[#3a3358] dark:bg-[#262040] dark:text-[#c6bde6] dark:shadow-[inset_0_1px_0_rgba(255,255,255,.08)] dark:hover:bg-[#2f2750] dark:hover:text-white"}`}
                     onClick={() => switchTab(tab.id)}
                     onDoubleClick={() => startRename(tab)}>
                     {renamingId === tab.id ? (
@@ -434,7 +434,7 @@ export default function PlaygroundClient() {
                       <span className="min-w-0 overflow-hidden text-ellipsis">{tab.name}</span>
                     )}
                     <button type="button" aria-label={`Close ${tab.name}`} title={`Close ${tab.name}`}
-                      className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded text-[0.8rem] leading-none hover:bg-red-400/25 hover:text-red-500 max-[700px]:h-[22px] max-[700px]:w-[22px] ${active ? "opacity-80" : "opacity-0 group-hover:opacity-80 max-[700px]:opacity-60"}`}
+                      className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded text-[0.8rem] leading-none hover:bg-red-400/25 hover:text-red-500 max-[700px]:h-[22px] max-[700px]:w-[22px] ${active ? "opacity-80" : "opacity-50 group-hover:opacity-90"}`}
                       onClick={(e) => { e.stopPropagation(); closeTab(tab.id); }}>
                       ×
                     </button>
