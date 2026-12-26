@@ -155,10 +155,28 @@ export default function Page() {
         v0.1.0 · 2026 · MIT · files end in <code>.syd</code>
       </p>
       <p className="mt-4 flex flex-wrap items-center gap-3">
-        <a href="/sydra-book.pdf" download className="rounded-lg bg-iris px-5 py-2.5 font-bold text-white no-underline hover:bg-iris-d">⬇ Download the book (PDF)</a>
+        <a href="#pdf" className="rounded-lg bg-iris px-5 py-2.5 font-bold text-white no-underline hover:bg-iris-d">📖 Read the PDF here</a>
+        <a href="/sydra-book.pdf" download="Sydra-The-Complete-Book.pdf" className="rounded-lg border border-iris px-5 py-2.5 font-bold text-iris-d no-underline hover:bg-iris hover:text-white dark:text-[#bdb4f2]">⬇ Download / save PDF</a>
         <Link href="/docs" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Documentation</Link>
         <Link href="/playground" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Playground</Link>
       </p>
+      <section id="pdf" className="mt-8 scroll-mt-24">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border border-line bg-card px-5 py-3">
+          <p className="font-bold">Sydra — The Complete Book (PDF)</p>
+          <p className="flex flex-wrap items-center gap-4 text-[0.95rem]">
+            <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">Open full screen</a>
+            <a href="/sydra-book.pdf" download="Sydra-The-Complete-Book.pdf" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">⬇ Download / save</a>
+          </p>
+        </div>
+        <iframe
+          src="/sydra-book.pdf#view=FitH"
+          title="Sydra — The Complete Book (PDF)"
+          className="h-[82vh] min-h-[540px] w-full rounded-b-2xl border border-t-0 border-line bg-card max-[700px]:h-[72vh] max-[700px]:min-h-[440px]"
+        />
+        <p className="mt-2 text-[0.9rem] text-muted">
+          Scroll inside the PDF to read it here, or download and save it. If your phone browser does not show the PDF above, use <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold underline">Open full screen</a>.
+        </p>
+      </section>
       <p className="mt-3 text-[0.9rem] text-muted">
         Also available: <Link href="/book/bengali" className="underline">বাংলা সংস্করণ (Bengali edition, optional)</Link>
       </p>
