@@ -7,9 +7,8 @@ import { codeBlock, outBlock, page } from "@/lib/ui";
 // pub.dev-style package index for Sydra. Data mirrors the live registry
 // (public/registry/index.json); examples below were run with the real
 // engine and their outputs verified. Three install methods: `sydra add`
-// (recommended), or pip/uv installing the wheel hosted on this site
-// (public/wheels/). Short `pip install sydrapandas` / `uv add
-// sydrapandas` work only after the PyPI publish — labelled as such.
+// (recommended), or short `pip install sydrapandas` / `uv add
+// sydrapandas` from PyPI (published 2026-12-26, v0.1.0).
 
 type Pkg = {
   name: string;
@@ -172,34 +171,34 @@ export default function PackagesClient() {
             </div>
             <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">{bn ? p.descBn : p.descEn}</p>
 
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              <div>
+            <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
+              <div className="min-w-0">
                 <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
                   {L("Install — pick any method", "Install করুন — যেকোনো একটা")}
                 </p>
                 <div className="grid gap-2">
                   {[
                     { label: L("Sydra (recommended)", "Sydra (recommended)"), cmd: p.install },
-                    { label: "pip", cmd: `pip install https://sydra-lang.vercel.app/wheels/${p.name}-${p.version}-py3-none-any.whl` },
-                    { label: "uv", cmd: `uv add https://sydra-lang.vercel.app/wheels/${p.name}-${p.version}-py3-none-any.whl` },
+                    { label: "pip", cmd: `pip install ${p.name}` },
+                    { label: "uv", cmd: `uv add ${p.name}` },
                   ].map((m) => (
-                    <div key={m.label} className="flex items-center gap-2">
+                    <div key={m.label} className="flex min-w-0 items-center gap-2">
                       <span className="w-[9.5rem] shrink-0 text-[0.85rem] font-bold text-muted max-[700px]:w-[6.5rem]">{m.label}</span>
-                      <code className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
+                      <code className="min-w-0 max-w-full flex-1 overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">
                         {m.cmd}
                       </code>
                       {copyBtn(m.cmd)}
                     </div>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[0.88rem] text-muted">
+                <p className="mt-1.5 text-[0.88rem] leading-relaxed break-words text-muted">
                   {L(
-                    `pip/uv install the wheel hosted here into site-packages; Sydra finds it there. Short forms (pip install ${p.name} / uv add ${p.name}) start working after the PyPI publish.`,
-                    `pip/uv এখানে hosted wheel-টা site-packages-এ install করে; Sydra সেখান থেকে খুঁজে পায়। ছোট form (pip install ${p.name} / uv add ${p.name}) PyPI publish-এর পর থেকে চলবে।`,
+                    `pip/uv install ${p.name} from PyPI into site-packages; Sydra finds it there.`,
+                    `pip/uv PyPI থেকে ${p.name} site-packages-এ install করে; Sydra সেখান থেকে খুঁজে পায়।`,
                   )}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
                   {L("Then import it", "তারপর import করুন")}
                 </p>
@@ -209,7 +208,7 @@ export default function PackagesClient() {
                   </code>
                   {copyBtn(p.importLine)}
                 </div>
-                <p className="mt-1.5 text-[0.88rem] text-muted">
+                <p className="mt-1.5 text-[0.88rem] leading-relaxed break-words text-muted">
                   {L(
                     "Not installed yet? Sydra says so clearly and shows the exact add command.",
                     "Install করা না থাকলে Sydra স্পষ্টভাবে জানিয়ে exact add command দেখিয়ে দেবে।",
@@ -218,18 +217,18 @@ export default function PackagesClient() {
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              <div>
+            <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
+              <div className="min-w-0">
                 <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
                   {L("Example", "উদাহরণ")}
                 </p>
-                <pre className={`${codeBlock} h-full`}><code>{p.example}</code></pre>
+                <pre className={`${codeBlock} min-w-0 flex-1`}><code>{p.example}</code></pre>
               </div>
-              <div>
+              <div className="flex min-w-0 flex-col">
                 <p className="mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
                   {L("Output (verified)", "Output (verified)")}
                 </p>
-                <pre className={`${outBlock} h-full`}><code>{p.output}</code></pre>
+                <pre className={`${outBlock} min-w-0 flex-1`}><code>{p.output}</code></pre>
               </div>
             </div>
           </article>
