@@ -50,6 +50,8 @@ export const releases: Release[] = [
       "Windows one-line install in PowerShell: irm https://sydra-lang.vercel.app/install.ps1 | iex",
       "Package manager, uv-style: `sydra add sydrapandas` downloads SydraPandas from the online registry (checksum-verified), then `import sydrapandas as pd;` works.",
       "Built-in libraries (math, random, time, json, statistics, datetime) documented separately from installable packages.",
+      "Multiple inheritance: `class Duck extends Flyer, Swimmer` with C3 method order and cooperative super, interpreted and compiled.",
+      "True async/await in interpreted mode: async calls start concurrent tasks, `await` waits, `delay(ms)`/`waitAll([...])` built in; compiled mode rejects async clearly.",
     ],
     downloads: [
       { label: "GitHub releases", href: `${repo}/releases`, note: "0.1.1 will appear here when it ships" },
