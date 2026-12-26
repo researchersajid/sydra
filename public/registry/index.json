@@ -25,7 +25,7 @@
     {
       "name": "sydranumpy",
       "version": "0.1.0",
-      "description": "NumPy-style arrays and statistics in pure Sydra (import sydranumpy as np, or import numpy as np)",
+      "description": "NumPy-style arrays and statistics in pure Sydra (import sydranumpy as np)",
       "file": "packages/sydranumpy.zip",
       "sha256": "f0b7d2d6fcebffe093a814684838b76c1a2052d6f30ffe37a3a9bfc43e9398c2",
       "size": 5494
@@ -33,7 +33,7 @@
     {
       "name": "sydrapandas",
       "version": "0.1.0",
-      "description": "pandas-style DataFrame/Series in pure Sydra (import sydrapandas as pd, or import pandas as pd)",
+      "description": "pandas-style DataFrame/Series in pure Sydra (import sydrapandas as pd)",
       "file": "packages/sydrapandas.zip",
       "sha256": "050bf3b02b254ac3df6d5efb5ccdfec66ee464c95e6e267db3ea568bb6cd0bed",
       "size": 8434
