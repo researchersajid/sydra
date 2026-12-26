@@ -52,7 +52,9 @@ sydra --version         # prints: Sydra 0.1.0
 sydra run examples/hello.syd
 sydra repl`}</code></pre>
           <p><a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (8.9 MB)</a></p>
-          <p><strong>Windows:</strong> run <code>SydraSetup.exe</code> (adds <code>sydra</code> to PATH), open a <strong>new</strong> CMD or PowerShell, and verify:</p>
+          <p><strong>Windows — one line (PowerShell):</strong> downloads <code>SydraSetup.exe</code> and runs the installer, which adds <code>sydra</code> to PATH automatically. No Python needed. Or download <a href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">SydraSetup.exe</a> directly.</p>
+          <pre className={codeBlock}><code>irm https://sydra-lang.vercel.app/install.ps1 | iex</code></pre>
+          <p>Then open a <strong>new</strong> CMD or PowerShell, and verify:</p>
           <pre className={codeBlock}><code>{`sydra --version         # prints: Sydra 0.1.0
 sydra repl
 sydra run examples\\hello.syd`}</code></pre>
@@ -61,8 +63,8 @@ sydra run examples\\hello.syd`}</code></pre>
 ./install.sh
 sydra --version         # in a new terminal: Sydra 0.1.0
 sydra run examples/hello.syd`}</code></pre>
-          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (145 KB)</a></p>
-          <p className="text-muted">Honest Windows status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> (no Python needed) are produced by one script, <code>windows/build_windows.bat</code> in the source zip, run on a Windows PC — a Windows .exe cannot be built on Linux. Until that build is attached, the source route above is the Windows install.</p>
+          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (147 KB)</a></p>
+          <p className="text-muted">Honest Windows status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> are built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the one-line command and download work once the first release is published. Until then, the source route below is the Windows install.</p>
 
           <h2 id="first" className={h2}>First program</h2>
           <pre className={codeBlock}><code>{`String name = "Ayesha";
@@ -106,7 +108,21 @@ python3 sydra.py compile examples/hello.syd -o hello`}</code></pre>
 var df = pd.read_csv("examples/students.csv");
 print(df[df["score"] > 80].show());
 print(df.groupby("city").mean().show());`}</code></pre>
-          <p className="text-muted">There is no package registry (pip/npm equivalent) yet — see honest limits.</p>
+          <p><strong>Built-in libraries — no install needed.</strong> Like Python, these import directly (also in safe mode): <code>math</code>, <code>random</code>, <code>time</code>, <code>json</code>, <code>statistics</code>, <code>datetime</code>, <code>collections</code>, <code>itertools</code>, <code>string</code>, <code>decimal</code>, <code>fractions</code>.</p>
+          <pre className={codeBlock}><code>{`import math;
+print(math.sqrt(144));   // 12
+import statistics;
+print(statistics.mean([10, 20, 30]));   // 20`}</code></pre>
+          <p><strong>Packages — download with <code>sydra add</code>.</strong> Download more packages from the internet, uv-style — the registry is hosted free on this site, every download is SHA-256 verified, and packages install to <code>~/.sydra/packages/</code>:</p>
+          <pre className={codeBlock}><code>{`sydra add pandas        # uv-style; also: sydra add numpy json
+sydra pkg list          # what is available
+sydra pkg installed     # what is on this machine
+sydra pkg remove pandas # uninstall`}</code></pre>
+          <p>Then import exactly like Python:</p>
+          <pre className={codeBlock}><code>{`import pandas as pd;
+var df = pd.read_csv("students.csv");
+print(df[df["score"] > 80].show());`}</code></pre>
+          <p className="text-muted"><code>sydra add pandas</code> installs SydraPandas, <code>numpy</code> → SydraNumPy, <code>json</code> → SydraJSON (<code>import sydrajson</code>). This ships in the source download; the standalone Linux executable gets it in the next rebuild.</p>
 
           <h2 id="safe" className={h2}>Safe mode</h2>
           <pre className={codeBlock}><code>python3 sydra.py --safe program.syd</code></pre>
@@ -118,7 +134,7 @@ print(df.groupby("city").mean().show());`}</code></pre>
             <li>Multiple inheritance does not work yet; single, multilevel and hierarchical inheritance do.</li>
             <li><code>async</code>/<code>await</code> syntax exists but runs synchronously; no real event loop yet.</li>
             <li>macOS is untested on a real Mac. Windows and Linux are tested.</li>
-            <li>No package registry (pip/npm equivalent) and no debugger yet.</li>
+            <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
           </ul>
           <p className="text-muted">Optional extra: a 25-chapter book in Bengali ships in the download and is <a href="/SYDRA_BOOK.md">available here (Bengali)</a>. This English documentation is the main reference.</p>
@@ -136,7 +152,7 @@ print(df.groupby("city").mean().show());`}</code></pre>
           <div className={railCard}>
             <p className={sideHead}>Quick start</p>
             <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (145 KB)</a>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (147 KB)</a>
             <Link href="/tutorial" className={sideLink}>Step-by-step tutorial</Link>
           </div>
         </aside>
