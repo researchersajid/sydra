@@ -30,9 +30,9 @@ const PACKAGES: Pkg[] = [
     tags: ["data", "dataframe", "csv", "pandas"],
     descEn: "pandas-style DataFrame/Series in pure Sydra — read_csv, filtering, groupby, sort_values, describe, merge, concat.",
     descBn: "Pure Sydra-তে pandas-style DataFrame/Series — read_csv, filtering, groupby, sort_values, describe, merge, concat।",
-    install: "sydra add pandas",
-    importLine: "import pandas as pd;",
-    example: `import pandas as pd;
+    install: "sydra add sydrapandas",
+    importLine: "import sydrapandas as pd;",
+    example: `import sydrapandas as pd;
 var df = pd.DataFrame({"name": ["Rahim", "Karim", "Fatema"], "score": [92, 64, 88]});
 print(df[df["score"] > 80].show());
 print("mean score:", df["score"].mean());`,
@@ -48,9 +48,9 @@ mean score: 81.3333333333333`,
     tags: ["arrays", "math", "statistics", "numpy"],
     descEn: "NumPy-style arrays and statistics in pure Sydra — array, arange, linspace, dot, mean, std, shape.",
     descBn: "Pure Sydra-তে NumPy-style array ও statistics — array, arange, linspace, dot, mean, std, shape।",
-    install: "sydra add numpy",
-    importLine: "import numpy as np;",
-    example: `import numpy as np;
+    install: "sydra add sydranumpy",
+    importLine: "import sydranumpy as np;",
+    example: `import sydranumpy as np;
 var a = np.array([1, 2, 3]);
 print((a * 2 + 1).toList());
 print(a.mean());
@@ -67,7 +67,7 @@ print(m.dot(m).toList());`,
     tags: ["json", "parse", "stringify"],
     descEn: "JSON parse/stringify in pure Sydra (import sydrajson; plain `import json` stays the built-in library).",
     descBn: "Pure Sydra-তে JSON parse/stringify (import sydrajson; শুধু `import json` built-in library-ই থাকে)।",
-    install: "sydra add json",
+    install: "sydra add sydrajson",
     importLine: "import sydrajson;",
     example: `import sydrajson;
 var text = sydrajson.stringify({"name": "Sajid", "scores": [9, 8], "ok": true});
@@ -257,12 +257,12 @@ export default function PackagesClient() {
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-6 leading-[1.75] text-muted">
           <li>
-            <code>sydra add pandas</code>
+            <code>sydra add sydrapandas</code>
             {L(
               " downloads SydraPandas from this site's registry, verifies its SHA-256, and installs it to ~/.sydra/packages/. After that, ",
               " এই site-এর registry থেকে SydraPandas download করে, SHA-256 verify করে ~/.sydra/packages/-এ install করে। তারপর ",
             )}
-            <code>import pandas as pd;</code>
+            <code>import sydrapandas as pd;</code>
             {L(" works in any editor.", " যেকোনো editor-এ কাজ করে।")}
           </li>
           <li>
@@ -272,7 +272,7 @@ export default function PackagesClient() {
             )}
           </li>
           <li>
-            <code>sydra pkg list</code> · <code>sydra pkg installed</code> · <code>sydra pkg remove pandas</code>
+            <code>sydra pkg list</code> · <code>sydra pkg installed</code> · <code>sydra pkg remove sydrapandas</code>
           </li>
           <li>
             {L(

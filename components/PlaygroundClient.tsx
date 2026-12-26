@@ -58,7 +58,7 @@ print("\${s.name}: \${s.score} (\${s.grade()})");`,
   },
   {
     label: "Pandas 📦",
-    code: `import pandas as pd;
+    code: `import sydrapandas as pd;
 var df = pd.DataFrame({"name": ["Rahim", "Karim", "Fatema"], "score": [92, 64, 88]});
 print(df[df["score"] > 80].show());
 print("mean score:", df["score"].mean());`,
@@ -379,8 +379,8 @@ export default function PlaygroundClient() {
     setStatus(L("Runtime downloaded. Loading Sydra engine…", "Runtime download হয়েছে। Sydra engine load হচ্ছে…"));
     const src = await (await fetch("/sydra.py")).text();
     pyodide.FS.writeFile("sydra.py", src);
-    // Bundle the pure-Sydra packages so `import pandas as pd;` works here
-    // exactly as on a computer after `sydra add pandas`. Safe mode only
+    // Bundle the pure-Sydra packages so `import sydrapandas as pd;` works here
+    // exactly as on a computer after `sydra add sydrapandas`. Safe mode only
     // loads these bundled packages, never user-local files.
     try { pyodide.FS.mkdir("packages"); } catch { /* already exists */ }
     for (const name of ["sydrapandas", "sydranumpy", "sydrajson"]) {
@@ -541,8 +541,8 @@ export default function PlaygroundClient() {
         <span className="text-muted">{shownStatus}</span>
       </p>
       <section className="my-16"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("What works here", "এখানে কী কী কাজ করে")}</h2>
-        {bn ? <><p>Variable, type, null safety, loop, function, list, dictionary, class, try/catch, template — পুরো interpreted ভাষাটাই, safe mode-এ (শুধু <code>math</code> ও <code>json</code>-এর মতো হিসাবের import; file বা network access নেই)। Package এখানেও কাজ করে — <code>import pandas as pd;</code> চেষ্টা করুন (SydraPandas, SydraNumPy, SydraJSON bundled আছে; নিজের computer-এ <code>sydra add pandas</code> দিয়ে install করুন — <Link href="/packages">Packages</Link> দেখুন)। Native executable compile করতে <a href="/sydra-source.zip" download>download</a> লাগবে। লম্বা loop tab আটকে দেবে — program ছোট রাখুন।</p>
-        <p className="text-muted">নতুন এসেছেন? <Link href="/tutorial">tutorial</Link> দিয়ে শুরু করুন।</p></> : <><p>Variables, types, null safety, loops, functions, lists, dictionaries, classes, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). Packages work here too — try <code>import pandas as pd;</code> (SydraPandas, SydraNumPy and SydraJSON are bundled; on your computer install them with <code>sydra add pandas</code> — see <Link href="/packages">Packages</Link>). Compiling to a native executable needs the <a href="/sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
+        {bn ? <><p>Variable, type, null safety, loop, function, list, dictionary, class, try/catch, template — পুরো interpreted ভাষাটাই, safe mode-এ (শুধু <code>math</code> ও <code>json</code>-এর মতো হিসাবের import; file বা network access নেই)। Package এখানেও কাজ করে — <code>import sydrapandas as pd;</code> চেষ্টা করুন (SydraPandas, SydraNumPy, SydraJSON bundled আছে; নিজের computer-এ <code>sydra add sydrapandas</code> দিয়ে install করুন — <Link href="/packages">Packages</Link> দেখুন)। Native executable compile করতে <a href="/sydra-source.zip" download>download</a> লাগবে। লম্বা loop tab আটকে দেবে — program ছোট রাখুন।</p>
+        <p className="text-muted">নতুন এসেছেন? <Link href="/tutorial">tutorial</Link> দিয়ে শুরু করুন।</p></> : <><p>Variables, types, null safety, loops, functions, lists, dictionaries, classes, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). Packages work here too — try <code>import sydrapandas as pd;</code> (SydraPandas, SydraNumPy and SydraJSON are bundled; on your computer install them with <code>sydra add sydrapandas</code> — see <Link href="/packages">Packages</Link>). Compiling to a native executable needs the <a href="/sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
         <p className="text-muted">New here? Start with the <Link href="/tutorial">tutorial</Link>.</p></>}
       </section>
     </main>
