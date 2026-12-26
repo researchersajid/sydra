@@ -132,8 +132,8 @@ print(df[df["score"] > 80].show());`}</code></pre>
           <h2 id="limits" className={h2}>Honest limits</h2>
           <ul>
             <li>Interpreted Sydra is not faster than Python today (slower on the author&apos;s machine). Compiled programs are native, with no benchmark crown claimed.</li>
-            <li>Multiple inheritance does not work yet; single, multilevel and hierarchical inheritance do.</li>
-            <li><code>async</code>/<code>await</code> syntax exists but runs synchronously; no real event loop yet.</li>
+            <li>Multiple inheritance works (<code>class Duck extends Flyer, Swimmer</code>, C3 method order like Python, cooperative <code>super</code>) in interpreted and compiled mode. Inherited <code>static</code> members are not yet visible through a subclass.</li>
+            <li><code>async</code>/<code>await</code> is truly concurrent in interpreted mode: calling an async function starts a task, <code>await</code> waits for it, and <code>delay(ms)</code>/<code>waitAll([...])</code> are built in. Tasks overlap <em>waiting</em> (sleep, file, network), not CPU maths. Compiled mode rejects async with a clear error for now.</li>
             <li>macOS is untested on a real Mac. Windows and Linux are tested.</li>
             <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
