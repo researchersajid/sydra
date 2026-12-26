@@ -52,6 +52,7 @@ export const releases: Release[] = [
       "Built-in libraries (math, random, time, json, statistics, datetime) documented separately from installable packages.",
       "Multiple inheritance: `class Duck extends Flyer, Swimmer` with C3 method order and cooperative super, interpreted and compiled.",
       "True async/await in interpreted mode: async calls start concurrent tasks, `await` waits, `delay(ms)`/`waitAll([...])` built in; compiled mode rejects async clearly.",
+      "Downloads rebuilt from the current engine so every device gets the same Sydra: source zip (258 KB, checksum-verified one-line install) with async + multiple-inheritance examples and the full English and Bengali books.",
     ],
     downloads: [
       { label: "GitHub releases", href: `${repo}/releases`, note: "0.1.1 will appear here when it ships" },
