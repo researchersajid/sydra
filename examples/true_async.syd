@@ -1,0 +1,35 @@
+// True async (interpreted mode): calling an async function STARTS it
+// immediately and returns a task. Await only waits for the result.
+// Two 500 ms waits started together therefore take ~500 ms in total,
+// not 1000 ms.
+
+async String work(String name) {
+    sleep(500);
+    return name + " done";
+}
+
+var start = now();
+var first = work("first");     // starts now
+var second = work("second");   // also starts now, overlaps first
+print(await first);
+print(await second);
+var elapsed = now() - start;
+print(elapsed < 800);          // true: overlapped, did not add up
+print(elapsed >= 450);         // true: really waited ~500 ms
+
+// delay() + waitAll(): same idea, values come back in order.
+var results = waitAll([delay(200), delay(200)]);
+print(len(results));
+
+// Errors are raised where you await, so try/catch works there.
+async String boom() {
+    sleep(50);
+    throw "kaboom";
+}
+var task = boom();
+print("started");
+try {
+    print(await task);
+} catch (e) {
+    print("caught: ${e}");
+}

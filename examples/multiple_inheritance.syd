@@ -1,0 +1,51 @@
+// Multiple inheritance: class Duck extends Flyer, Swimmer
+// Method search order (MRO) is C3, like Python: the class itself,
+// then parents left to right, shared ancestors once at the end.
+
+class Flyer {
+    String wing = "wing";
+    String fly() { return "fly"; }
+    String move() { return "fly-move"; }
+}
+class Swimmer {
+    String fin = "fin";
+    String swim() { return "swim"; }
+    String move() { return "swim-move"; }
+}
+class Duck extends Flyer, Swimmer {
+    String name = "Daffy";
+}
+
+var d = Duck();
+print(d.fly());          // from Flyer (first parent)
+print(d.swim());         // from Swimmer (second parent)
+print(d.move());         // both define move(): left parent wins
+print(d.wing);           // field default from Flyer
+print(d.fin);            // field default from Swimmer
+print(d.name);
+print(d is Flyer);
+print(d is Swimmer);
+
+// Diamond: B and C both extend A. MRO of D is D, B, C, A,
+// so super() walks D -> B -> C -> A, each exactly once.
+class A {
+    int aField = 1;
+    String who() { return "A"; }
+}
+class B extends A {
+    int bField = 2;
+    String who() { return "B>" + super.who(); }
+}
+class C extends A {
+    int cField = 3;
+    String who() { return "C>" + super.who(); }
+}
+class D extends B, C {
+    int dField = 4;
+    String who() { return "D>" + super.who(); }
+}
+
+var obj = D();
+print(obj.who());
+print(obj.aField + obj.bField + obj.cField + obj.dField);
+print(obj is A);
