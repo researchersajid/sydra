@@ -64,7 +64,7 @@ sydra run examples\\hello.syd`}</code></pre>
 ./install.sh
 sydra --version         # in a new terminal: Sydra 0.1.0
 sydra run examples/hello.syd`}</code></pre>
-          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (147 KB)</a></p>
+          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (258 KB)</a></p>
           <p className="text-muted">Honest Windows status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> are built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the one-line command and download work once the first release is published. Until then, the source route below is the Windows install.</p>
 
           <h2 id="first" className={h2}>First program</h2>
@@ -153,7 +153,7 @@ print(df[df["score"] > 80].show());`}</code></pre>
           <div className={railCard}>
             <p className={sideHead}>Quick start</p>
             <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (147 KB)</a>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (258 KB)</a>
             <Link href="/tutorial" className={sideLink}>Step-by-step tutorial</Link>
           </div>
         </aside>
