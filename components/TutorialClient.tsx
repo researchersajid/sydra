@@ -47,7 +47,8 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
           <p className={sideHead}>More</p>
           <Link href="/docs" className={sideLink}>Full documentation</Link>
           <Link href="/playground" className={sideLink}>Playground</Link>
-          <a href="/SYDRA_BOOK.md" className={sideLink}>Book (Bengali, optional)</a>
+          <Link href="/book/bengali" className={sideLink}>Book (Bengali)</Link>
+          <a href="/sydra-book.pdf" download className={sideLink}>Book PDF (English)</a>
         </aside>
 
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
