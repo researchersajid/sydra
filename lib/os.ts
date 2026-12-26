@@ -1,0 +1,110 @@
+"use client";
+import { useEffect, useState } from "react";
+
+export type VisitorOS = "windows" | "linux" | "macos" | "other";
+export type VisitorArch = "x64" | "arm64" | "x86" | "arm" | "unknown";
+
+export interface VisitorSystem {
+  os: VisitorOS;
+  arch: VisitorArch;
+  /** e.g. "Windows · 64-bit (x64)" */
+  label: string;
+}
+
+const OS_LABEL: Record<VisitorOS, string> = {
+  windows: "Windows",
+  linux: "Linux",
+  macos: "macOS",
+  other: "your system",
+};
+const ARCH_LABEL: Record<VisitorArch, string> = {
+  x64: "64-bit (x64)",
+  arm64: "ARM64",
+  x86: "32-bit (x86)",
+  arm: "ARM (32-bit)",
+  unknown: "architecture unknown",
+};
+
+function archFromHint(hint: string): VisitorArch {
+  if (/arm64|aarch64/.test(hint)) return "arm64";
+  if (/armv|armhf|\barm\b/.test(hint)) return "arm";
+  if (/x86_64|amd64|win64|wow64|x64/.test(hint)) return "x64";
+  if (/i[3-6]86|\bx86\b/.test(hint)) return "x86";
+  return "unknown";
+}
+
+/** Detect visitor OS + architecture after mount (null until known, so
+ *  SSR/first paint shows the sensible default, nothing flashes blank).
+ *  Uses userAgentData high-entropy architecture/bitness when available,
+ *  UA/platform parsing as fallback. */
+export function useVisitorSystem(): VisitorSystem | null {
+  const [sys, setSys] = useState<VisitorSystem | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const uaData = (navigator as Navigator & {
+        userAgentData?: {
+          platform?: string;
+          getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string; bitness?: string; platform?: string }>;
+        };
+      }).userAgentData;
+      let arch: VisitorArch = "unknown";
+      let platformHint = uaData?.platform ?? "";
+      try {
+        const hi = await uaData?.getHighEntropyValues?.(["architecture", "bitness", "platform"]);
+        if (hi) {
+          platformHint = hi.platform ?? platformHint;
+          const a = (hi.architecture ?? "").toLowerCase();
+          if (a === "arm" && hi.bitness === "64") arch = "arm64";
+          else if (a === "arm") arch = "arm";
+          else if (a === "x86" && hi.bitness === "64") arch = "x64";
+          else if (a === "x86") arch = "x86";
+        }
+      } catch { /* high-entropy hints unavailable */ }
+      const hint = `${platformHint} ${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`.toLowerCase();
+      if (arch === "unknown") arch = archFromHint(hint);
+      // Apple Silicon / modern Macs report Intel in UA; leave unknown rather than guess.
+      const os: VisitorOS = /win/.test(hint)
+        ? "windows"
+        : /mac|iphone|ipad|ipod/.test(hint)
+          ? "macos"
+          : /linux|x11|cros|android/.test(hint)
+            ? "linux"
+            : "other";
+      if (!cancelled) setSys({ os, arch, label: `${OS_LABEL[os]} · ${ARCH_LABEL[arch]}` });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+  return sys;
+}
+
+/** Back-compat: OS only. */
+export function useVisitorOS(): VisitorOS | null {
+  return useVisitorSystem()?.os ?? null;
+}
+
+export const WINDOWS_EXE =
+  "https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe";
+
+/** True when we have no native build for this arch (ARM / 32-bit):
+ *  source zip + honest note, never a faked build. */
+export function needsSource(sys: VisitorSystem | null): boolean {
+  return !!sys && (sys.arch === "arm64" || sys.arch === "arm" || sys.arch === "x86") && sys.os !== "macos";
+}
+
+/** Direct download for the detected OS/arch (hero / closing CTA). */
+export function downloadFor(sys: VisitorSystem | null): { href: string; label: string; download: boolean } {
+  if (needsSource(sys)) {
+    return { href: "/sydra-source.zip", label: `⬇ Download source (${ARCH_LABEL[sys!.arch]})`, download: true };
+  }
+  switch (sys?.os) {
+    case "windows":
+      return { href: WINDOWS_EXE, label: sys.arch === "x64" ? "⬇ Download for Windows (64-bit)" : "⬇ Download for Windows", download: false };
+    case "linux":
+      return { href: "/sydra-linux-x86_64.tar.gz", label: "⬇ Download for Linux (x86_64)", download: true };
+    case "macos":
+      return { href: "/sydra-source.zip", label: "⬇ Download for macOS", download: true };
+    default:
+      return { href: "/sydra-source.zip", label: "⬇ Download & Install", download: true };
+  }
+}
