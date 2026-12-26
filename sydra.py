@@ -1839,12 +1839,30 @@ def _import_module(mod):
     module = _load_sydra_module(mod)
     if module is not None:
         return module
+    # Known Sydra packages never fall back to a Python module of the same
+    # name (e.g. Python's pandas): if it is not installed, say so clearly
+    # and give the exact uv-style add command.
+    known = {"pandas": ("SydraPandas", "pandas"),
+             "sydrapandas": ("SydraPandas", "pandas"),
+             "numpy": ("SydraNumPy", "numpy"),
+             "sydranumpy": ("SydraNumPy", "numpy"),
+             "sydrajson": ("SydraJSON", "json")}
+    if mod in known:
+        display, add_name = known[mod]
+        raise ImportError(
+            f"package '{mod}' ({display}) is not installed on this device. "
+            f"Install it with:  sydra add {add_name}  "
+            f"then run your program again -- `import {mod}` will work. "
+            f"See all packages: sydra pkg list  "
+            f"(or https://sydra-lang.vercel.app/packages)")
     try:
         return importlib.import_module(mod)
     except ModuleNotFoundError:
         raise ImportError(
-            f"module '{mod}' not found. Try: sydra pkg install {mod} "
-            f"(or check the name -- available: sydra pkg list)")
+            f"module '{mod}' not found -- it is not installed and is not a "
+            f"built-in library. If it is a Sydra package, install it with: "
+            f"sydra add {mod}  (available packages: sydra pkg list, "
+            f"or https://sydra-lang.vercel.app/packages)")
 
 def _is_module(v):
     return isinstance(v, dict) and "__module__" in v

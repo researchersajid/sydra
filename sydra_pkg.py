@@ -259,6 +259,10 @@ def cmd_install(registry, target, name):
     print(f"{verb} {name} {entry['version']} -> {dest_dir}")
     print(f"use it in a program:  import {name} as "
           f"{'pd' if name == 'sydrapandas' else 'np' if name == 'sydranumpy' else name};")
+    alias = {"sydrapandas": "import pandas as pd;",
+             "sydranumpy": "import numpy as np;"}.get(name)
+    if alias:
+        print(f"              or simply:  {alias}")
     return 0
 
 
