@@ -59,7 +59,7 @@ jobs:
           if ($version -notmatch "Sydra 0\.1\.0") { throw "unexpected --version output: $version" }
           $hello = & .\dist\sydra.exe run examples\hello.syd
           Write-Host "hello output: $hello"
-          if (($hello -join "`n") -notmatch "Hello, Ayesha from Dhaka!") { throw "hello example failed" }
+          if (($hello -join "`n") -notmatch "Assalamu Alaikum, Sajid from Dinajpur!") { throw "hello example failed" }
           if (($hello -join "`n") -notmatch "42") { throw "hello example missing 42" }
 
       - name: Install NSIS
