@@ -4,6 +4,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import type { ReactNode } from "react";
 import { codeBlock, outBlock, page, sideBox, sideHead, sideLink } from "@/lib/ui";
+import BookPdfViewer from "@/components/BookPdfViewer";
 
 export const metadata: Metadata = {
   title: "Sydra — The Complete Book",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 // Readable web edition of the English book (primary, international).
 // Source: public/SYDRA_BOOK_EN.md, rendered as proper HTML instead
-// of raw markdown. The Bengali edition is secondary at /book/bengali.
+// of raw markdown.
 
 function inline(text: string, keyBase: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -168,18 +169,11 @@ export default function Page() {
             <a href="/sydra-book.pdf" download="Sydra-The-Complete-Book.pdf" className="font-bold text-iris-d underline dark:text-[#bdb4f2]">⬇ Download / save</a>
           </p>
         </div>
-        <iframe
-          src="/sydra-book.pdf#view=FitH"
-          title="Sydra — The Complete Book (PDF)"
-          className="h-[82vh] min-h-[540px] w-full rounded-b-2xl border border-t-0 border-line bg-card max-[700px]:h-[72vh] max-[700px]:min-h-[440px]"
-        />
+        <BookPdfViewer src="/sydra-book.pdf" />
         <p className="mt-2 text-[0.9rem] text-muted">
-          Scroll inside the PDF to read it here, or download and save it. If your phone browser does not show the PDF above, use <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold underline">Open full screen</a>.
+          Scroll inside the viewer to read the PDF here, zoom with the + / − buttons, or download and save it. Prefer the raw file? Use <a href="/sydra-book.pdf" target="_blank" rel="noreferrer" className="font-bold underline">Open full screen</a>.
         </p>
       </section>
-      <p className="mt-3 text-[0.9rem] text-muted">
-        Also available: <Link href="/book/bengali" className="underline">বাংলা সংস্করণ (Bengali edition, optional)</Link>
-      </p>
       <div className="mt-6 grid grid-cols-[280px_minmax(0,1fr)] items-start gap-9 max-[900px]:grid-cols-[minmax(0,1fr)]">
         <aside className={`${sideBox} max-[900px]:static max-[900px]:max-h-none`}>
           <p className={sideHead}>Contents</p>
