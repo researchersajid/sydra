@@ -21,21 +21,21 @@ const tabs: [string, string, string][] = [
 
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
 const cardDetails: Record<string, CardDetail> = {
-  memorise: { more: "Sydra deliberately keeps the syntax you already know: Python-style comprehensions and indentation-free braces from JavaScript, Dart-style typed declarations when you want them. You choose per variable — var, a type, or nothing — and the language stays one coherent whole underneath.", points: ["Python, JavaScript and Dart styles in one language", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
+  memorise: { more: "Sydra deliberately keeps the syntax you already know: Python-style comprehensions and indentation-free braces from JavaScript, Dart-style typed declarations when you want them. You choose per variable — var, a type, or nothing — and the language stays one coherent whole underneath.", points: ["Python, JavaScript, Dart, Rust and Go powers in one language", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
   null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
   light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["258 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
-  learn: { more: "Fourteen tutorial chapters walk from your first program to classes, data and packages — every chapter has a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["14 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
+  learn: { more: "Nineteen tutorial chapters walk from your first program to classes, data and packages — every chapter has a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["19 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
 };
 
 const cardDetailsBn: Record<string, CardDetail> = {
-  memorise: { more: "Sydra ইচ্ছে করেই আপনার জানা syntax রাখে: Python-এর মতো comprehension, JavaScript-এর braces, চাইলে Dart-এর মতো typed declaration। প্রতিটি variable-এ আপনি নিজে ঠিক করেন — var, type, নাকি কিছুই না — আর ভেতরে ভাষাটা একটাই সুসংগত থাকে।", points: ["Python, JavaScript ও Dart স্টাইল এক ভাষায়", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
+  memorise: { more: "Sydra ইচ্ছে করেই আপনার জানা syntax রাখে: Python-এর মতো comprehension, JavaScript-এর braces, চাইলে Dart-এর মতো typed declaration। প্রতিটি variable-এ আপনি নিজে ঠিক করেন — var, type, নাকি কিছুই না — আর ভেতরে ভাষাটা একটাই সুসংগত থাকে।", points: ["Python, JavaScript, Dart, Rust ও Go-এর শক্তি এক ভাষায়", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
   null: { more: "String? সত্যিকার অর্থেই খালি থাকতে পারে, আর Sydra ?. ও ?? দিয়ে সেই case সামলাতে বাধ্য করে — runtime-এ crash নয়। Dart-এর compiler-মনোভাব, বন্ধুসুলভভাবে: নিরাপদ access, পরিষ্কার default, ব্যবহারকারীর সামনে হঠাৎ null error নয়।", points: ["String? মানে মান খালি থাকতে পারে", "?. নিরাপদ access ও ?? default বিল্ট-ইন", "কম runtime crash, পরিষ্কার code"], link: "/docs", linkLabel: "ভাষার reference পড়ুন" },
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
   light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["258 KB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
-  learn: { more: "চৌদ্দটি tutorial chapter প্রথম program থেকে class, data ও package পর্যন্ত নিয়ে যায় — প্রতিটি chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["14টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
+  learn: { more: "উনিশটি tutorial chapter প্রথম program থেকে class, data ও package পর্যন্ত নিয়ে যায় — প্রতিটি chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["19টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
 };
 
 export function CopyButton({ text }: { text: string }) {
@@ -111,7 +111,7 @@ export default function HomeClient() {
 
 
   const cardTextBn: Record<string, { title: string; body: React.ReactNode }> = {
-    memorise: { title: "নতুন কিছু মুখস্থ নয়", body: <>Python, JavaScript বা Dart জানলেই আজই Sydra পড়তে পারবেন। Typed বা untyped — প্রতিটি variable-এ আপনার পছন্দ।</> },
+    memorise: { title: "নতুন কিছু মুখস্থ নয়", body: <>Python, JavaScript, Dart, Rust বা Go — যেকোনো একটা জানলেই আজই Sydra পড়তে পারবেন। Typed বা untyped — প্রতিটি variable-এ আপনার পছন্দ।</> },
     null: { title: "বিল্ট-ইন null safety", body: <><code>String? nickname;</code> — Dart-এর compiler-মনোভাব, Python-এর সহজতা না হারিয়ে।</> },
     data: { title: "Data-র কাজ সঙ্গেই আছে", body: <>SydraPandas, SydraNumPy ও SydraJSON download-এর সঙ্গেই আসে। কয়েক লাইনে data filter, group ও analyse করুন।</> },
     ship: { title: "Executable হিসেবে ship হয়", body: <>শেখার সময় সঙ্গে সঙ্গে interpret করুন, অথবা <code>.syd</code> compile করে native program বানান — Python install লাগবে না।</> },
@@ -126,7 +126,7 @@ export default function HomeClient() {
           <div className="min-w-0">
             <motion.span {...rise(0)} className="inline-block rounded-full border border-[#d8e6b0] bg-lime/15 px-3.5 py-1.5 font-mono text-[0.82rem] max-[700px]:text-[0.7rem] max-[700px]:tracking-[0.08em] font-bold tracking-[0.14em] text-[#4c7a06] uppercase dark:border-[#37324f] dark:bg-transparent dark:text-lime">{L("Free · Open source · No Python needed on Linux", "ফ্রি · ওপেন সোর্স · Linux-এ Python লাগবে না")}</motion.span>
             <motion.h1 {...rise(0.08)} className="mt-[0.35em] mb-[0.3em] text-[clamp(2.9rem,5.2vw,4.7rem)] leading-[1.08] font-extrabold tracking-[-0.03em] max-[1020px]:text-[clamp(2.35rem,10vw,3.6rem)]">{bn ? <>যে ভাষাটা আপনি<br /><span className="text-iris">প্রায় জানেনই।</span></> : <>The language you<br /><span className="text-iris">already almost know.</span></>}</motion.h1>
-            <motion.p {...rise(0.16)} className="mb-[30px] max-w-[34rem] text-[1.28rem] text-[#554e70] max-[700px]:text-[1.12rem] dark:text-[#b9b2d4]">{L("Python's ease, JavaScript's flow, Dart's structure — one coherent syntax, from first script to real app.", "Python-এর সহজতা, JavaScript-এর flow, Dart-এর structure — একটাই সুসংগত syntax, প্রথম script থেকে আসল app পর্যন্ত।")}</motion.p>
+            <motion.p {...rise(0.16)} className="mb-[30px] max-w-[34rem] text-[1.28rem] text-[#554e70] max-[700px]:text-[1.12rem] dark:text-[#b9b2d4]">{L("Python's ease, JavaScript's flow, Dart's structure, Rust's safety, Go's teamwork — five powers, one short human-level language.", "Python-এর সহজতা, JavaScript-এর flow, Dart-এর structure, Rust-এর safety, Go-এর teamwork — পাঁচ শক্তি, একটাই ছোট human-level ভাষা।")}</motion.p>
             <motion.div {...rise(0.24)} className="-ml-1 flex flex-wrap gap-1.5 max-[700px]:[&>*]:flex-1 max-[700px]:[&>*]:text-center">
               <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
               <Link className={btnGhostHero} href="/playground">{L("▶ Try in Browser", "▶ ব্রাউজারে চালিয়ে দেখুন")}</Link>
@@ -134,8 +134,8 @@ export default function HomeClient() {
             </motion.div>
             <motion.div {...rise(0.32)} className="mt-[38px] flex flex-wrap gap-x-[38px] gap-y-[18px] text-[0.95rem] text-muted max-[700px]:grid max-[700px]:grid-cols-2 dark:text-fog [&_b]:block [&_b]:text-[1.15rem] [&_b]:text-ink dark:[&_b]:text-white">
               <div><b>258 KB</b>{L("source download", "source download")}</div>
-              <div><b>{L("3 styles", "৩ স্টাইল")}</b>Python · JS · Dart</div>
-              <div><b>{L("39 chapters", "৩৯ chapter")}</b>{L("complete book · 104 pages", "সম্পূর্ণ বই · ১০৪ পেজ")}</div>
+              <div><b>{L("5 powers", "৫ শক্তি")}</b>Python · JS · Dart · Rust · Go</div>
+              <div><b>{L("41 chapters", "৪১ chapter")}</b>{L("complete book · 136 pages", "সম্পূর্ণ বই · ১৩৬ পেজ")}</div>
               <div><b>{L("2 ways to run", "২ভাবে চালানো যায়")}</b>{L("interpret or compile", "interpret বা compile")}</div>
             </motion.div>
           </div>
@@ -163,7 +163,7 @@ export default function HomeClient() {
           continuous linear current of light (gradient sweep inside each
           beam, no dots or balls) into the growing Sydra orb. */}
       <div className="relative mx-auto mt-16 h-[320px] max-w-[1020px] max-[700px]:mt-12 max-[700px]:h-[280px]"
-        aria-label={L("Python, JavaScript and Dart merge into Sydra", "Python, JavaScript ও Dart মিলে Sydra")}>
+        aria-label={L("Python, JavaScript, Dart, Rust and Go merge into Sydra", "Python, JavaScript, Dart, Rust ও Go মিলে Sydra")}>
         <svg className="merge-lines absolute inset-0 h-full w-full" viewBox="0 0 1000 320" aria-hidden="true" preserveAspectRatio="none">
           <defs>
             <radialGradient id="sydra-halo">
@@ -217,6 +217,20 @@ export default function HomeClient() {
               <stop offset="1" stopColor="#0ea5e9" stopOpacity="0" />
               <animateTransform attributeName="gradientTransform" type="translate" values="370 -135;0 0" dur="2.6s" begin="-1.7s" repeatCount="indefinite" />
             </linearGradient>
+            <linearGradient id="beam-rust" gradientUnits="userSpaceOnUse" x1="870" y1="269" x2="500" y2="186">
+              <stop offset="0" stopColor="#c2410c" /><stop offset="0.55" stopColor="#9a3412" /><stop offset="0.85" stopColor="#f97316" /><stop offset="1" stopColor="#7c2d12" />
+            </linearGradient>
+            <linearGradient id="beam-go" gradientUnits="userSpaceOnUse" x1="500" y1="38" x2="500" y2="186">
+              <stop offset="0" stopColor="#0891b2" /><stop offset="0.55" stopColor="#0e7490" /><stop offset="0.85" stopColor="#22d3ee" /><stop offset="1" stopColor="#155e75" />
+            </linearGradient>
+            <linearGradient id="flow-rust" gradientUnits="userSpaceOnUse" x1="870" y1="269" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#f97316" stopOpacity="0" /><stop offset="0.3" stopColor="#fdba74" stopOpacity="0.65" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="1" /><stop offset="0.7" stopColor="#fdba74" stopOpacity="0.65" /><stop offset="1" stopColor="#f97316" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="370 83;0 0" dur="2.6s" begin="-0.4s" repeatCount="indefinite" />
+            </linearGradient>
+            <linearGradient id="flow-go" gradientUnits="userSpaceOnUse" x1="500" y1="38" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#22d3ee" stopOpacity="0" /><stop offset="0.3" stopColor="#67e8f9" stopOpacity="0.65" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="1" /><stop offset="0.7" stopColor="#67e8f9" stopOpacity="0.65" /><stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="0 -148;0 0" dur="2.6s" begin="-1.3s" repeatCount="indefinite" />
+            </linearGradient>
           </defs>
           <circle className="sydra-halo" cx="500" cy="186" r="96" fill="url(#sydra-halo)" />
           <g className={`beam ${mergeKey === "python" ? "on" : ""}`}>
@@ -246,10 +260,30 @@ export default function HomeClient() {
             <path className="beam-flow" stroke="url(#flow-dart)" d="M870 51 C700 51 620 186 500 186" />
             <text className="beam-label" x="700" y="42" textAnchor="middle">{L("← structure", "← structure")}</text>
           </g>
+          <g className={`beam ${mergeKey === "rust" ? "on" : ""}`}>
+            <path className="beam-under" stroke="#7c2d12" d="M870 269 C700 269 620 186 500 186" />
+            <path className="beam-glow" stroke="#fdba74" d="M870 269 C700 269 620 186 500 186" />
+            <path className="beam-body" stroke="url(#beam-rust)" d="M870 269 C700 269 620 186 500 186" />
+            <path className="beam-core" stroke="#ffedd5" d="M870 269 C700 269 620 186 500 186" />
+            <path className="beam-flow-glow" stroke="url(#flow-rust)" d="M870 269 C700 269 620 186 500 186" />
+            <path className="beam-flow" stroke="url(#flow-rust)" d="M870 269 C700 269 620 186 500 186" />
+            <text className="beam-label" x="700" y="278" textAnchor="middle">{L("← safety", "← safety")}</text>
+          </g>
+          <g className={`beam ${mergeKey === "go" ? "on" : ""}`}>
+            <path className="beam-under" stroke="#155e75" d="M500 38 C500 110 500 140 500 186" />
+            <path className="beam-glow" stroke="#67e8f9" d="M500 38 C500 110 500 140 500 186" />
+            <path className="beam-body" stroke="url(#beam-go)" d="M500 38 C500 110 500 140 500 186" />
+            <path className="beam-core" stroke="#ecfeff" d="M500 38 C500 110 500 140 500 186" />
+            <path className="beam-flow-glow" stroke="url(#flow-go)" d="M500 38 C500 110 500 140 500 186" />
+            <path className="beam-flow" stroke="url(#flow-go)" d="M500 38 C500 110 500 140 500 186" />
+            <text className="beam-label" x="548" y="100" textAnchor="middle">{L("teamwork ↓", "teamwork ↓")}</text>
+          </g>
         </svg>
         {([["python", "Py", "Python", "left-[13%] top-[16%]", "text-[#211d2e]"],
            ["js", "JS", "JavaScript", "left-[13%] top-[84%]", "text-[#2a1e5c]"],
-           ["dart", "Dart", "Dart", "left-[87%] top-[16%]", "text-[#07304a]"]] as const).map(([k, badge, name, pos, fg]) => (
+           ["dart", "Dart", "Dart", "left-[87%] top-[16%]", "text-[#07304a]"],
+           ["rust", "Rust", "Rust", "left-[87%] top-[84%]", "text-[#431407]"],
+           ["go", "Go", "Go", "left-[50%] top-[12%]", "text-[#083344]"]] as const).map(([k, badge, name, pos, fg]) => (
           <div key={k} className={`absolute ${pos} -translate-x-1/2 -translate-y-1/2`}>
             <button type="button"
               className={`orb ${k} flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full border-2 font-sans transition duration-200 hover:scale-110 focus-visible:scale-110 max-[700px]:h-[54px] max-[700px]:w-[54px] ${fg} ${mergeKey === k ? "scale-110 border-white shadow-[0_0_0_3px_#7c6cf0,0_14px_28px_rgba(33,29,46,.25)]" : "border-transparent"}`}
@@ -273,6 +307,8 @@ export default function HomeClient() {
         {mergeKey === "python" && L("Python's ease — readable, friendly, quick to write.", "Python-এর সহজতা — পড়া যায়, বন্ধুসুলভ, দ্রুত লেখা যায়।")}
         {mergeKey === "js" && L("JavaScript's flow — templates, arrows, familiar braces.", "JavaScript-এর flow — template, arrow, চেনা braces।")}
         {mergeKey === "dart" && L("Dart's structure — typed classes and null safety.", "Dart-এর structure — typed class ও null safety।")}
+        {mergeKey === "rust" && L("Rust's safety — Ok/Err and Some/None: errors you can see and handle.", "Rust-এর safety — Ok/Err ও Some/None: ভুল চোখে দেখা যায়, সামলানো যায়।")}
+        {mergeKey === "go" && L("Go's teamwork — spawn starts jobs together, Channel passes values like a pipe.", "Go-এর teamwork — spawn একসাথে কাজ শুরু করে, Channel pipe-এর মতো খবর পাঠায়।")}
         {" "}<strong>{L("One language: Sydra.", "একটাই ভাষা: Sydra.")}</strong>
       </p>
       </div></div>
@@ -305,7 +341,7 @@ export default function HomeClient() {
           <p className="text-muted">{L("Each card opens with detail and a tiny real example.", "প্রতিটি card খুললে বিস্তারিত ও ছোট্ট আসল উদাহরণ পাবেন।")}</p>
           <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
           {([
-            ["memorise","🧠","Nothing new to memorise",<>Already know Python, JavaScript or Dart? You can read Sydra today. Typed or untyped, your choice per variable.</>,
+            ["memorise","🧠","Nothing new to memorise",<>Already know Python, JavaScript, Dart, Rust or Go? You can read Sydra today. Typed or untyped, your choice per variable.</>,
              'int age = 26;\nvar city = "Dhaka";\nscore = 95;\nprint("${city}: ${score}");',"Dhaka: 95"],
             ["null","🛡️","Null safety built in",<><code>String? nickname;</code> — the compiler mindset of Dart, without giving up Python&apos;s ease.</>,
              'String? nickname;\nprint(nickname ?? "no nickname");',"no nickname"],

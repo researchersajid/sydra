@@ -35,8 +35,62 @@ const RUNNERS: { key: Runner; labelEn: string; labelBn: string; bar: string; dot
   { key: "node", labelEn: "Node.js 24", labelBn: "Node.js 24", bar: "bg-[#64748b]", dot: "bg-[#64748b]" },
 ];
 
+
+// Native-core step, 2026-12-27 (assistant Linux VM, local build, median of 7,
+// outputs identical). Source: sydra repo benchmarks/native/RESULTS-2026-12-27.md.
+// Rust/Go were NOT measured in this run (rustc/go not installed then) —
+// no numbers invented; the Rust/Go table below is being measured separately.
+const NATIVE_2026_12_27 = [
+  { sector: "Loop sum", before: 0.2433, after: 0.0092, python: 0.4653, node: 0.0651 },
+  { sector: "Fibonacci recursion", before: 0.0225, after: 0.0048, python: 0.0512, node: 0.0603 },
+  { sector: "String building", before: 0.0079, after: 0.0063, python: 0.2724, node: 0.0597 },
+  { sector: "List / array ops", before: 0.1289, after: 0.0169, python: 0.2107, node: 0.0964 },
+  { sector: "Dictionary / map ops", before: 0.0675, after: 0.0586, python: 0.0398, node: 0.0770 },
+  { sector: "Objects + method calls", before: 0.0723, after: 0.0336, python: 0.0933, node: 0.0646 },
+  { sector: "Sorting (selection sort)", before: 0.1745, after: 0.0278, python: 0.4018, node: 0.0656 },
+];
+const COMBINED_2026_12_27 = [
+  { program: "Sydra compiled — before native step", median: 0.454 },
+  { program: "Sydra compiled — after native step", median: 0.071 },
+  { program: "Python 3.12", median: 0.526 },
+  { program: "Node.js", median: 0.118 },
+  { program: "Hand-written C -O3 (native ceiling, not a language rival)", median: 0.006 },
+];
+// 12-category suite vs Python, 2026-12-13 (median of 3, outputs verified).
+// Source: sydra repo benchmarks/RESULTS.md.
+const TWELVE_2026_12_13 = [
+  { category: "Fibonacci recursion", sydra: 0.097, python: 0.623, ratio: 6.42 },
+  { category: "Iterative loop", sydra: 0.111, python: 4.058, ratio: 36.51 },
+  { category: "Sorting", sydra: 0.273, python: 2.387, ratio: 8.74 },
+  { category: "Prime sieve", sydra: 0.583, python: 1.240, ratio: 2.13 },
+  { category: "Matrix multiply", sydra: 0.758, python: 2.468, ratio: 3.25 },
+  { category: "String concat", sydra: 0.006, python: 0.411, ratio: 64.23 },
+  { category: "Dict ops", sydra: 0.025, python: 0.038, ratio: 1.56 },
+  { category: "List ops", sydra: 0.434, python: 1.423, ratio: 3.28 },
+  { category: "OOP objects", sydra: 0.148, python: 0.417, ratio: 2.81 },
+  { category: "Float math", sydra: 0.037, python: 0.826, ratio: 22.21 },
+  { category: "Nested loops", sydra: 0.692, python: 1.353, ratio: 1.96 },
+  { category: "Function calls", sydra: 0.445, python: 1.173, ratio: 2.64 },
+];
+
 const fmt = (s: number) => (s < 0.01 ? `${(s * 1000).toFixed(1)} ms` : `${s.toFixed(3)} s`);
 const mult = (s: Sector) => s.times.python / s.times.sydraCompiled;
+
+// Star rating, derived only from the measured ratio r = rival time / Sydra time
+// (r > 1 means Sydra was faster). Formula, shown on the page:
+//   stars = clamp(2.5 + log2(r), 0.5, 5), rounded to the nearest half star.
+// So r = 1 (dead even) = 2.5 stars, r = 2 = 3.5, r = 4 = 4.5, r >= 5.7 = 5,
+// and losing (r < 1) drops below 2.5. No hand-picked stars anywhere.
+const starsFor = (ratio: number) =>
+  Math.min(5, Math.max(0.5, Math.round((2.5 + Math.log2(ratio)) * 2) / 2));
+const starText = (ratio: number) => {
+  const st = starsFor(ratio);
+  const full = Math.floor(st);
+  return "★".repeat(full) + (st % 1 ? "½" : "") + "☆".repeat(5 - Math.ceil(st));
+};
+const ratioText = (ratio: number) =>
+  ratio >= 1 ? `${ratio.toFixed(ratio >= 10 ? 0 : 1)}× faster` : `${(1 / ratio).toFixed(1)}× slower`;
+
 
 export default function BenchmarksClient() {
   const { lang } = useLang();
@@ -65,8 +119,8 @@ export default function BenchmarksClient() {
           </h1>
           <p className="mt-4 max-w-[82ch] text-[1.08rem] leading-[1.75] text-muted">
             {L(
-              "Compiled Sydra is fast. Interpreted Sydra is not — yet. On 26 December 2026 we ran the same programs, with identical verified output, in Sydra (interpreted and compiled to a native executable), Python 3.12.3 and Node.js 24.22.1. Compiled Sydra beat Python in 7 of 8 sectors and Node.js in 5 of 8. Interpreted Sydra beat Python in only 2 of 8 and is far slower at recursion, lists and objects. Both halves are on this page.",
-              "Compiled Sydra দ্রুত। Interpreted Sydra এখনো নয়। 26 December 2026-এ একই program, identical verified output সহ, Sydra (interpreted ও native executable-এ compiled), Python 3.12.3 আর Node.js 24.22.1-এ চালানো হয়েছে। Compiled Sydra Python-কে 8 sector-এর 7টিতে আর Node.js-কে 5টিতে হারিয়েছে। Interpreted Sydra Python-কে মাত্র 2টিতে হারিয়েছে, recursion/list/object-এ অনেক ধীর। দুই দিকই এই page-এ আছে।",
+              "Compiled Sydra is fast. Interpreted Sydra is not — yet. On 26 December 2026 we ran the same programs, with identical verified output, in Sydra (interpreted and compiled to a native executable), Python 3.12.3 and Node.js 24.22.1. Compiled Sydra beat Python in 7 of 8 sectors and Node.js in 5 of 8. Interpreted Sydra beat Python in only 3 of 8 and is far slower at recursion, lists and objects. Both halves are on this page.",
+              "Compiled Sydra দ্রুত। Interpreted Sydra এখনো নয়। 26 December 2026-এ একই program, identical verified output সহ, Sydra (interpreted ও native executable-এ compiled), Python 3.12.3 আর Node.js 24.22.1-এ চালানো হয়েছে। Compiled Sydra Python-কে 8 sector-এর 7টিতে আর Node.js-কে 5টিতে হারিয়েছে। Interpreted Sydra Python-কে মাত্র 3টিতে হারিয়েছে, recursion/list/object-এ অনেক ধীর। দুই দিকই এই page-এ আছে।",
             )}
           </p>
           <div className="mt-7 grid grid-cols-4 gap-3 max-[900px]:grid-cols-2">
@@ -95,6 +149,47 @@ export default function BenchmarksClient() {
           </div>
         </div>
       </section>
+
+      {/* Scoreboard cards — stars derived from measured ratios, formula below */}
+      <h2 className="mt-12 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Scoreboard — stars from real ratios", "Scoreboard — আসল ratio থেকে star")}</h2>
+      <p className="mt-3 max-w-[82ch] leading-[1.8]">
+        {L("Every star on this page is computed, not chosen: stars = clamp(2.5 + log2(ratio), 0.5, 5), rounded to the nearest half star, where ratio = rival time ÷ Sydra time. Dead even is 2.5 stars; twice as fast is 3.5; four times is 4.5; losing drops below 2.5. The interpreted card is low because interpreted Sydra really is slow — that is the point of showing it.",
+           "এই page-এর প্রতিটি star হিসাব করা, বেছে দেওয়া নয়: stars = clamp(2.5 + log2(ratio), 0.5, 5), কাছের অর্ধ-star-এ round করা, যেখানে ratio = প্রতিদ্বন্দ্বীর সময় ÷ Sydra-র সময়। সমান সমান হলে 2.5 star; দ্বিগুণ দ্রুত হলে 3.5; চারগুণ হলে 4.5; হারলে 2.5-এর নিচে। Interpreted card-টা কম, কারণ interpreted Sydra সত্যিই ধীর — সেটা দেখানোই উদ্দেশ্য।")}
+      </p>
+      <div className="mt-5 grid grid-cols-3 gap-5 max-[900px]:grid-cols-1">
+        {([
+          { title: L("Sydra compiled vs Python", "Sydra compiled বনাম Python"), a: "sydraCompiled" as Runner, b: "python" as Runner, grad: "from-[#7c3aed] to-iris" },
+          { title: L("Sydra compiled vs Node.js", "Sydra compiled বনাম Node.js"), a: "sydraCompiled" as Runner, b: "node" as Runner, grad: "from-[#0ea5e9] to-[#22c55e]" },
+          { title: L("Sydra interpreted vs Python", "Sydra interpreted বনাম Python"), a: "sydraInterpreted" as Runner, b: "python" as Runner, grad: "from-[#f59e0b] to-[#ef4444]" },
+        ]).map((card, i) => {
+          const ratios = SECTORS.map((sec) => sec.times[card.b] / sec.times[card.a]);
+          const wins = ratios.filter((r) => r > 1).length;
+          const avgStars = ratios.reduce((sum, r) => sum + starsFor(r), 0) / ratios.length;
+          const geo = Math.exp(ratios.reduce((sum, r) => sum + Math.log(r), 0) / ratios.length);
+          return (
+            <motion.section
+              key={card.title}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.45, delay: i * 0.08 }}
+              className="overflow-hidden rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.09)]"
+            >
+              <div className={`bg-gradient-to-r ${card.grad} px-5 py-4 text-white`}>
+                <h3 className="text-[1.05rem] font-extrabold">{card.title}</h3>
+                <div className="mt-1 text-[1.6rem] leading-none tracking-[0.08em]" aria-label={`${avgStars.toFixed(1)} of 5 stars`}>
+                  {starText(Math.pow(2, avgStars - 2.5))}<span className="ml-2 align-middle text-[0.95rem] font-bold tracking-normal">{avgStars.toFixed(1)} / 5</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 px-5 py-4 text-center">
+                <div><div className="text-[1.35rem] font-extrabold">{wins} / {SECTORS.length}</div><div className="text-[0.8rem] text-muted">{L("sectors won", "sector জয়")}</div></div>
+                <div><div className="text-[1.35rem] font-extrabold">{geo >= 1 ? `${geo.toFixed(2)}×` : `${(1 / geo).toFixed(1)}×`}</div><div className="text-[0.8rem] text-muted">{geo >= 1 ? L("geo-mean faster", "geo-mean দ্রুত") : L("geo-mean slower", "geo-mean ধীর")}</div></div>
+                <div><div className="text-[1.35rem] font-extrabold">{Math.max(...ratios).toFixed(0)}×</div><div className="text-[0.8rem] text-muted">{L("best sector", "সেরা sector")}</div></div>
+              </div>
+            </motion.section>
+          );
+        })}
+      </div>
 
       {/* Sector cards */}
       <div className="mt-8 grid grid-cols-2 items-start gap-5 max-[900px]:grid-cols-1">
@@ -145,11 +240,12 @@ export default function BenchmarksClient() {
                   );
                 })}
               </div>
-              <p className="mt-4 border-t border-line pt-3 text-[0.92rem]">
+              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3 text-[0.92rem]">
+                <span className="text-[1.05rem] tracking-[0.06em] text-[#f59e0b]" aria-label={`${starsFor(m)} of 5 stars`}>{starText(m)}</span>
                 {m >= 1 ? (
-                  <><b className="text-[#047857] dark:text-[#6ee7b7]">{m.toFixed(m >= 10 ? 0 : 1)}×</b> {L("faster than Python (compiled)", "Python-এর চেয়ে দ্রুত (compiled)")}</>
+                  <span><b className="text-[#047857] dark:text-[#6ee7b7]">{m.toFixed(m >= 10 ? 0 : 1)}×</b> {L("faster than Python (compiled)", "Python-এর চেয়ে দ্রুত (compiled)")}</span>
                 ) : (
-                  <><b className="text-[#b45309] dark:text-[#fbbf24]">{(1 / m).toFixed(1)}×</b> {L("slower than Python here (compiled) — Python wins this one", "এখানে Python-এর চেয়ে ধীর (compiled) — এটা Python-এর জয়")}</>
+                  <span><b className="text-[#b45309] dark:text-[#fbbf24]">{(1 / m).toFixed(1)}×</b> {L("slower than Python here (compiled) — Python wins this one", "এখানে Python-এর চেয়ে ধীর (compiled) — এটা Python-এর জয়")}</span>
                 )}
               </p>
             </motion.section>
@@ -197,6 +293,265 @@ export default function BenchmarksClient() {
         </table>
       </div>
 
+
+      {/* Win / loss summary */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Win / loss summary (26 December sectors)", "জয় / হার সারসংক্ষেপ (26 December sector)")}</h2>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Match", "ম্যাচ")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Won", "জিতেছে")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Lost", "হেরেছে")}</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Sectors lost", "যে sector-এ হার")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {([
+              ["Sydra compiled vs Python", "sydraCompiled", "python"],
+              ["Sydra compiled vs Node.js", "sydraCompiled", "node"],
+              ["Sydra interpreted vs Python", "sydraInterpreted", "python"],
+              ["Sydra interpreted vs Node.js", "sydraInterpreted", "node"],
+            ] as [string, Runner, Runner][]).map(([label, a, b], i) => {
+              const lost = SECTORS.filter((s) => s.times[a] > s.times[b]);
+              return (
+                <tr key={label} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                  <td className="px-5 py-3 font-bold whitespace-nowrap">{label}</td>
+                  <td className="px-4 py-3 font-mono font-extrabold text-[#047857] dark:text-[#6ee7b7]">{SECTORS.length - lost.length} / {SECTORS.length}</td>
+                  <td className="px-4 py-3 font-mono font-bold text-[#b45309] dark:text-[#fbbf24]">{lost.length} / {SECTORS.length}</td>
+                  <td className="px-5 py-3 text-muted">{lost.length ? lost.map((s) => (bn ? s.labelBn : s.labelEn)).join(", ") : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Full accounting with stars */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Full accounting — every sector, with stars", "পুরো হিসাব — প্রতিটি sector, star সহ")}</h2>
+      <p className="mt-3 max-w-[82ch] leading-[1.8]">
+        {L("Where Sydra is good, the stars say so; where it is not — dictionary ops compiled, and almost everything interpreted — the stars say that too. Same formula as the scoreboard: stars = clamp(2.5 + log2(ratio), 0.5, 5).",
+           "Sydra যেখানে ভালো, star সেটাই বলে; যেখানে নয় — compiled dictionary ops, আর interpreted-এ প্রায় সবকিছু — star সেটাও বলে। Scoreboard-এর একই formula: stars = clamp(2.5 + log2(ratio), 0.5, 5)।")}
+      </p>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[820px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Sector", "Sector")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Compiled vs Python", "Compiled বনাম Python")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Compiled vs Node.js", "Compiled বনাম Node.js")}</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Interpreted vs Python", "Interpreted বনাম Python")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SECTORS.map((sec, i) => {
+              const cells = [
+                sec.times.python / sec.times.sydraCompiled,
+                sec.times.node / sec.times.sydraCompiled,
+                sec.times.python / sec.times.sydraInterpreted,
+              ];
+              return (
+                <tr key={sec.labelEn} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                  <td className="px-5 py-3 font-bold whitespace-nowrap"><span aria-hidden className="mr-2">{sec.icon}</span>{bn ? sec.labelBn : sec.labelEn}</td>
+                  {cells.map((r, j) => (
+                    <td key={j} className="px-4 py-3 whitespace-nowrap">
+                      <span className="tracking-[0.04em] text-[#f59e0b]">{starText(r)}</span>{" "}
+                      <span className={`font-mono text-[0.88rem] font-bold ${r >= 1 ? "text-[#047857] dark:text-[#6ee7b7]" : "text-[#b45309] dark:text-[#fbbf24]"}`}>{ratioText(r)}</span>
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Compiled vs interpreted honesty table */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Compiled vs interpreted — the honest table", "Compiled বনাম interpreted — সৎ table")}</h2>
+      <p className="mt-3 max-w-[82ch] leading-[1.8]">
+        {L("Same Sydra program, two ways to run it. Interpreted starts instantly and runs everything (async, spawn, Channel, Ok/Err); compiled is the fast native file. The gap below is exactly why we say: learn interpreted, ship compiled.",
+           "একই Sydra program, চালানোর দুই উপায়। Interpreted সঙ্গে সঙ্গে শুরু হয়, সব চলে (async, spawn, Channel, Ok/Err); compiled হলো দ্রুত native file। নিচের ফারাকটাই কারণ আমরা বলি: শিখুন interpreted-এ, ship করুন compiled।")}
+      </p>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Sector", "Sector")}</th>
+              <th className="px-4 py-3.5 font-extrabold">Sydra interpreted</th>
+              <th className="px-4 py-3.5 font-extrabold">Sydra compiled</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Compiled is", "Compiled")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SECTORS.map((s, i) => (
+              <tr key={s.labelEn} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                <td className="px-5 py-3 font-bold whitespace-nowrap"><span aria-hidden className="mr-2">{s.icon}</span>{bn ? s.labelBn : s.labelEn}</td>
+                <td className="px-4 py-3 font-mono text-muted">{fmt(s.times.sydraInterpreted)}</td>
+                <td className="px-4 py-3 font-mono font-extrabold text-[#047857] dark:text-[#6ee7b7]">{fmt(s.times.sydraCompiled)}</td>
+                <td className="px-5 py-3 font-mono font-bold">{(s.times.sydraInterpreted / s.times.sydraCompiled).toFixed(1)}× {L("faster", "দ্রুত")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Native core step 2026-12-27 */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Native core step — 27 December 2026 (local build)", "Native core ধাপ — 27 December 2026 (local build)")}</h2>
+      <p className="mt-3 max-w-[82ch] leading-[1.8]">
+        {L("One change — compiled values shrank from 56 to 16 bytes, compiler flag -O2 to -O3 — measured the same day on the same Linux VM, median of 7, outputs identical. This build is local, not yet in the downloadable release. After the step, compiled Sydra beat Node.js in 7 of 7 sectors and Python in 6 of 7; dictionary ops still lose to Python. Rust and Go were not measured in this run — see the marked table below, no invented numbers.",
+           "একটি বদল — compiled value 56 থেকে 16 byte, compiler flag -O2 থেকে -O3 — একই দিনে একই Linux VM-এ মাপা, median of 7, output identical। এই build local, downloadable release-এ এখনো নয়। ধাপের পর compiled Sydra Node.js-কে 7-এর 7 sector-এ আর Python-কে 6টিতে হারিয়েছে; dictionary ops-এ এখনো Python এগিয়ে। এই run-এ Rust/Go মাপা হয়নি — নিচের চিহ্নিত table দেখুন, বানানো সংখ্যা নেই।")}
+      </p>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[720px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Sector", "Sector")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Sydra before", "Sydra আগে")}</th>
+              <th className="px-4 py-3.5 font-extrabold">{L("Sydra after", "Sydra পরে")}</th>
+              <th className="px-4 py-3.5 font-extrabold">Python</th>
+              <th className="px-4 py-3.5 font-extrabold">Node.js</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Speed-up", "Speed-up")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {NATIVE_2026_12_27.map((r, i) => (
+              <tr key={r.sector} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                <td className="px-5 py-3 font-bold whitespace-nowrap">{r.sector}</td>
+                <td className="px-4 py-3 font-mono text-muted">{fmt(r.before)}</td>
+                <td className="px-4 py-3 font-mono font-extrabold text-[#047857] dark:text-[#6ee7b7]">{fmt(r.after)}</td>
+                <td className={`px-4 py-3 font-mono ${r.python < r.after ? "font-extrabold text-[#b45309] dark:text-[#fbbf24]" : "text-muted"}`}>{fmt(r.python)}{r.python < r.after ? " 🏆" : ""}</td>
+                <td className="px-4 py-3 font-mono text-muted">{fmt(r.node)}</td>
+                <td className="px-5 py-3 font-mono font-bold">{(r.before / r.after).toFixed(1)}×</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[560px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Combined bench: fib(28) + loop 5M + list 1M", "Combined bench: fib(28) + loop 5M + list 1M")}</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Median", "Median")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMBINED_2026_12_27.map((r, i) => (
+              <tr key={r.program} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                <td className="px-5 py-3 font-bold">{r.program}</td>
+                <td className="px-5 py-3 font-mono">{fmt(r.median)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[0.92rem] text-muted">
+        {L("Honest reading: after the step Sydra compiled (0.071 s) beat Python (0.526 s) and Node (0.118 s) on this combined bench, but hand-written C (0.006 s) is still about 10× faster — Sydra values are dynamically typed and checked at run time, C/Rust values are not. “Faster than Rust” is not true today and is not claimed.",
+           "সৎ পাঠ: ধাপের পর এই combined bench-এ Sydra compiled (0.071 s) Python (0.526 s) ও Node (0.118 s)-কে হারিয়েছে, কিন্তু হাতে লেখা C (0.006 s) এখনো প্রায় 10× দ্রুত — Sydra-র value dynamically typed, run time-এ check হয়, C/Rust-এর হয় না। “Rust-এর চেয়ে দ্রুত” আজ সত্য নয়, দাবিও করা হয় না।")}
+      </p>
+
+      {/* Rust / Go — measuring, no invented numbers */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Sydra vs Rust vs Go — being measured", "Sydra বনাম Rust বনাম Go — মাপা হচ্ছে")}</h2>
+      <div className="mt-5 overflow-x-auto rounded-3xl border-2 border-dashed border-[#f59e0b] bg-[#fffbeb] shadow-[0_14px_36px_rgba(76,29,149,.07)] dark:bg-[#2a1f08]">
+        <table className="w-full min-w-[720px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line">
+              <th className="px-5 py-3.5 font-extrabold">{L("Sector", "Sector")}</th>
+              <th className="px-4 py-3.5 font-extrabold">Sydra compiled</th>
+              <th className="px-4 py-3.5 font-extrabold">Rust</th>
+              <th className="px-4 py-3.5 font-extrabold">Go</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Verdict", "রায়")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {NATIVE_2026_12_27.map((r) => (
+              <tr key={r.sector} className="border-b border-line/60 last:border-0">
+                <td className="px-5 py-3 font-bold whitespace-nowrap">{r.sector}</td>
+                <td className="px-4 py-3 font-mono">{fmt(r.after)}</td>
+                <td className="px-4 py-3 font-mono text-muted">{L("measuring…", "মাপা হচ্ছে…")}</td>
+                <td className="px-4 py-3 font-mono text-muted">{L("measuring…", "মাপা হচ্ছে…")}</td>
+                <td className="px-5 py-3 text-muted">{L("no claim until measured", "মাপা না হলে দাবি নয়")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[0.92rem] text-muted">
+        {L("Sydra column: 27 December local build above. Rust/Go columns fill in only with real measured numbers from the same machine and method — until then they stay empty on purpose.",
+           "Sydra column: উপরের 27 December local build। Rust/Go column শুধু একই machine ও method-এ সত্যিকারের মাপা সংখ্যা দিয়েই ভরবে — ততক্ষণ ইচ্ছে করেই খালি।")}
+      </p>
+
+      {/* 12-category suite */}
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("12 categories vs Python — 13 December 2026", "12 category বনাম Python — 13 December 2026")}</h2>
+      <p className="mt-3 max-w-[82ch] leading-[1.8]">
+        {L("An earlier, larger suite: compiled Sydra vs Python, same algorithm, median of 3, outputs verified. Sydra won 12 of 12; geometric-mean ratio 5.82×. Different day and program sizes from the sector table above — read each table on its own method.",
+           "আগের বড় suite: compiled Sydra বনাম Python, একই algorithm, median of 3, output যাচাই করা। Sydra 12-এর 12টিতেই জিতেছে; geometric-mean ratio 5.82×। উপরের sector table থেকে দিন ও program size আলাদা — প্রতিটি table নিজের method-এ পড়ুন।")}
+      </p>
+      <div className="mt-6 grid grid-cols-4 gap-3 max-[900px]:grid-cols-2">
+        {[
+          { big: "12 / 12", label: L("categories won vs Python", "category-তে Python-এর বিরুদ্ধে জয়") },
+          { big: "5.82×", label: L("geometric-mean ratio", "geometric-mean ratio") },
+          { big: "3.61 s", label: L("Sydra total median time", "Sydra-র মোট median সময়") },
+          { big: "16.42 s", label: L("Python total median time", "Python-এর মোট median সময়") },
+        ].map((st, i) => (
+          <motion.div key={st.big} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.45, delay: i * 0.08 }} className="rounded-2xl border border-line bg-card p-4 shadow-[0_10px_30px_rgba(76,29,149,.08)]">
+            <div className="bg-gradient-to-r from-iris-d to-iris bg-clip-text text-[1.9rem] leading-none font-extrabold text-transparent dark:from-[#bdb4f2] dark:to-iris">{st.big}</div>
+            <div className="mt-2 text-[0.88rem] leading-snug text-muted">{st.label}</div>
+          </motion.div>
+        ))}
+      </div>
+      {/* Head-to-head category chart, sorted by ratio; bar = log scale */}
+      <section className="mt-6 rounded-3xl border border-line bg-card p-6 shadow-[0_14px_36px_rgba(76,29,149,.07)] max-[700px]:p-4">
+        <h3 className="text-[1.15rem] font-extrabold">{L("Python head-to-head — how many times faster, per category", "Python মুখোমুখি — প্রতি category-তে কত গুণ দ্রুত")}</h3>
+        <p className="mt-1 text-[0.9rem] text-muted">{L("Longer bar = Sydra faster by more (log scale, sorted). Stars use the same formula as above.", "লম্বা bar = Sydra তত বেশি দ্রুত (log scale, সাজানো)। Star উপরের একই formula-তে।")}</p>
+        <div className="mt-5 space-y-3">
+          {[...TWELVE_2026_12_13].sort((x, y) => y.ratio - x.ratio).map((r) => (
+            <div key={r.category} className="grid grid-cols-[170px_minmax(0,1fr)_150px] items-center gap-3 max-[700px]:grid-cols-[118px_minmax(0,1fr)_104px]">
+              <span className="text-[0.92rem] font-bold">{r.category}</span>
+              <span className="h-5 overflow-hidden rounded-full bg-line/60">
+                <motion.span
+                  className="block h-full rounded-full bg-gradient-to-r from-[#7c3aed] via-iris to-[#22c55e] shadow-[0_0_12px_rgba(124,58,237,.35)]"
+                  initial={{ width: "2%" }}
+                  whileInView={{ width: `${Math.max(4, (Math.log10(r.ratio) / Math.log10(64.23)) * 100)}%` }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </span>
+              <span className="text-right whitespace-nowrap">
+                <span className="tracking-[0.03em] text-[#f59e0b]">{starText(r.ratio)}</span>{" "}
+                <b className="font-mono text-[0.92rem] text-[#047857] dark:text-[#6ee7b7]">{r.ratio.toFixed(2)}×</b>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 border-t border-line pt-3 text-[0.9rem] text-muted">
+          {L("Weakest here is still a win: dict ops 1.56×. On the newer 26 December sector run, dictionary lookups lose to Python — both results stay on this page.",
+             "এখানে সবচেয়ে দুর্বলটাও জয়: dict ops 1.56×। নতুন 26 December sector run-এ dictionary lookup Python-এর কাছে হারে — দুই ফলই এই page-এ আছে।")}
+        </p>
+      </section>
+      <div className="mt-5 overflow-x-auto rounded-3xl border border-line bg-card shadow-[0_14px_36px_rgba(76,29,149,.07)]">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[0.95rem]">
+          <thead>
+            <tr className="border-b border-line bg-[#f5f3ff] dark:bg-[#1e1a30]">
+              <th className="px-5 py-3.5 font-extrabold">{L("Category", "Category")}</th>
+              <th className="px-4 py-3.5 font-extrabold">Sydra compiled</th>
+              <th className="px-4 py-3.5 font-extrabold">Python</th>
+              <th className="px-5 py-3.5 font-extrabold">{L("Sydra faster by", "Sydra দ্রুত")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TWELVE_2026_12_13.map((r, i) => (
+              <tr key={r.category} className={`${i % 2 ? "bg-[#faf9ff] dark:bg-[#17142a]" : ""} border-b border-line/60 last:border-0`}>
+                <td className="px-5 py-3 font-bold whitespace-nowrap">{r.category}</td>
+                <td className="px-4 py-3 font-mono font-extrabold text-[#047857] dark:text-[#6ee7b7]">{fmt(r.sydra)}</td>
+                <td className="px-4 py-3 font-mono text-muted">{fmt(r.python)}</td>
+                <td className="px-5 py-3 font-mono font-bold">{r.ratio.toFixed(2)}×</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       {/* Speciality */}
       <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Where Sydra is strong — and where it is not yet", "Sydra কোথায় শক্তিশালী — আর কোথায় এখনো নয়")}</h2>
       <div className="mt-5 grid grid-cols-2 gap-5 max-[800px]:grid-cols-1">
@@ -205,7 +560,7 @@ export default function BenchmarksClient() {
           <ul className="mt-3 list-disc space-y-2.5 pl-5 leading-[1.7]">
             <li>{L("Startup 2.6 ms and a 22–47 KB native executable — no Python or Node runtime to install for the compiled program.", "Startup 2.6 ms আর 22–47 KB native executable — compiled program-এর জন্য Python/Node runtime লাগে না।")}</li>
             <li>{L("Recursion and string building: fib(28) in 23 ms, 30,000 appends in 8.6 ms (rope strings make concat cheap).", "Recursion ও string building: fib(28) 23 ms-এ, 30,000 append 8.6 ms-এ (rope string-এ concat সস্তা)।")}</li>
-            <li>{L("Familiar syntax from Python, JavaScript and Dart in one language, with null safety and optional packages (sydra add sydrapandas) instead of a heavy core.", "Python, JavaScript ও Dart-এর পরিচিত syntax এক language-এ, null safety সহ, ভারী core-এর বদলে optional package (sydra add sydrapandas)।")}</li>
+            <li>{L("Familiar powers from Python, JavaScript, Dart, Rust and Go in one language, with null safety and optional packages (sydra add sydrapandas) instead of a heavy core.", "Python, JavaScript, Dart, Rust ও Go-এর পরিচিত শক্তি এক language-এ, null safety সহ, ভারী core-এর বদলে optional package (sydra add sydrapandas)।")}</li>
             <li>{L("Safe mode for running untrusted code (the playground uses it).", "অবিশ্বস্ত code চালানোর জন্য safe mode (playground এটাই ব্যবহার করে)।")}</li>
           </ul>
         </section>
@@ -246,8 +601,8 @@ export default function BenchmarksClient() {
         </div>
         <p className="mt-4 max-w-[82ch] leading-[1.8]">
           {L(
-            "Machine: AMD EPYC 9D25, Linux x86_64 (shared-CPU VM). Python 3.12.3, Node.js v24.22.1, gcc 13.3.0, Sydra 0.1.0. Same algorithm in every language; outputs verified identical; 1 warmup + 5 measured runs; median wall time including process startup. Sources and raw runs live in the repository under benchmarks/sectors/.",
-            "Machine: AMD EPYC 9D25, Linux x86_64 (shared-CPU VM)। Python 3.12.3, Node.js v24.22.1, gcc 13.3.0, Sydra 0.1.0। প্রতিটি language-এ একই algorithm; output identical যাচাই করা; 1 warmup + 5 measured run; process startup সহ median wall time। Source ও raw run repository-র benchmarks/sectors/-এ আছে।",
+            "Machine: AMD EPYC 9D25, Linux x86_64 (shared-CPU VM). Python 3.12.3, Node.js v24.22.1, gcc 13.3.0, Sydra 0.1.0. Same algorithm in every language; outputs verified identical; 1 warmup + 5 measured runs; median wall time including process startup. Sources and raw runs live in the repository under benchmarks/sectors/. The 27 December native table (median of 7, local build) and the 13 December 12-category table (median of 3) each state their own date and method above; Rust/Go numbers will be added only when measured on this machine with this method.",
+            "Machine: AMD EPYC 9D25, Linux x86_64 (shared-CPU VM)। Python 3.12.3, Node.js v24.22.1, gcc 13.3.0, Sydra 0.1.0। প্রতিটি language-এ একই algorithm; output identical যাচাই করা; 1 warmup + 5 measured run; process startup সহ median wall time। Source ও raw run repository-র benchmarks/sectors/-এ আছে। 27 December native table (median of 7, local build) আর 13 December 12-category table (median of 3) প্রতিটির নিজের তারিখ ও method উপরে বলা আছে; Rust/Go সংখ্যা এই machine-এ এই method-এ মাপা হলেই যোগ হবে।",
           )}
         </p>
         <pre className={`${codeBlock} my-4`}><code>{`git clone https://github.com/researchersajid/sydra
