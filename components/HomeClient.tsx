@@ -220,16 +220,16 @@ export default function HomeClient() {
             <linearGradient id="beam-rust" gradientUnits="userSpaceOnUse" x1="870" y1="269" x2="500" y2="186">
               <stop offset="0" stopColor="#c2410c" /><stop offset="0.55" stopColor="#9a3412" /><stop offset="0.85" stopColor="#f97316" /><stop offset="1" stopColor="#7c2d12" />
             </linearGradient>
-            <linearGradient id="beam-go" gradientUnits="userSpaceOnUse" x1="500" y1="38" x2="500" y2="186">
-              <stop offset="0" stopColor="#0891b2" /><stop offset="0.55" stopColor="#0e7490" /><stop offset="0.85" stopColor="#22d3ee" /><stop offset="1" stopColor="#155e75" />
+            <linearGradient id="beam-go" gradientUnits="userSpaceOnUse" x1="630" y1="35" x2="500" y2="186">
+              <stop offset="0" stopColor="#0d9488" /><stop offset="0.55" stopColor="#0f766e" /><stop offset="0.85" stopColor="#2dd4bf" /><stop offset="1" stopColor="#134e4a" />
             </linearGradient>
             <linearGradient id="flow-rust" gradientUnits="userSpaceOnUse" x1="870" y1="269" x2="500" y2="186" spreadMethod="repeat">
               <stop offset="0" stopColor="#f97316" stopOpacity="0" /><stop offset="0.3" stopColor="#fdba74" stopOpacity="0.65" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="1" /><stop offset="0.7" stopColor="#fdba74" stopOpacity="0.65" /><stop offset="1" stopColor="#f97316" stopOpacity="0" />
               <animateTransform attributeName="gradientTransform" type="translate" values="370 83;0 0" dur="2.6s" begin="-0.4s" repeatCount="indefinite" />
             </linearGradient>
-            <linearGradient id="flow-go" gradientUnits="userSpaceOnUse" x1="500" y1="38" x2="500" y2="186" spreadMethod="repeat">
-              <stop offset="0" stopColor="#22d3ee" stopOpacity="0" /><stop offset="0.3" stopColor="#67e8f9" stopOpacity="0.65" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="1" /><stop offset="0.7" stopColor="#67e8f9" stopOpacity="0.65" /><stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
-              <animateTransform attributeName="gradientTransform" type="translate" values="0 -148;0 0" dur="2.6s" begin="-1.3s" repeatCount="indefinite" />
+            <linearGradient id="flow-go" gradientUnits="userSpaceOnUse" x1="630" y1="35" x2="500" y2="186" spreadMethod="repeat">
+              <stop offset="0" stopColor="#2dd4bf" stopOpacity="0" /><stop offset="0.3" stopColor="#5eead4" stopOpacity="0.65" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="1" /><stop offset="0.7" stopColor="#5eead4" stopOpacity="0.65" /><stop offset="1" stopColor="#2dd4bf" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="130 -151;0 0" dur="2.6s" begin="-1.3s" repeatCount="indefinite" />
             </linearGradient>
           </defs>
           <circle className="sydra-halo" cx="500" cy="186" r="96" fill="url(#sydra-halo)" />
@@ -258,7 +258,7 @@ export default function HomeClient() {
             <path className="beam-core" stroke="#e0f2fe" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-flow-glow" stroke="url(#flow-dart)" d="M870 51 C700 51 620 186 500 186" />
             <path className="beam-flow" stroke="url(#flow-dart)" d="M870 51 C700 51 620 186 500 186" />
-            <text className="beam-label" x="700" y="42" textAnchor="middle">{L("← structure", "← structure")}</text>
+            <text className="beam-label" x="768" y="42" textAnchor="middle">{L("← structure", "← structure")}</text>
           </g>
           <g className={`beam ${mergeKey === "rust" ? "on" : ""}`}>
             <path className="beam-under" stroke="#7c2d12" d="M870 269 C700 269 620 186 500 186" />
@@ -270,23 +270,23 @@ export default function HomeClient() {
             <text className="beam-label" x="700" y="278" textAnchor="middle">{L("← safety", "← safety")}</text>
           </g>
           <g className={`beam ${mergeKey === "go" ? "on" : ""}`}>
-            <path className="beam-under" stroke="#155e75" d="M500 38 C500 110 500 140 500 186" />
-            <path className="beam-glow" stroke="#67e8f9" d="M500 38 C500 110 500 140 500 186" />
-            <path className="beam-body" stroke="url(#beam-go)" d="M500 38 C500 110 500 140 500 186" />
-            <path className="beam-core" stroke="#ecfeff" d="M500 38 C500 110 500 140 500 186" />
-            <path className="beam-flow-glow" stroke="url(#flow-go)" d="M500 38 C500 110 500 140 500 186" />
-            <path className="beam-flow" stroke="url(#flow-go)" d="M500 38 C500 110 500 140 500 186" />
-            <text className="beam-label" x="548" y="100" textAnchor="middle">{L("teamwork ↓", "teamwork ↓")}</text>
+            <path className="beam-under" stroke="#134e4a" d="M630 35 C565 35 525 110 500 186" />
+            <path className="beam-glow" stroke="#5eead4" d="M630 35 C565 35 525 110 500 186" />
+            <path className="beam-body" stroke="url(#beam-go)" d="M630 35 C565 35 525 110 500 186" />
+            <path className="beam-core" stroke="#f0fdfa" d="M630 35 C565 35 525 110 500 186" />
+            <path className="beam-flow-glow" stroke="url(#flow-go)" d="M630 35 C565 35 525 110 500 186" />
+            <path className="beam-flow" stroke="url(#flow-go)" d="M630 35 C565 35 525 110 500 186" />
+            <text className="beam-label" x="592" y="92" textAnchor="middle">{L("teamwork ↙", "teamwork ↙")}</text>
           </g>
         </svg>
         {([["python", "Py", "Python", "left-[13%] top-[16%]", "text-[#211d2e]"],
            ["js", "JS", "JavaScript", "left-[13%] top-[84%]", "text-[#2a1e5c]"],
            ["dart", "Dart", "Dart", "left-[87%] top-[16%]", "text-[#07304a]"],
            ["rust", "Rust", "Rust", "left-[87%] top-[84%]", "text-[#431407]"],
-           ["go", "Go", "Go", "left-[50%] top-[12%]", "text-[#083344]"]] as const).map(([k, badge, name, pos, fg]) => (
+           ["go", "Go", "Go", "left-[63%] top-[11%]", "text-[#042f2e]"]] as const).map(([k, badge, name, pos, fg]) => (
           <div key={k} className={`absolute ${pos} -translate-x-1/2 -translate-y-1/2`}>
             <button type="button"
-              className={`orb ${k} flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full border-2 font-sans transition duration-200 hover:scale-110 focus-visible:scale-110 max-[700px]:h-[54px] max-[700px]:w-[54px] ${fg} ${mergeKey === k ? "scale-110 border-white shadow-[0_0_0_3px_#7c6cf0,0_14px_28px_rgba(33,29,46,.25)]" : "border-transparent"}`}
+              className={`orb ${k} flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full border-2 font-sans transition duration-200 hover:scale-110 focus-visible:scale-110 max-[700px]:h-[54px] max-[700px]:w-[54px] ${fg} ${mergeKey === k ? "scale-110 border-white shadow-[0_0_0_3px_#7c6cf0,0_14px_28px_rgba(33,29,46,.25)]" : "border-white/70 shadow-[0_10px_24px_rgba(33,29,46,.22)]"}`}
               onMouseEnter={() => setMergeKey(k)} onFocus={() => setMergeKey(k)} onClick={() => setMergeKey(k)}
               aria-pressed={mergeKey === k} title={name}>
               <span className="text-[1.02rem] leading-[1.05] font-black">{badge}</span>
