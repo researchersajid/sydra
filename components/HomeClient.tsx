@@ -72,12 +72,18 @@ function FwIcon({ k }: { k: string }) {
   if (k === "sydracli") return <svg {...c}><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></svg>;
   if (k === "sydravalidate") return <svg {...c}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>;
   if (k === "sydracache") return <svg {...c}><path d="M13 2.5 4.5 13.5H11L9.8 21.5 18.5 10H12z"/></svg>;
+  if (k === "sydravector") return <svg {...c}><circle cx="5" cy="19" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="19" cy="16" r="2"/><path d="M6.5 17.5 10.5 9M13.8 8.5l3.5 5.5M7 19h10"/></svg>;
+  if (k === "sydraqueue") return <svg {...c}><path d="M4 6h16M4 12h11M4 18h7"/><circle cx="19" cy="18" r="2.4"/><path d="M19 16.8V18l1 .7"/></svg>;
+  if (k === "sydracsv") return <svg {...c}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M15 4.5v15"/></svg>;
+  if (k === "sydralog") return <svg {...c}><path d="M6 3.5h9L19 7v13.5H6z"/><path d="M14.5 3.5V7.5H19M9 12h6M9 15.5h6"/></svg>;
   return <svg {...c}><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/><path d="M5 11.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/></svg>;
 }
 const fwAccents: Record<string, [string, string]> = {
   sydradb: ["#7c3aed", "#38bdf8"], sydraweb: ["#0284c7", "#2dd4bf"],
   sydracli: ["#d97706", "#e11d63"], sydravalidate: ["#65a30d", "#14b8a6"],
-  sydracache: ["#db2777", "#f59e0b"],
+  sydracache: ["#db2777", "#f59e0b"], sydravector: ["#6d28d9", "#ec4899"],
+  sydraqueue: ["#b45309", "#facc15"], sydracsv: ["#15803d", "#84cc16"],
+  sydralog: ["#334155", "#38bdf8"],
 };
 const fwRoles: Record<string, [string, string]> = {
   sydradb: ["Store & search data", "তথ্য রাখা ও খোঁজা"],
@@ -85,8 +91,19 @@ const fwRoles: Record<string, [string, string]> = {
   sydracli: ["Command-line tools", "Command tool"],
   sydravalidate: ["Check form/API data", "Form/API data যাচাই"],
   sydracache: ["Fast memory", "দ্রুত memory"],
+  sydravector: ["Meaning search + chunking", "অর্থ খোঁজা + chunking"],
+  sydraqueue: ["Priority job line", "গুরুত্ব অনুযায়ী কাজের লাইন"],
+  sydracsv: ["CSV tables", "CSV টেবিল"],
+  sydralog: ["Structured logs", "সাজানো log"],
 };
 
+function InstallIcon({ k }: { k: string }) {
+  const c = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+  if (k === "windows") return <svg {...c}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M6.5 6.8h.1M9.5 6.8h.1"/></svg>;
+  if (k === "source") return <svg {...c}><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg>;
+  if (k === "mobile") return <svg {...c}><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 18h3"/></svg>;
+  return <svg {...c}><rect x="3" y="4.5" width="18" height="13" rx="2"/><path d="M8.5 21h7M12 17.5V21M7 9l3 2.5L7 14M13 14.5h4"/></svg>;
+}
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
 const cardDetails: Record<string, CardDetail> = {
   memorise: { more: "Sydra has its own native style — short human words, a plain class, match — taught first, and it is the default. Coming from Python, JavaScript, Dart, Rust or Go, your familiar style works too: comprehensions, braces and arrows, typed declarations, Ok/Err visible errors, spawn/Channel teamwork. One coherent language underneath, whichever way you write it.", points: ["Sydra native style first — the default identity", "Python · JavaScript · Dart · Rust · Go styles all run", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
@@ -158,7 +175,7 @@ export default function HomeClient() {
   const installTouched = useRef(false);
   useEffect(() => {
     if (!os || installTouched.current) return;
-    setInstallTab(os === "windows" ? "windows" : os === "other" || os === "mobile" ? "source" : "linux");
+    setInstallTab(os === "windows" ? "windows" : os === "mobile" ? "mobile" : os === "other" ? "source" : "linux");
   }, [os]);
 
 
@@ -532,7 +549,7 @@ export default function HomeClient() {
         </motion.section>
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks">
-          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("One language · five building blocks", "এক ভাষা · পাঁচটি building block")}</p>
+          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("One language · nine building blocks", "এক ভাষা · নয়টি building block")}</p>
           <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
           <p className="max-w-[84ch] text-muted">{L("Pick one on the left — the real code and its real output appear on the right. Written in pure Sydra, running interpreted and compiled. Honest status: in development for the next release, not in today's 0.1.0 download yet.", "বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output দেখা যাবে। Pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই।")}</p>
           {(() => {
@@ -567,7 +584,7 @@ export default function HomeClient() {
                 </button>
                 );
               })}
-              <p className="fw-rail-note">{L("All five: pure Sydra · interpreted + compiled · in development", "পাঁচটিই: pure Sydra · interpreted + compiled · তৈরি হচ্ছে")}</p>
+              <p className="fw-rail-note">{L("All nine: pure Sydra · interpreted + compiled · in development", "নয়টিই: pure Sydra · interpreted + compiled · তৈরি হচ্ছে")}</p>
             </div>
             <div className="fw-panel" role="tabpanel" id="fw-panel" aria-labelledby={`fwtab-${fw.id}`}>
               <AnimatePresence mode="wait" initial={false}>
@@ -613,72 +630,172 @@ export default function HomeClient() {
           <p className="text-muted">{L("More detail on the", "আরও বিস্তারিত")} <Link href="/packages"><strong>{L("Packages page →", "Packages page-এ →")}</strong></Link></p>
         </motion.section>
 
-        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="install"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Install Sydra properly", "Sydra ঠিকমতো ইনস্টল করুন")}</h2>
-          <p className="max-w-[80ch] text-muted">{L("Linux: the standalone executable, no Python setup. Everyone else: the 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.", "Linux: standalone executable, Python setup লাগবে না। বাকি সবার জন্য 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; source থেকে চালাতে Python 3 লাগবে)। Compiled program-এর জন্য Python একদমই লাগে না।")}</p>
-          {os === "mobile" && (
-            <div className="mb-6 max-w-3xl rounded-2xl border border-[#d9d0f2] bg-white/70 px-5 py-4 shadow-[0_10px_30px_rgba(124,108,240,.16)] dark:border-ghostline dark:bg-white/5">
-              <p className="m-0 font-bold">{L("📱 You're on a phone or tablet", "📱 আপনি phone বা tablet-এ আছেন")}</p>
-              <p className="mt-1.5 mb-3 text-muted">{L("Sydra installs on a computer (Windows, Linux or Mac) — no download needed here. Try it right now in the browser, then install it on your computer later.", "Sydra computer-এ (Windows, Linux বা Mac) ইনস্টল হয় — এখানে download লাগবে না। এখনই browser-এ চালিয়ে দেখুন, পরে computer-এ ইনস্টল করুন।")}</p>
-              <Link className={btnPrimary} href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link>
-            </div>
-          )}
-          <p>
-            <a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>{L("⬇ Linux executable (8.9 MB, no Python needed)", "⬇ Linux executable (8.9 MB, Python লাগবে না)")}</a>
-            <a className={btnGhost} href="/sydra-source.zip" download>{L("⬇ Source code .zip (258 KB)", "⬇ Source code .zip (258 KB)")}</a>
-          </p>
-          <div className="mt-9 w-full max-w-5xl overflow-hidden rounded-3xl border border-[#453e6e] bg-obsidian shadow-[0_36px_80px_rgba(20,14,48,.38),0_0_44px_rgba(124,108,240,.22)]">
-            <div className="flex flex-wrap items-center gap-3.5 bg-night px-6 py-4 max-[700px]:px-4 max-[700px]:py-3">
-              <span className="inline-flex gap-2" aria-hidden="true"><i className="block h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="block h-3 w-3 rounded-full bg-[#febc2e]" /><i className="block h-3 w-3 rounded-full bg-[#28c840]" /></span>
-              <span className="font-mono text-[0.85rem] font-bold text-[#e9e5ff]">{installTab === "windows" ? "PowerShell" : "Terminal"}</span>
-              <div className="ml-auto flex flex-wrap justify-end gap-1.5 pr-1 max-[700px]:ml-0 max-[700px]:justify-start" role="tablist" aria-label={L("Operating system", "Operating system")}>
-                {([["linux", "🐧 Linux / macOS"], ["windows", "🪟 Windows"], ["source", bn ? "📦 সোর্স" : "📦 Source"]] as const).map(([k, label]) => (
-                  <button key={k} role="tab" aria-selected={installTab === k} onClick={() => { installTouched.current = true; setInstallTab(k); }}
-                    className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 text-[0.85rem] font-bold transition ${installTab === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{label}</button>
-                ))}
+        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="install">
+          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("Made for your machine", "আপনার machine-এর জন্যই")}</p>
+          <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Install Sydra properly", "Sydra ঠিকমতো ইনস্টল করুন")}</h2>
+          <p className="max-w-[84ch] text-muted">{L("Pick your system on the left — the exact command and download for it appear on the right. The page already chose the closest match for this device; you can switch any time.", "বাম থেকে আপনার system বাছুন — ডানে ঠিক সেই system-এর command আর download আসবে। এই device-এর জন্য কাছের match-টা page নিজেই বেছে রেখেছে; চাইলে বদলাতে পারবেন।")}</p>
+          {(() => {
+            const installOptions = [
+              { k: "linux", name: "Linux / macOS", role: L("One-line terminal install", "এক লাইনে terminal install"), accent: "#0284c7", accent2: "#2dd4bf", badge: os === "linux" || os === "macos" ? L("for this device", "এই device-এর জন্য") : "" },
+              { k: "windows", name: "Windows", role: L("PowerShell + installer", "PowerShell + installer"), accent: "#2563eb", accent2: "#7c3aed", badge: os === "windows" ? L("for this device", "এই device-এর জন্য") : "" },
+              { k: "source", name: L("Source", "সোর্স"), role: L("258 KB zip · Python 3", "258 KB zip · Python 3"), accent: "#d97706", accent2: "#e11d63", badge: os === "other" ? L("for this device", "এই device-এর জন্য") : "" },
+              ...(os === "mobile" ? [{ k: "mobile", name: L("Phone / tablet", "Phone / tablet"), role: L("Playground, no download", "Playground, download লাগবে না"), accent: "#65a30d", accent2: "#14b8a6", badge: L("for this device", "এই device-এর জন্য") }] : []),
+            ];
+            const active = installOptions.find((o) => o.k === installTab) ?? installOptions[0];
+            const choose = (k: string) => { installTouched.current = true; setInstallTab(k); };
+            return (
+          <div className="fw-stage install-stage" style={{ "--accent": active.accent, "--accent2": active.accent2 } as React.CSSProperties}>
+            <div className="fw-glow" aria-hidden="true" />
+            <div className="fw-rail" role="tablist" aria-label={L("Operating system", "Operating system")}>
+              {installOptions.map((o, idx) => {
+                const on = o.k === active.k;
+                return (
+                <button key={o.k} type="button" role="tab" id={`installtab-${o.k}`} aria-selected={on} aria-controls="install-panel"
+                  className={`fw-item${on ? " on" : ""}`} style={{ "--accent": o.accent } as React.CSSProperties}
+                  onClick={() => choose(o.k)} onMouseEnter={() => { if (window.matchMedia("(hover:hover)").matches) choose(o.k); }}
+                  onKeyDown={(e) => {
+                    if (!["ArrowDown","ArrowUp","ArrowRight","ArrowLeft"].includes(e.key)) return;
+                    e.preventDefault();
+                    const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+                    const next = installOptions[(idx + dir + installOptions.length) % installOptions.length];
+                    choose(next.k);
+                    document.getElementById(`installtab-${next.k}`)?.focus();
+                  }}>
+                  {on && <motion.span layoutId="install-pill" className="fw-pill" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }} aria-hidden="true" />}
+                  <span className="fw-item-icon" aria-hidden="true"><InstallIcon k={o.k} /></span>
+                  <span className="fw-item-text">
+                    <span className="fw-item-name">{o.name}{o.badge ? <em>{o.badge}</em> : null}</span>
+                    <span className="fw-item-role">{o.role}</span>
+                  </span>
+                  <span className="fw-item-arrow" aria-hidden="true">→</span>
+                </button>
+                );
+              })}
+              <div className="fw-rail-note">
+                <p className="m-0">{L("Today's public download is v0.1.0. Newer language and framework work is in development for the next release — it is not hidden inside this download.", "আজকের public download v0.1.0। নতুন language ও framework-এর কাজ পরের release-এর জন্য তৈরি হচ্ছে — এই download-এর ভেতরে লুকানো নেই।")}</p>
+                <a className="install-detected" href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
               </div>
             </div>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={installTab} initial={{ opacity: 0.85, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0.85, y: -6 }}
-                transition={{ duration: 0.2 }} className="px-7 py-6 text-[1.03rem] leading-[1.7] text-[#cfc9e8] [&_code]:text-lime max-[700px]:px-4 max-[700px]:py-4 max-[700px]:text-[0.97rem]">
-                {installTab === "linux" && <>
+            <div className="fw-panel install-panel" role="tabpanel" id="install-panel" aria-labelledby={`installtab-${active.k}`}>
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={active.k}
+                initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.992 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.996 }}
+                transition={{ duration: 0.28, ease: [0.22, 0.9, 0.28, 1] }}>
+                <div className="flex flex-wrap items-start gap-4">
+                  <span className="fw-panel-icon" aria-hidden="true"><InstallIcon k={active.k} /></span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="m-0 text-[1.55rem] leading-tight font-bold tracking-[-0.02em]">{active.name}<span className="fw-badge">v0.1.0</span></h3>
+                    <p className="mt-1.5 mb-0 max-w-[62ch] leading-relaxed text-muted">{active.role}</p>
+                  </div>
+                </div>
+                <div className="fw-window install-window">
+                  <div className="fw-window-head">
+                    <i className="bg-[#ff5f57]" /><i className="bg-[#febc2e]" /><i className="bg-[#28c840]" />
+                    <span className="ml-1 font-bold text-[#e9e5ff]">{active.k === "windows" ? "PowerShell" : active.k === "mobile" ? "Playground" : "Terminal"}</span>
+                    <span className="ml-auto text-lime">{L("copy · paste · Enter", "copy · paste · Enter")}</span>
+                  </div>
+                  <div className="install-body">
+                {active.k === "linux" && <>
                   <p className="mt-0">{bn ? <><strong className="text-white">এক লাইন</strong> — copy করে terminal-এ paste করুন, Enter চাপুন। নিজে নিজে download হবে, checksum যাচাই হবে, ইনস্টল হবে। Linux পাবে standalone executable (Python ছাড়া); macOS পাবে source install (Python 3 লাগবে, আসল Mac-এ পরীক্ষা হয়নি)।</> : <><strong className="text-white">One line</strong> — copy, paste in a terminal, press Enter. Downloads automatically, verifies the checksum, installs. Linux gets the standalone executable (no Python); macOS gets the source install (Python 3 required, untested on a real Mac).</>}</p>
                   <Cmd text="curl -fsSL https://sydra-lang.vercel.app/install.sh | sh" />
-                  <p>{bn ? <>তারপর <strong className="text-white">নতুন</strong> terminal খুলে Python-এর মতো যাচাই করুন:</> : <>Then open a <strong className="text-white">new</strong> terminal and verify, like Python:</>}</p>
+                  <p>{bn ? <>তারপর <strong className="text-white">নতুন</strong> terminal খুলে যাচাই করুন:</> : <>Then open a <strong className="text-white">new</strong> terminal and verify:</>}</p>
                   <Cmd text="sydra --version" />
                   <Cmd text="sydra run examples/hello.syd" />
                   <Cmd text="sydra repl" />
-                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>নিজে file নিতে চান? <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code> — <code>~/.local/bin</code>-এ ইনস্টল হবে (<code>/usr/local/bin</code>-এর জন্য <code>--system</code>)। 64-bit Linux, glibc 2.39+।</> : <>Prefer the file yourself? <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code> — installs to <code>~/.local/bin</code> (<code>--system</code> for <code>/usr/local/bin</code>). 64-bit Linux, glibc 2.39+.</>}</p>
+                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>নিজে file নিতে চান? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (8.9 MB)</a> — তারপর <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>। 64-bit Linux, glibc 2.39+। ARM/32-bit হলে source zip ব্যবহার করুন।</> : <>Prefer the file yourself? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (8.9 MB)</a> — then <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>. 64-bit Linux, glibc 2.39+. On ARM/32-bit, use the source zip.</>}</p>
                 </>}
-                {installTab === "windows" && <>
+                {active.k === "windows" && <>
                   <p className="mt-0">{bn ? <><strong className="text-white">এক লাইন</strong> — PowerShell-এ paste করে Enter চাপুন। <code>SydraSetup.exe</code> download হয়ে installer চলবে, <code>sydra</code> নিজে নিজে PATH-এ যোগ হবে। Python লাগবে না:</> : <><strong className="text-white">One line</strong> — paste in PowerShell, press Enter. It downloads <code>SydraSetup.exe</code> and runs the installer, which adds <code>sydra</code> to PATH automatically. No Python needed:</>}</p>
                   <Cmd text="irm https://sydra-lang.vercel.app/install.ps1 | iex" />
                   <p>{bn ? <>অথবা নিজে installer download করুন: <a className="font-bold text-lime underline" href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">⬇ SydraSetup.exe</a> — তারপর <strong className="text-white">নতুন</strong> CMD বা PowerShell খুলে যাচাই করুন:</> : <>Or download the installer yourself: <a className="font-bold text-lime underline" href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">⬇ SydraSetup.exe</a> — then open a <strong className="text-white">new</strong> CMD or PowerShell and verify:</>}</p>
                   <Cmd text="sydra --version" />
                   <Cmd text="sydra repl" />
-                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>সৎ অবস্থা: Windows installer unsigned, তাই প্রথমবার SmartScreen “unknown publisher” দেখাতে পারে। Source থেকে চালাতে চাইলে <code>sydra-source.zip</code> unzip করে <code>{"sydra.bat run examples\\hello.syd"}</code> চালান (Python 3 লাগবে)।</> : <>Honest status: the Windows installer is unsigned, so SmartScreen may show “unknown publisher” the first time. Prefer source? Unzip <code>sydra-source.zip</code> and run <code>{"sydra.bat run examples\\hello.syd"}</code> (Python 3 required from source).</>}</p>
+                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>সৎ অবস্থা: Windows installer unsigned, তাই প্রথমবার SmartScreen “unknown publisher” দেখাতে পারে।</> : <>Honest status: the Windows installer is unsigned, so SmartScreen may show “unknown publisher” the first time.</>}</p>
                 </>}
-                {installTab === "source" && <>
+                {active.k === "source" && <>
                   <p className="mt-0">{bn ? <>Plain text, 38টি file, 258 KB zip। Source থেকে চালাতে <strong className="text-white">Python 3</strong> লাগবে:</> : <>Plain text, 38 files in a 258 KB zip. Needs <strong className="text-white">Python 3</strong> to run from source:</>}</p>
+                  <p><a className="font-bold text-lime underline" href="/sydra-source.zip" download>{L("⬇ Source code .zip (258 KB)", "⬇ Source code .zip (258 KB)")}</a></p>
                   <Cmd text="unzip sydra-source.zip && cd sydra" />
                   <Cmd text="./install.sh" />
                   <Cmd text="sydra --version" />
                   <Cmd text="sydra run examples/hello.syd" />
-                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>REPL-এ লাইন ধরে ধরে code চেষ্টা করা যায়। <code>sydra compile app.syd</code> দিয়ে standalone executable বানান (Windows: <code>sydra.bat compile app.syd</code>) — ফলাফলের জন্য Python লাগবে না।</> : <>The REPL tries code line by line. Compile a standalone executable with <code>sydra compile app.syd</code> (Windows: <code>sydra.bat compile app.syd</code>) — the result needs no Python.</>}</p>
+                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>REPL-এ লাইন ধরে ধরে code চেষ্টা করা যায়। <code>sydra compile app.syd</code> দিয়ে standalone executable বানান — ফলাফলের জন্য Python লাগবে না।</> : <>The REPL tries code line by line. Compile a standalone executable with <code>sydra compile app.syd</code> — the result needs no Python.</>}</p>
                 </>}
+                {active.k === "mobile" && <>
+                  <p className="mt-0">{L("Sydra installs on a computer (Windows, Linux or Mac) — no download needed here. Try it right now in the browser, then install it on your computer later.", "Sydra computer-এ (Windows, Linux বা Mac) ইনস্টল হয় — এখানে download লাগবে না। এখনই browser-এ চালিয়ে দেখুন, পরে computer-এ ইনস্টল করুন।")}</p>
+                  <p className="mb-0"><Link className={btnPrimary} href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link></p>
+                </>}
+                  </div>
+                </div>
               </motion.div>
-            </AnimatePresence>
+              </AnimatePresence>
+            </div>
           </div>
+            );
+          })()}
         </motion.section>
 
-        <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Honest limits", "সৎ সীমাবদ্ধতা")}</h2>
-          <p>{bn ? <>Sydra এখনো নতুন, এই page বাড়িয়ে বলবে না: আজকের 0.1.0 download-এ interpreted Sydra Python-এর চেয়ে দ্রুত নয়, compiled mode-এ <code>async</code> এখনো নেই (interpreted-এ সত্যিকারের concurrent), আসল Mac-এ macOS পরীক্ষা হয়নি, package registry নতুন (এখন পর্যন্ত তিনটি package — <code>sydra add sydrapandas</code> চেষ্টা করুন — version pinning বা অন্যের publish এখনো নেই), আর debugger এখনো নেই। পুরো তালিকা <Link href="/docs#limits">documentation</Link>-এ।</> : <>Sydra is young, and this page will not oversell it: in today’s 0.1.0 download, interpreted Sydra is not faster than Python, and <code>async</code> is interpreted-only for now (truly concurrent there; compiled mode rejects it clearly), macOS is untested on a real Mac, the package registry is young (three packages so far — try <code>sydra add sydrapandas</code> — no version pinning or publishing by others yet), and there is no debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</>}</p></motion.section>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="limits">
+          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("No overselling", "বাড়িয়ে বলা নয়")}</p>
+          <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Honest limits — where Sydra really is", "সৎ সীমাবদ্ধতা — সাইডরা আসলে যেখানে আছে")}</h2>
+          <p className="max-w-[84ch] text-muted">{L("Two different things live on this page, and they must not be mixed: today's public v0.1.0 download, and newer work in development for the next release.", "এই page-এ দুটো আলাদা জিনিস আছে, মেশানো যাবে না: আজকের public v0.1.0 download, আর পরের release-এর জন্য তৈরি হওয়া নতুন কাজ।")}</p>
+          <div className="limit-stage">
+            {[
+              [L("Public today: v0.1.0", "আজ public: v0.1.0"), L("Interpreted Sydra in the download is not faster than Python. The registry has three packages (SydraPandas, SydraNumPy, SydraJSON); no version pinning or publishing by others yet, and no debugger.", "Download-এর interpreted Sydra Python-এর চেয়ে দ্রুত নয়। Registry-তে তিনটি package (SydraPandas, SydraNumPy, SydraJSON); version pinning বা অন্যের publish এখনো নেই, debugger-ও নেই।")],
+              [L("Next release: still in development", "পরের release: এখনো তৈরি হচ্ছে"), L("Plain-class simplification, direct LLVM work and the nine frameworks above (including SydraVector, SydraQueue, SydraCSV and SydraLog) are local development work — not in today's download, with no release date promised here.", "Plain-class সহজ করা, direct LLVM কাজ আর উপরের নয়টি framework (SydraVector, SydraQueue, SydraCSV, SydraLog সহ) local development কাজ — আজকের download-এ নেই, এখানে release-এর তারিখও প্রতিশ্রুত নয়।")],
+              [L("Compiler dependency is not zero yet", "Compiler-এর dependency এখনো শূন্য নয়"), L("Compiled programs run on their own, but the compiler itself still runs on Python. Direct Sydra-to-LLVM covers a growing subset; uncovered features use the full compiler path or fail with a clear error — never a silent wrong result.", "Compiled program নিজে নিজে চলে, কিন্তু compiler নিজে এখনো Python-এ চলে। সরাসরি Sydra-to-LLVM ক্রমে বাড়তে থাকা অংশ cover করে; বাকি feature full compiler path-এ যায় বা পরিষ্কার error দেয় — চুপচাপ ভুল ফল কখনো নয়।")],
+              [L("Speed: measured, not promised", "গতি: মাপা, প্রতিশ্রুত নয়"), L("In the latest local 8-sector suite on one shared Linux VM, default Sydra was ahead of Rust in 8/8 sectors and direct mode in 7/8 (direct list operations still lost). That is one small suite, not “faster than Rust” in general — and Windows speed is still unmeasured.", "সর্বশেষ local 8-sector পরীক্ষায় এক shared Linux VM-এ default Sydra Rust-এর চেয়ে 8/8 sector-এ এগিয়ে ছিল, direct mode 7/8-এ (direct list এখনো হেরেছে)। এটা একটা ছোট পরীক্ষা, সাধারণভাবে “Rust-এর চেয়ে fast” নয় — Windows-এর গতিও এখনো মাপা হয়নি।")],
+              [L("Platforms", "Platform"), L("The Windows installer is unsigned (SmartScreen may warn), macOS is untested on a real Mac, and ARM/32-bit systems use the source zip instead of a native build.", "Windows installer unsigned (SmartScreen সতর্ক করতে পারে), আসল Mac-এ macOS পরীক্ষা হয়নি, আর ARM/32-bit system-এ native build-এর বদলে source zip লাগবে।")],
+              [L("Frameworks are small on purpose", "Frameworkগুলো ইচ্ছে করেই ছোট"), L("SydraDB, SydraVector, SydraQueue, SydraCache and SydraLog keep data in memory; SydraVector has no embedding model or HNSW index inside. Each framework panel above states its own limit.", "SydraDB, SydraVector, SydraQueue, SydraCache আর SydraLog data memory-তে রাখে; SydraVector-এর ভেতরে embedding model বা HNSW index নেই। উপরে প্রতিটি framework panel-এ নিজের সীমা লেখা আছে।")],
+            ].map(([title, body], i) => (
+              <motion.div key={title} className="limit-row"
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }} transition={{ delay: i * 0.05, duration: 0.35 }}>
+                <span className="limit-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <div><h3>{title}</h3><p>{body}</p></div>
+              </motion.div>
+            ))}
+          </div>
+          <p className="text-muted">{L("Full list in the", "পুরো তালিকা")} <Link href="/docs#limits"><strong>{L("documentation →", "documentation-এ →")}</strong></Link></p>
+        </motion.section>
 
-        <motion.section {...inView} className="my-10 -mx-[clamp(16px,4vw,48px)] max-[700px]:my-8 rounded-3xl border border-line bg-card px-[clamp(20px,4vw,48px)] py-8 text-center text-ink shadow-[0_1px_2px_rgba(33,29,46,.05),0_16px_40px_rgba(33,29,46,.07)] max-[700px]:px-5 max-[700px]:py-7 dark:shadow-[0_1px_2px_rgba(0,0,0,.3),0_18px_44px_rgba(0,0,0,.35)]"><h2 className="text-[1.8rem] leading-tight font-bold max-[700px]:text-[1.5rem] tracking-[-0.02em]">{L("Curious what is inside?", "ভেতরে কী আছে জানতে চান?")}</h2>
-          <p className="mx-auto mt-2 max-w-2xl text-[1rem] leading-relaxed text-muted">{L("Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.", "এক মিনিটে ইনস্টল করুন, অথবা playground খুলে একটা সংখ্যা বদলে Run চাপুন। ভাষা বিচারের সবচেয়ে দ্রুত উপায় এটাই।")}</p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 max-[700px]:flex-col max-[700px]:items-stretch">
-            <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
-            <Link className={btnGhost} href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link>
-            <Link className={btnGhost} href="/tutorial">{L("Read the Tutorial", "টিউটোরিয়াল পড়ুন")}</Link>
+        <motion.section {...inView} className="inside-stage" id="inside">
+          <div className="inside-glow" aria-hidden="true" />
+          <div className="inside-copy">
+            <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-[#bdb4f2] uppercase">{L("Five powers · one short language", "পাঁচ শক্তি · এক ছোট ভাষা")}</p>
+            <h2>{L("Curious what is inside?", "ভেতরে কী আছে জানতে চান?")}</h2>
+            <p className="inside-lead">{L("Python's ease, JavaScript's flow, Dart's structure, Rust's safety and Go's teamwork — with Sydra's own native style first. Less writing, more work, and no ceremony before your first result.", "Python-এর সহজতা, JavaScript-এর flow, Dart-এর structure, Rust-এর safety আর Go-র teamwork — সবার আগে Sydra-র নিজের native style। কম লেখা, বেশি কাজ, প্রথম ফলের আগে কোনো আনুষ্ঠানিকতা নয়।")}</p>
+            <div className="inside-logos" aria-label="Python, JavaScript, Dart, Rust, Go">
+              {(["python", "js", "dart", "rust", "go"] as const).map((k) => <span key={k}><LangIcon k={k} /></span>)}
+              <b aria-hidden="true">→</b><span className="inside-sydra"><LangIcon k="native" /></span>
+            </div>
+            <ul className="inside-points">
+              <li><b>{L("Plain class, no extra word", "Plain class, বাড়তি শব্দ নয়")}</b><span>{L("In development: class Student { name; age; } gets its constructor, equality and readable print automatically — data is optional, never required.", "তৈরি হচ্ছে: class Student { name; age; } লিখলেই constructor, equality আর সুন্দর print নিজে নিজে — data optional, কখনো বাধ্যতামূলক নয়।")}</span></li>
+              <li><b>{L("Nine frameworks growing", "নয়টি framework বাড়ছে")}</b><span>{L("Database, web, CLI, validation, cache, vector search with chunking, job queue, CSV and structured logs — labelled in development for the next release.", "Database, web, CLI, validation, cache, chunking সহ vector search, job queue, CSV আর সাজানো log — পরের release-এর জন্য in development বলে চিহ্নিত।")}</span></li>
+              <li><b>{L("Direct to LLVM, honestly measured", "সরাসরি LLVM, সৎভাবে মাপা")}</b><span>{L("A growing direct Sydra-to-LLVM path beside the full compiler. Latest local suite: ahead of Rust in most sectors, direct list still behind, Windows still to measure.", "Full compiler-এর পাশে বাড়তে থাকা সরাসরি Sydra-to-LLVM পথ। সর্বশেষ local পরীক্ষায় বেশিরভাগ sector-এ Rust-এর এগিয়ে, direct list এখনো পিছিয়ে, Windows মাপা বাকি।")}</span></li>
+            </ul>
+            <div className="inside-actions">
+              <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
+              <Link className={btnGhostHero} href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link>
+              <Link className={btnGhostHero} href="/tutorial">{L("Read the Tutorial", "টিউটোরিয়াল পড়ুন")}</Link>
+            </div>
+          </div>
+          <div className="inside-window" aria-label={L("Plain class example", "Plain class-এর উদাহরণ")}>
+            <div className="fw-window-head">
+              <i className="bg-[#ff5f57]" /><i className="bg-[#febc2e]" /><i className="bg-[#28c840]" />
+              <span className="ml-1 font-bold text-[#e9e5ff]">student.syd</span>
+              <span className="ml-auto text-lime">{L("next release · in development", "পরের release · তৈরি হচ্ছে")}</span>
+            </div>
+            <pre className="fw-code"><code>{`class Student { name; age; }
+
+var s = Student("Rahim", 20);
+print(s);
+print(s == Student("Rahim", 20));`}</code></pre>
+            <div className="fw-out"><span className="fw-out-label">OUTPUT</span><pre>{`Student(name: Rahim, age: 20)
+true`}</pre></div>
+            <p className="inside-note">{L("Real output from the current development engine. Today's public v0.1.0 download is the one installed above.", "বর্তমান development engine-এর আসল output। উপরে ইনস্টল হওয়াটা আজকের public v0.1.0 download।")}</p>
           </div>
         </motion.section>
       </main>
