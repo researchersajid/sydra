@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { codeBlock, outBlock, page } from "@/lib/ui";
-import { frameworks } from "@/lib/data";
+import { frameworks, libraryPackages, type EcosystemItem } from "@/lib/data";
 
 // pub.dev-style package index for Sydra. Data mirrors the live registry
 // (public/registry/index.json); examples below were run with the real
@@ -101,6 +101,13 @@ export default function PackagesClient() {
       [p.name, p.display, p.descEn, ...p.tags].join(" ").toLowerCase().includes(q),
     );
   }, [query]);
+  const shownDev = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return libraryPackages;
+    return libraryPackages.filter((p) =>
+      [p.id, p.name, p.descEn, "package library"].join(" ").toLowerCase().includes(q),
+    );
+  }, [query]);
 
   async function copy(text: string) {
     try {
@@ -120,6 +127,36 @@ export default function PackagesClient() {
     </button>
   );
 
+  const ecoCard = (fw: EcosystemItem) => (
+    <article key={fw.id} className="card icard flex flex-col rounded-[22px] p-6 max-[700px]:p-5">
+      <div className="relative z-[1] flex flex-wrap items-center gap-3">
+        <span className="cardicon flex-none" aria-hidden="true">{fw.icon}</span>
+        <h3 className="m-0 text-[1.35rem] leading-tight font-extrabold tracking-[-0.02em]">{fw.name}<span className="text-lime">.</span></h3>
+      </div>
+      <p className="relative z-[1] mt-3">
+        <span className={`rounded-full px-2.5 py-0.5 font-mono text-[0.78rem] font-bold ${fw.kind === "framework" ? "bg-[#4c1d95] text-white" : "bg-[#365314] text-[#bef264]"}`}>
+          {fw.kind === "framework" ? L("Framework", "Framework") : L("Package / library", "Package / library")} · v{fw.version} · {L("in development", "তৈরি হচ্ছে")}
+        </span>
+      </p>
+      <p className="relative z-[1] mt-3 leading-[1.7] text-muted">{bn ? fw.descBn : fw.descEn}</p>
+      <ul className="relative z-[1] mt-3 mb-0 list-none space-y-1.5 p-0">
+        {(bn ? fw.pointsBn : fw.pointsEn).map((pt) => (
+          <li key={pt} className="flex gap-2 text-[0.93rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
+        ))}
+      </ul>
+      <p className="relative z-[1] mt-4 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+        {L("Import (next release)", "Import (পরের release-এ)")}
+      </p>
+      <code className="relative z-[1] block overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.92rem] whitespace-nowrap text-[#e9e5ff]">{fw.importLine}</code>
+      <details className="relative z-[1] mt-4">
+        <summary className="cursor-pointer font-bold text-iris-d dark:text-[#bdb4f2]">{L("Example + verified output", "উদাহরণ + verified output")}</summary>
+        <pre className={`${codeBlock} mt-3`}><code>{fw.code}</code></pre>
+        <pre className={`${outBlock} mt-3`}><code>{fw.out}</code></pre>
+      </details>
+      <p className="relative z-[1] mt-3 mb-0 text-[0.9rem] leading-relaxed text-muted">{bn ? fw.limitBn : fw.limitEn}</p>
+    </article>
+  );
+
   return (
     <main className={page}>
       <h1 className="my-[0.4em] text-[clamp(2.3rem,6vw,3.8rem)] leading-[1.08] font-extrabold tracking-[-0.03em]">
@@ -127,8 +164,8 @@ export default function PackagesClient() {
       </h1>
       <p className="max-w-[78ch] text-[1.1rem] leading-[1.75] text-muted">
         {L(
-          "Libraries for Sydra, in one place — like pub.dev for Dart. Install a package with sydra add, pip or uv, then import it in VS Code or any editor exactly like Python. sydra add downloads are SHA-256 verified and install to ~/.sydra/packages/; pip/uv install the same pure-Sydra source into site-packages.",
-          "Sydra-র library গুলো এক জায়গায় — Dart-এর pub.dev-এর মতো। sydra add, pip বা uv দিয়ে package install করুন, তারপর VS Code বা যেকোনো editor-এ Python-এর মতোই import করুন। sydra add-এর download SHA-256 verified, install হয় ~/.sydra/packages/-এ; pip/uv একই pure-Sydra source site-packages-এ install করে।",
+          "Packages are libraries you import for one job — like pub.dev for Dart. Three are published today (install with sydra add, pip or uv); seven more packages and two real frameworks are in development below, clearly labelled. A framework is different: it gives your app its structure — SydraWeb for web/API, SydraCLI for command tools. sydra add downloads are SHA-256 verified and install to ~/.sydra/packages/; pip/uv install the same pure-Sydra source into site-packages.",
+          "Package হলো এক কাজের জন্য import করা library — Dart-এর pub.dev-এর মতো। আজ তিনটি published (sydra add, pip বা uv দিয়ে install); আরও সাতটি package আর দুটি আসল framework নিচে তৈরি হচ্ছে বলে স্পষ্ট চিহ্নিত। Framework আলাদা: app-কে কাঠামো দেয় — web/API-র জন্য SydraWeb, command tool-এর জন্য SydraCLI। sydra add-এর download SHA-256 verified, install হয় ~/.sydra/packages/-এ; pip/uv একই pure-Sydra source site-packages-এ install করে।",
         )}
       </p>
 
@@ -137,16 +174,20 @@ export default function PackagesClient() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={L("Search packages… (pandas, arrays, json)", "Package খুঁজুন… (pandas, arrays, json)")}
+          placeholder={L("Search packages… (pandas, database, vector, csv)", "Package খুঁজুন… (pandas, database, vector, csv)")}
           aria-label={L("Search packages", "Package খুঁজুন")}
           className="w-full bg-transparent text-[1.05rem] outline-none placeholder:text-muted"
         />
         <span className="shrink-0 rounded-full bg-iris px-3 py-1 text-[0.8rem] font-bold text-white">
-          {shown.length} / {PACKAGES.length}
+          {shown.length + shownDev.length} / {PACKAGES.length + libraryPackages.length}
         </span>
       </div>
 
-      <div className="mt-8 grid gap-6">
+      <h2 className="mt-10 text-[1.9rem] leading-tight font-extrabold tracking-[-0.02em]">
+        {L("Published packages", "Published package")} <span className="text-lime">.</span>
+        <span className="ml-3 align-middle font-mono text-[0.82rem] font-bold text-muted">{L("3 · install today", "৩টি · আজই install")}</span>
+      </h2>
+      <div className="mt-6 grid gap-6">
         {shown.map((p) => (
           <article
             key={p.name}
@@ -234,53 +275,51 @@ export default function PackagesClient() {
             </div>
           </article>
         ))}
-        {shown.length === 0 && (
+        {shown.length === 0 && shownDev.length === 0 && (
           <p className="rounded-2xl border border-line bg-card p-6 text-muted">
             {L(
-              "No package matches that search yet. There are 3 packages today — try “pandas”, “numpy” or “json”.",
-              "ওই search-এ এখনো কোনো package মেলেনি। আজ ৩টা package আছে — “pandas”, “numpy” বা “json” চেষ্টা করুন।",
+              "No package matches that search yet. Try “pandas”, “database”, “vector” or “csv”.",
+              "ওই search-এ এখনো কোনো package মেলেনি। “pandas”, “database”, “vector” বা “csv” চেষ্টা করুন।",
             )}
           </p>
         )}
       </div>
 
-      <section className="mt-12" id="frameworks">
+      <section className="mt-14" id="packages-in-development">
         <h2 className="text-[1.9rem] leading-tight font-extrabold tracking-[-0.02em]">
-          {L("Frameworks in development", "তৈরি হচ্ছে এমন framework")} <span className="text-lime">.</span>
+          {L("Packages in development", "তৈরি হচ্ছে এমন package")} <span className="text-lime">.</span>
+          <span className="ml-3 align-middle font-mono text-[0.82rem] font-bold text-muted">{L("7 libraries · next release", "৭টি library · পরের release")}</span>
         </h2>
         <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">
           {L(
-            "A database, web framework, CLI builder, validation and cache — pure Sydra, interpreted and compiled. Honest status: built and tested locally for the next release; they are not in today's 0.1.0 download, registry or PyPI yet, so there is no install command for them today. Examples and outputs below are real, run on the current engine.",
-            "Database, web framework, CLI builder, validation আর cache — pure Sydra, interpreted ও compiled। সৎ অবস্থা: পরের release-এর জন্য local-এ তৈরি ও test করা; আজকের 0.1.0 download, registry বা PyPI-তে এখনো নেই, তাই আজ এগুলোর install command নেই। নিচের উদাহরণ ও output আসল, বর্তমান engine-এ চালানো।",
+            "Libraries you will import for one job each — database, validation, cache, vector search with chunking, job queue, CSV and structured logs. Pure Sydra, interpreted and compiled. Honest status: built and tested locally for the next release; not in today's 0.1.0 download, registry or PyPI yet, so there is no install command for them today. Examples and outputs are real, run on the current development engine.",
+            "প্রতিটি এক কাজের জন্য import করা library — database, validation, cache, chunking সহ vector search, job queue, CSV আর সাজানো log। Pure Sydra, interpreted ও compiled। সৎ অবস্থা: পরের release-এর জন্য local-এ তৈরি ও test করা; আজকের 0.1.0 download, registry বা PyPI-তে এখনো নেই, তাই আজ install command নেই। উদাহরণ ও output আসল, বর্তমান development engine-এ চালানো।",
+          )}
+        </p>
+        {shownDev.length > 0 ? (
+          <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {shownDev.map(ecoCard)}
+          </div>
+        ) : (
+          <p className="mt-6 rounded-2xl border border-line bg-card p-6 text-muted">
+            {L("No in-development package matches that search.", "ওই search-এ তৈরি হওয়া কোনো package মেলেনি।")}
+          </p>
+        )}
+      </section>
+
+      <section className="mt-14" id="frameworks">
+        <h2 className="text-[1.9rem] leading-tight font-extrabold tracking-[-0.02em]">
+          {L("Frameworks in development", "তৈরি হচ্ছে এমন framework")} <span className="text-lime">.</span>
+          <span className="ml-3 align-middle font-mono text-[0.82rem] font-bold text-muted">{L("2 · app structure", "২টি · app-এর কাঠামো")}</span>
+        </h2>
+        <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">
+          {L(
+            "Only these two are frameworks, because they give your app its structure and call your code: SydraWeb routes website/API requests to your handlers, and SydraCLI parses commands and options for your tool. Everything above is a package/library you import and call yourself. Same honest status: in development for the next release, no install command today.",
+            "শুধু এই দুটিই framework, কারণ এরা app-কে কাঠামো দেয় আর আপনার code-কে ডাকে: SydraWeb website/API request আপনার handler-এ পাঠায়, SydraCLI আপনার tool-এর command ও option parse করে। উপরের সবই package/library — আপনি import করে নিজে ডাকেন। একই সৎ অবস্থা: পরের release-এর জন্য তৈরি হচ্ছে, আজ install command নেই।",
           )}
         </p>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          {frameworks.map((fw) => (
-            <article key={fw.id} className="card icard rounded-[22px] p-6 max-[700px]:p-5">
-              <div className="relative z-[1] flex flex-wrap items-center gap-3">
-                <span className="cardicon flex-none" aria-hidden="true">{fw.icon}</span>
-                <h3 className="m-0 text-[1.45rem] leading-tight font-extrabold tracking-[-0.02em]">{fw.name}<span className="text-lime">.</span></h3>
-                <span className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[0.82rem] font-bold text-muted">
-                  {fw.id} · v{fw.version} · {L("in development", "তৈরি হচ্ছে")}
-                </span>
-              </div>
-              <p className="relative z-[1] mt-3 leading-[1.75] text-muted">{bn ? fw.descBn : fw.descEn}</p>
-              <ul className="relative z-[1] mt-3 mb-0 list-none space-y-1.5 p-0">
-                {(bn ? fw.pointsBn : fw.pointsEn).map((pt) => (
-                  <li key={pt} className="flex gap-2 text-[0.94rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
-                ))}
-              </ul>
-              <p className="relative z-[1] mt-4 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
-                {L("Import (next release)", "Import (পরের release-এ)")}
-              </p>
-              <code className="relative z-[1] block overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">{fw.importLine}</code>
-              <p className="relative z-[1] mt-4 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">{L("Example", "উদাহরণ")}</p>
-              <pre className={`${codeBlock} relative z-[1]`}><code>{fw.code}</code></pre>
-              <p className="relative z-[1] mt-3 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">{L("Output (verified)", "Output (verified)")}</p>
-              <pre className={`${outBlock} relative z-[1]`}><code>{fw.out}</code></pre>
-              <p className="relative z-[1] mt-3 mb-0 text-[0.9rem] leading-relaxed text-muted">{bn ? fw.limitBn : fw.limitEn}</p>
-            </article>
-          ))}
+          {frameworks.map(ecoCard)}
         </div>
       </section>
 
@@ -340,8 +379,8 @@ export default function PackagesClient() {
           </li>
           <li>
             {L(
-              "Honest limits: only 3 packages so far, all by Sydra's creator. No publishing by others and no version pinning yet — the registry is young and growing.",
-              "সত্যি সীমা: এখন পর্যন্ত মাত্র ৩টা package, সবই Sydra-র creator-এর। অন্য কারো publish করা বা version pinning এখনো নেই — registry নতুন, বাড়ছে।",
+              "Honest limits: 3 packages published today, 7 packages and 2 frameworks in development — all by Sydra's creator. No publishing by others and no version pinning yet — the registry is young and growing.",
+              "সত্যি সীমা: আজ ৩টা package published, ৭টা package ও ২টা framework তৈরি হচ্ছে — সবই Sydra-র creator-এর। অন্য কারো publish করা বা version pinning এখনো নেই — registry নতুন, বাড়ছে।",
             )}
           </li>
         </ul>

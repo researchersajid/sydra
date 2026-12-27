@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { btnGhost, btnGhostHero, btnPrimary, chip, chipOn, codeBlock, wrap } from "@/lib/ui";
-import { frameworks, heroDemos, styleDemos } from "@/lib/data";
+import { ecosystem, frameworks, heroDemos, libraryPackages, styleDemos } from "@/lib/data";
 import { downloadFor, useVisitorSystem } from "@/lib/os";
 import { chrome, useLang } from "@/lib/i18n";
 
@@ -111,7 +111,7 @@ const cardDetails: Record<string, CardDetail> = {
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
   light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["258 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
-  learn: { more: "Nineteen tutorial chapters walk from your first program to classes, data and packages — every chapter has a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["19 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
+  learn: { more: "Twenty tutorial chapters walk from your first program to plain classes, data, packages, two frameworks and seven new packages in development — runnable chapters have a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["20 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
 };
 
 const cardDetailsBn: Record<string, CardDetail> = {
@@ -120,7 +120,7 @@ const cardDetailsBn: Record<string, CardDetail> = {
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
   light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["258 KB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
-  learn: { more: "উনিশটি tutorial chapter প্রথম program থেকে class, data ও package পর্যন্ত নিয়ে যায় — প্রতিটি chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["19টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
+  learn: { more: "বিশটি tutorial chapter প্রথম program থেকে plain class, data, package, দুটি framework ও তৈরি হওয়া সাতটি নতুন package পর্যন্ত নিয়ে যায় — চালানো যায় এমন chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["20টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
 };
 
 export function CopyButton({ text }: { text: string }) {
@@ -164,7 +164,7 @@ export default function HomeClient() {
   const [styleKey, setStyleKey] = useState("native");
   const [openCard, setOpenCard] = useState<string | null>("memorise");
   const reduceMotion = useReducedMotion();
-  const [openFw, setOpenFw] = useState<string>("sydradb");
+  const [openFw, setOpenFw] = useState<string>("sydraweb");
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.native.code);
   const [styleOut, setStyleOut] = useState(styleDemos.native.out);
@@ -507,8 +507,8 @@ export default function HomeClient() {
                       <span><b className="why-stat">8.9 MB</b><small className="block font-semibold text-muted">{L("Linux executable", "Linux executable")}</small></span>
                     </span>}
                     {id === "learn" && <span className="block">
-                      <span className="flex gap-1">{Array.from({ length: 19 }).map((_, i) => <i key={i} className={`why-seg ${i < 7 ? "done" : ""}`} />)}</span>
-                      <small className="mt-2 block font-bold text-muted">{L("19 chapters · press Run in every one", "19টি chapter · প্রতিটিতে Run চাপুন")}</small>
+                      <span className="flex gap-1">{Array.from({ length: 20 }).map((_, i) => <i key={i} className={`why-seg ${i < 7 ? "done" : ""}`} />)}</span>
+                      <small className="mt-2 block font-bold text-muted">{L("20 chapters · native style first", "20টি chapter · native style প্রথমে")}</small>
                     </span>}
                   </span>
                   <span className="why-open-label">{open ? L("Close", "বন্ধ করুন") : L("Open the proof", "প্রমাণ খুলুন")} <span aria-hidden="true">{open ? "↑" : "↓"}</span></span>
@@ -549,17 +549,22 @@ export default function HomeClient() {
         </motion.section>
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks">
-          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("One language · nine building blocks", "এক ভাষা · নয়টি building block")}</p>
-          <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
-          <p className="max-w-[84ch] text-muted">{L("Pick one on the left — the real code and its real output appear on the right. Written in pure Sydra, running interpreted and compiled. Honest status: in development for the next release, not in today's 0.1.0 download yet.", "বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output দেখা যাবে। Pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই।")}</p>
+          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("Two frameworks · seven packages", "দুটি framework · সাতটি package")}</p>
+          <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks & packages for real apps", "আসল app-এর জন্য framework ও package")}</h2>
+          <p className="max-w-[84ch] text-muted">{L("Words kept honest: a framework gives your app its structure (SydraWeb, SydraCLI); a package is a library you import for one job (database, cache, vector search, queue, CSV, log, validation). Pick one on the left — real code and real output appear on the right. Pure Sydra, interpreted and compiled. In development for the next release, not in today's 0.1.0 download yet.", "শব্দ সৎভাবে: framework app-কে কাঠামো দেয় (SydraWeb, SydraCLI); package হলো এক কাজের জন্য import করা library (database, cache, vector search, queue, CSV, log, validation)। বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output। Pure Sydra, interpreted ও compiled। পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই।")}</p>
           {(() => {
-            const fw = frameworks.find((f) => f.id === openFw) ?? frameworks[0];
+            const ordered = [...frameworks, ...libraryPackages];
+            const fw = ecosystem.find((f) => f.id === openFw) ?? ordered[0];
             const [accent, accent2] = fwAccents[fw.id];
             return (
           <div className="fw-stage" style={{ "--accent": accent, "--accent2": accent2 } as React.CSSProperties}>
             <div className="fw-glow" aria-hidden="true" />
-            <div className="fw-rail" role="tablist" aria-label={L("Frameworks", "Framework সমূহ")}>
-              {frameworks.map((f, idx) => {
+            <div className="fw-rail" role="tablist" aria-label={L("Frameworks and packages", "Framework ও package সমূহ")}>
+              {[{ label: L("Frameworks — app structure", "Framework — app-এর কাঠামো"), items: frameworks }, { label: L("Packages — import for one job", "Package — এক কাজের জন্য import"), items: libraryPackages }].map((group) => (
+                <div key={group.label} className="fw-group">
+                  <p className="fw-group-label">{group.label}</p>
+                  {group.items.map((f) => {
+                const idx = ordered.findIndex((x) => x.id === f.id);
                 const on = f.id === fw.id;
                 const [a] = fwAccents[f.id];
                 return (
@@ -570,7 +575,7 @@ export default function HomeClient() {
                     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                     e.preventDefault();
                     const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
-                    const next = frameworks[(idx + dir + frameworks.length) % frameworks.length];
+                    const next = ordered[(idx + dir + ordered.length) % ordered.length];
                     setOpenFw(next.id);
                     document.getElementById(`fwtab-${next.id}`)?.focus();
                   }}>
@@ -583,8 +588,10 @@ export default function HomeClient() {
                   <span className="fw-item-arrow" aria-hidden="true">→</span>
                 </button>
                 );
-              })}
-              <p className="fw-rail-note">{L("All nine: pure Sydra · interpreted + compiled · in development", "নয়টিই: pure Sydra · interpreted + compiled · তৈরি হচ্ছে")}</p>
+                  })}
+                </div>
+              ))}
+              <p className="fw-rail-note">{L("2 frameworks + 7 packages: pure Sydra · interpreted + compiled · in development", "২টি framework + ৭টি package: pure Sydra · interpreted + compiled · তৈরি হচ্ছে")}</p>
             </div>
             <div className="fw-panel" role="tabpanel" id="fw-panel" aria-labelledby={`fwtab-${fw.id}`}>
               <AnimatePresence mode="wait" initial={false}>
@@ -597,7 +604,7 @@ export default function HomeClient() {
                   <span className="fw-panel-icon" aria-hidden="true"><FwIcon k={fw.id} /></span>
                   <div className="min-w-0 flex-1">
                     <h3 className="m-0 text-[1.55rem] leading-tight font-bold tracking-[-0.02em]">{fw.name}
-                      <span className="fw-badge">v{fw.version} · {L("in development", "তৈরি হচ্ছে")}</span></h3>
+                      <span className="fw-badge">{fw.kind === "framework" ? L("Framework", "Framework") : L("Package / library", "Package / library")} · v{fw.version} · {L("in development", "তৈরি হচ্ছে")}</span></h3>
                     <p className="mt-1.5 mb-0 max-w-[62ch] leading-relaxed text-muted">{bn ? fw.descBn : fw.descEn}</p>
                   </div>
                   <code className="fw-import">{fw.importLine}</code>
@@ -672,7 +679,7 @@ export default function HomeClient() {
                 );
               })}
               <div className="fw-rail-note">
-                <p className="m-0">{L("Today's public download is v0.1.0. Newer language and framework work is in development for the next release — it is not hidden inside this download.", "আজকের public download v0.1.0। নতুন language ও framework-এর কাজ পরের release-এর জন্য তৈরি হচ্ছে — এই download-এর ভেতরে লুকানো নেই।")}</p>
+                <p className="m-0">{L("Today's public download is v0.1.0. Newer language, framework and package work is in development for the next release — it is not hidden inside this download.", "আজকের public download v0.1.0। নতুন language, framework ও package-এর কাজ পরের release-এর জন্য তৈরি হচ্ছে — এই download-এর ভেতরে লুকানো নেই।")}</p>
                 <a className="install-detected" href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
               </div>
             </div>
@@ -744,11 +751,11 @@ export default function HomeClient() {
           <div className="limit-stage">
             {[
               [L("Public today: v0.1.0", "আজ public: v0.1.0"), L("Interpreted Sydra in the download is not faster than Python. The registry has three packages (SydraPandas, SydraNumPy, SydraJSON); no version pinning or publishing by others yet, and no debugger.", "Download-এর interpreted Sydra Python-এর চেয়ে দ্রুত নয়। Registry-তে তিনটি package (SydraPandas, SydraNumPy, SydraJSON); version pinning বা অন্যের publish এখনো নেই, debugger-ও নেই।")],
-              [L("Next release: still in development", "পরের release: এখনো তৈরি হচ্ছে"), L("Plain-class simplification, direct LLVM work and the nine frameworks above (including SydraVector, SydraQueue, SydraCSV and SydraLog) are local development work — not in today's download, with no release date promised here.", "Plain-class সহজ করা, direct LLVM কাজ আর উপরের নয়টি framework (SydraVector, SydraQueue, SydraCSV, SydraLog সহ) local development কাজ — আজকের download-এ নেই, এখানে release-এর তারিখও প্রতিশ্রুত নয়।")],
+              [L("Next release: still in development", "পরের release: এখনো তৈরি হচ্ছে"), L("Plain-class simplification, direct LLVM work, the two frameworks and seven new packages above (including SydraVector, SydraQueue, SydraCSV and SydraLog) are local development work — not in today's download, with no release date promised here.", "Plain-class সহজ করা, direct LLVM কাজ আর উপরের দুটি framework ও সাতটি নতুন package (SydraVector, SydraQueue, SydraCSV, SydraLog সহ) local development কাজ — আজকের download-এ নেই, এখানে release-এর তারিখও প্রতিশ্রুত নয়।")],
               [L("Compiler dependency is not zero yet", "Compiler-এর dependency এখনো শূন্য নয়"), L("Compiled programs run on their own, but the compiler itself still runs on Python. Direct Sydra-to-LLVM covers a growing subset; uncovered features use the full compiler path or fail with a clear error — never a silent wrong result.", "Compiled program নিজে নিজে চলে, কিন্তু compiler নিজে এখনো Python-এ চলে। সরাসরি Sydra-to-LLVM ক্রমে বাড়তে থাকা অংশ cover করে; বাকি feature full compiler path-এ যায় বা পরিষ্কার error দেয় — চুপচাপ ভুল ফল কখনো নয়।")],
               [L("Speed: measured, not promised", "গতি: মাপা, প্রতিশ্রুত নয়"), L("In the latest local 8-sector suite on one shared Linux VM, default Sydra was ahead of Rust in 8/8 sectors and direct mode in 7/8 (direct list operations still lost). That is one small suite, not “faster than Rust” in general — and Windows speed is still unmeasured.", "সর্বশেষ local 8-sector পরীক্ষায় এক shared Linux VM-এ default Sydra Rust-এর চেয়ে 8/8 sector-এ এগিয়ে ছিল, direct mode 7/8-এ (direct list এখনো হেরেছে)। এটা একটা ছোট পরীক্ষা, সাধারণভাবে “Rust-এর চেয়ে fast” নয় — Windows-এর গতিও এখনো মাপা হয়নি।")],
               [L("Platforms", "Platform"), L("The Windows installer is unsigned (SmartScreen may warn), macOS is untested on a real Mac, and ARM/32-bit systems use the source zip instead of a native build.", "Windows installer unsigned (SmartScreen সতর্ক করতে পারে), আসল Mac-এ macOS পরীক্ষা হয়নি, আর ARM/32-bit system-এ native build-এর বদলে source zip লাগবে।")],
-              [L("Frameworks are small on purpose", "Frameworkগুলো ইচ্ছে করেই ছোট"), L("SydraDB, SydraVector, SydraQueue, SydraCache and SydraLog keep data in memory; SydraVector has no embedding model or HNSW index inside. Each framework panel above states its own limit.", "SydraDB, SydraVector, SydraQueue, SydraCache আর SydraLog data memory-তে রাখে; SydraVector-এর ভেতরে embedding model বা HNSW index নেই। উপরে প্রতিটি framework panel-এ নিজের সীমা লেখা আছে।")],
+              [L("Frameworks & packages are small on purpose", "Framework ও package ইচ্ছে করেই ছোট"), L("SydraDB, SydraVector, SydraQueue, SydraCache and SydraLog keep data in memory; SydraVector has no embedding model or HNSW index inside. Each panel above states its own limit.", "SydraDB, SydraVector, SydraQueue, SydraCache আর SydraLog data memory-তে রাখে; SydraVector-এর ভেতরে embedding model বা HNSW index নেই। উপরে প্রতিটি panel-এ নিজের সীমা লেখা আছে।")],
             ].map(([title, body], i) => (
               <motion.div key={title} className="limit-row"
                 initial={reduceMotion ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }}
@@ -773,13 +780,13 @@ export default function HomeClient() {
             </div>
             <ul className="inside-points">
               <li><b>{L("Plain class, no extra word", "Plain class, বাড়তি শব্দ নয়")}</b><span>{L("In development: class Student { name; age; } gets its constructor, equality and readable print automatically — data is optional, never required.", "তৈরি হচ্ছে: class Student { name; age; } লিখলেই constructor, equality আর সুন্দর print নিজে নিজে — data optional, কখনো বাধ্যতামূলক নয়।")}</span></li>
-              <li><b>{L("Nine frameworks growing", "নয়টি framework বাড়ছে")}</b><span>{L("Database, web, CLI, validation, cache, vector search with chunking, job queue, CSV and structured logs — labelled in development for the next release.", "Database, web, CLI, validation, cache, chunking সহ vector search, job queue, CSV আর সাজানো log — পরের release-এর জন্য in development বলে চিহ্নিত।")}</span></li>
+              <li><b>{L("Two frameworks, seven packages growing", "দুটি framework, সাতটি package বাড়ছে")}</b><span>{L("Frameworks: SydraWeb and SydraCLI give an app its structure. Packages: database, validation, cache, vector search with chunking, job queue, CSV and structured logs — libraries you import for one job. All labelled in development for the next release.", "Framework: SydraWeb ও SydraCLI app-কে কাঠামো দেয়। Package: database, validation, cache, chunking সহ vector search, job queue, CSV আর সাজানো log — এক কাজের জন্য import করা library। সবই পরের release-এর জন্য in development বলে চিহ্নিত।")}</span></li>
               <li><b>{L("Direct to LLVM, honestly measured", "সরাসরি LLVM, সৎভাবে মাপা")}</b><span>{L("A growing direct Sydra-to-LLVM path beside the full compiler. Latest local suite: ahead of Rust in most sectors, direct list still behind, Windows still to measure.", "Full compiler-এর পাশে বাড়তে থাকা সরাসরি Sydra-to-LLVM পথ। সর্বশেষ local পরীক্ষায় বেশিরভাগ sector-এ Rust-এর এগিয়ে, direct list এখনো পিছিয়ে, Windows মাপা বাকি।")}</span></li>
             </ul>
             <div className="inside-actions">
-              <a className={btnPrimary} href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
-              <Link className={btnGhostHero} href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link>
-              <Link className={btnGhostHero} href="/tutorial">{L("Read the Tutorial", "টিউটোরিয়াল পড়ুন")}</Link>
+              <a className="inside-btn inside-btn-primary" href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
+              <Link className="inside-btn inside-btn-secondary" href="/playground">{L("▶ Open the Playground", "▶ প্লেগ্রাউন্ড খুলুন")}</Link>
+              <Link className="inside-btn inside-btn-secondary" href="/tutorial">{L("Read the Tutorial", "টিউটোরিয়াল পড়ুন")}</Link>
             </div>
           </div>
           <div className="inside-window" aria-label={L("Plain class example", "Plain class-এর উদাহরণ")}>

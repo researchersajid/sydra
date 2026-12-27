@@ -54,13 +54,14 @@ export default function TutorialClient({ chapters }: { chapters: Chapter[] }) {
         <div className="min-w-0 [&_li]:max-w-[80ch] [&_p]:max-w-[80ch]">
           {chapters.map((c, i) => (
             <article className="mb-7 scroll-mt-20 rounded-2xl border border-line bg-card px-[clamp(20px,3vw,40px)] py-7 max-[900px]:px-[18px] max-[900px]:py-[22px]" id={c.id} key={c.id}>
-              <p className="m-0 text-[0.8rem] font-extrabold tracking-[0.12em] text-iris-d uppercase">Chapter {i + 1} of {chapters.length}</p>
+              <p className="m-0 flex flex-wrap items-center gap-2.5 text-[0.8rem] font-extrabold tracking-[0.12em] text-iris-d uppercase">Chapter {i + 1} of {chapters.length}{c.status && <span className="tut-badge">{c.status}</span>}</p>
               <h2 className="mt-0.5 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{c.title}</h2>
               <p>{c.body}</p>
+              {c.note && <p className="tut-note">{c.note}</p>}
               <pre className="overflow-x-auto rounded-xl bg-obsidian p-[18px] max-[700px]:p-3.5 max-[700px]:text-[0.85rem] text-left font-mono text-[0.95rem] text-[#e9e5ff]"><code>{c.code}</code></pre>
               <p className="mt-3.5 mb-1.5 font-bold text-muted">Output:</p>
               <pre className="overflow-x-auto rounded-xl bg-[#0b2e1f] p-[18px] max-[700px]:p-3.5 max-[700px]:text-[0.85rem] text-left font-mono text-[0.95rem] text-[#b7f4d2]"><code>{c.out}</code></pre>
-              <p><Link className="font-bold text-iris-d dark:text-[#bdb4f2]" href={`/playground?code=${encodeURIComponent(c.code)}`}>▶ Try it yourself in the playground</Link></p>
+              {c.tryIt !== false && <p><Link className="font-bold text-iris-d dark:text-[#bdb4f2]" href={`/playground?code=${encodeURIComponent(c.code)}`}>▶ Try it yourself in the playground</Link></p>}
               <nav className="mt-[22px] flex flex-wrap justify-between gap-3 border-t border-line pt-[18px]" aria-label="Chapter navigation">
                 {i > 0
                   ? <a className="rounded-[10px] border border-line bg-paper px-4 py-2.5 font-bold text-iris-d no-underline hover:border-iris dark:bg-obsidian2 dark:text-[#bdb4f2]" href={`#${chapters[i - 1].id}`}>← {chapters[i - 1].title}</a>
