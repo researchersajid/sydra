@@ -409,14 +409,21 @@ export default function PlaygroundClient() {
     if (!window.loadPyodide) throw new Error("runtime unavailable");
     const pyodide = await window.loadPyodide();
     setStatus(L("Runtime downloaded. Loading Sydra engine…", "Runtime download হয়েছে। Sydra engine load হচ্ছে…"));
-    const src = await (await fetch("/sydra.py")).text();
+    const engineRes = await fetch("/sydra.py");
+    if (!engineRes.ok) throw new Error(`could not load the Sydra engine (HTTP ${engineRes.status}). Press Run again.`);
+    const src = await engineRes.text();
     pyodide.FS.writeFile("sydra.py", src);
     // Bundle the pure-Sydra packages so `import sydrapandas as pd;` works here
     // exactly as on a computer after `sydra add sydrapandas`. Safe mode only
     // loads these bundled packages, never user-local files.
     try { pyodide.FS.mkdir("packages"); } catch { /* already exists */ }
     for (const name of BUNDLED) {
-      const pkg = await (await fetch(`/playground-packages/${name}.syd`)).text();
+      const res = await fetch(`/playground-packages/${name}.syd`);
+      // Never write a 404 HTML page as a .syd file: the parser then fails on
+      // characters inside the error page (e.g. an em dash) instead of naming
+      // the real problem. Skip a missing package and say so plainly.
+      if (!res.ok) { console.warn(`Playground package ${name} unavailable (HTTP ${res.status}); skipping.`); continue; }
+      const pkg = await res.text();
       try { pyodide.FS.mkdir(`packages/${name}`); } catch { /* already exists */ }
       pyodide.FS.writeFile(`packages/${name}/${name}.syd`, pkg);
     }
