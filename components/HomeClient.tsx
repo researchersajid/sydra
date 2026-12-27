@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { btnGhost, btnGhostHero, btnPrimary, chip, chipOn, codeBlock, wrap } from "@/lib/ui";
 import { frameworks, heroDemos, styleDemos } from "@/lib/data";
 import { downloadFor, useVisitorSystem } from "@/lib/os";
@@ -53,9 +53,21 @@ function LangIcon({ k }: { k: string }) {
 }
 
 
+
+// Original stroke icons for the Why-download mosaic (no emoji faces).
+function WhyIcon({ k }: { k: string }) {
+  const c = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+  if (k === "null") return <svg {...c}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>;
+  if (k === "data") return <svg {...c}><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/><path d="M5 11.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/></svg>;
+  if (k === "ship") return <svg {...c}><path d="M5 15c-1.5 1.2-2 4-2 6 2 0 4.8-.5 6-2"/><path d="M14 4c3-1.6 6-1.7 7-1.7 0 1-.1 4-1.7 7L13 15.6a2.1 2.1 0 0 1-3-3z"/><circle cx="15" cy="9" r="1.8"/></svg>;
+  if (k === "light") return <svg {...c}><path d="M20 4c-6 0-12 3-14.5 9.5C4.4 16.6 4 20 4 20s3.4-.4 6.5-1.5C17 16 20 10 20 4z"/><path d="M4 20C7 14 11 10 17 7"/></svg>;
+  if (k === "learn") return <svg {...c}><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>;
+  return <svg {...c}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>;
+}
+
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
 const cardDetails: Record<string, CardDetail> = {
-  memorise: { more: "Sydra has its own native style — short human words, data class, match — taught first, and it is the default. Coming from Python, JavaScript, Dart, Rust or Go, your familiar style works too: comprehensions, braces and arrows, typed declarations, Ok/Err visible errors, spawn/Channel teamwork. One coherent language underneath, whichever way you write it.", points: ["Sydra native style first — the default identity", "Python · JavaScript · Dart · Rust · Go styles all run", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
+  memorise: { more: "Sydra has its own native style — short human words, a plain class, match — taught first, and it is the default. Coming from Python, JavaScript, Dart, Rust or Go, your familiar style works too: comprehensions, braces and arrows, typed declarations, Ok/Err visible errors, spawn/Channel teamwork. One coherent language underneath, whichever way you write it.", points: ["Sydra native style first — the default identity", "Python · JavaScript · Dart · Rust · Go styles all run", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
   null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
@@ -64,7 +76,7 @@ const cardDetails: Record<string, CardDetail> = {
 };
 
 const cardDetailsBn: Record<string, CardDetail> = {
-  memorise: { more: "Sydra-র নিজের native style আছে — ছোট human word, data class, match — সেটাই প্রথমে শেখানো হয়, সেটাই default। Python, JavaScript, Dart, Rust বা Go থেকে এলেও আপনার চেনা style চলবে: comprehension, braces ও arrow, typed declaration, Ok/Err দিয়ে চোখে-দেখা error, spawn/Channel teamwork। যেভাবেই লিখুন, ভেতরে ভাষাটা একটাই।", points: ["Sydra native style প্রথমে — default পরিচয়", "Python · JavaScript · Dart · Rust · Go — সব style চলে", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
+  memorise: { more: "Sydra-র নিজের native style আছে — ছোট human word, plain class, match — সেটাই প্রথমে শেখানো হয়, সেটাই default। Python, JavaScript, Dart, Rust বা Go থেকে এলেও আপনার চেনা style চলবে: comprehension, braces ও arrow, typed declaration, Ok/Err দিয়ে চোখে-দেখা error, spawn/Channel teamwork। যেভাবেই লিখুন, ভেতরে ভাষাটা একটাই।", points: ["Sydra native style প্রথমে — default পরিচয়", "Python · JavaScript · Dart · Rust · Go — সব style চলে", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
   null: { more: "String? সত্যিকার অর্থেই খালি থাকতে পারে, আর Sydra ?. ও ?? দিয়ে সেই case সামলাতে বাধ্য করে — runtime-এ crash নয়। Dart-এর compiler-মনোভাব, বন্ধুসুলভভাবে: নিরাপদ access, পরিষ্কার default, ব্যবহারকারীর সামনে হঠাৎ null error নয়।", points: ["String? মানে মান খালি থাকতে পারে", "?. নিরাপদ access ও ?? default বিল্ট-ইন", "কম runtime crash, পরিষ্কার code"], link: "/docs", linkLabel: "ভাষার reference পড়ুন" },
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
@@ -111,7 +123,8 @@ export default function HomeClient() {
   const [heroKey, setHeroKey] = useState("students");
   const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("native");
-  const [openCard, setOpenCard] = useState<string | null>(null);
+  const [openCard, setOpenCard] = useState<string | null>("memorise");
+  const reduceMotion = useReducedMotion();
   const [openFw, setOpenFw] = useState<string | null>("sydradb");
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.native.code);
@@ -375,59 +388,126 @@ export default function HomeClient() {
             <Link href={`/playground?code=${encodeURIComponent(styleDemos[styleKey].code)}`}><strong>{L("run and edit it yourself →", "নিজে চালিয়ে ও বদলে দেখুন →")}</strong></Link></p>
         </motion.section>
 
-        <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Why would you download it?", "কেন ডাউনলোড করবেন?")}</h2>
-          <p className="text-muted">{L("Each card opens with detail and a tiny real example.", "প্রতিটি card খুললে বিস্তারিত ও ছোট্ট আসল উদাহরণ পাবেন।")}</p>
-          <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
-          {([
-            ["memorise","🧠","Nothing new to memorise",<>Already know Python, JavaScript, Dart, Rust or Go? You can read Sydra today. Typed or untyped, your choice per variable.</>,
-             'int age = 26;\nvar city = "Dhaka";\nscore = 95;\nprint("${city}: ${score}");',"Dhaka: 95"],
-            ["null","🛡️","Null safety built in",<><code>String? nickname;</code> — the compiler mindset of Dart, without giving up Python&apos;s ease.</>,
-             'String? nickname;\nprint(nickname ?? "no nickname");',"no nickname"],
-            ["data","📦","Data work included",<>SydraPandas, SydraNumPy and SydraJSON ship in the download. Filter, group and analyse data in a few lines.</>,
-             'var scores = [80, 95, 60, 70];\nvar passed = [s for s in scores if s >= 70];\nprint(passed);',"[80, 95, 70]"],
-            ["ship","🚀","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
-             "sydra compile app.syd\n./app",L("a standalone program, no Python needed", "standalone program, Python লাগবে না")],
-            ["light","🪶","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
-             "258 KB  source download\n8.9 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট")],
-            ["learn","📚","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
-             'print("Hello, Sydra!")',"Hello, Sydra!"],
-          ] as const).map(([id, icon, title, body, code, out], idx) => {
-            const open = openCard === id;
-            return (
-            <motion.div key={id} className={`card icard rounded-[22px] p-7 max-[700px]:p-5${open ? " open" : ""}`}
-              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; e.currentTarget.style.setProperty("--mx", `${x * 100}%`); e.currentTarget.style.setProperty("--my", `${y * 100}%`); e.currentTarget.style.setProperty("--rx", `${(0.5 - y) * 7}deg`); e.currentTarget.style.setProperty("--ry", `${(x - 0.5) * 9}deg`); }}
-              onMouseLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}
-              initial={{ opacity: 0.9, y: 38, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, margin: "-60px" }} transition={{ type: "spring", stiffness: 170, damping: 20, delay: idx * 0.09 }}>
-              <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center min-h-11 gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
-                aria-controls={`card-${id}`} onClick={() => setOpenCard(open ? null : id)}>
-                <span className="cardicon flex-none" aria-hidden="true">{icon}</span>
-                <h3 className="relative z-[1] m-0 flex-1 text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{bn ? cardTextBn[id].title : title}</h3>
-                <span className="cardchev grid h-[30px] w-[30px] flex-none place-items-center rounded-full font-black transition duration-300" aria-hidden="true">+</span>
-              </button>
-              <p className="relative z-[1] mt-4 text-[0.95rem] leading-relaxed text-muted [&_a]:font-bold [&_a]:text-iris-d dark:[&_a]:text-[#bdb4f2]">{bn ? cardTextBn[id].body : body}</p>
-              <AnimatePresence initial={false}>
-              {open ? (
-                <motion.div key="ex" id={`card-${id}`} className="relative z-[1] mt-4 overflow-hidden"
-                  initial={{ height: 0, opacity: 0.9 }} animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0.9 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
-                  <p className="m-0 text-[0.95rem] leading-relaxed text-muted">{(bn ? cardDetailsBn : cardDetails)[id].more}</p>
-                  <ul className="mt-3 mb-0 list-none space-y-1.5 p-0">
-                    {(bn ? cardDetailsBn : cardDetails)[id].points.map((pt) => (
-                      <li key={pt} className="flex gap-2 text-[0.92rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
-                    ))}
-                  </ul>
-                  <pre className="mt-4 mb-0 overflow-x-auto rounded-xl bg-obsidian px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{code}</code></pre>
-                  <p className="mx-0.5 mt-2 mb-0 font-mono text-[0.86rem] text-muted"><b className="text-[#4c7a06] dark:text-lime">▶</b> {out}</p>
-                  <Link href={(bn ? cardDetailsBn : cardDetails)[id].link} className="mt-3.5 inline-block font-bold text-iris-d no-underline hover:underline dark:text-[#bdb4f2]">{(bn ? cardDetailsBn : cardDetails)[id].linkLabel} →</Link>
-                </motion.div>
-              ) : <p className="relative z-[1] mt-5 text-[0.88rem] font-semibold text-[var(--accent)]">{L("See example", "উদাহরণ দেখুন")} <span aria-hidden="true">→</span></p>}
-              </AnimatePresence>
-            </motion.div>
-            );
-          })}
-        </div></motion.section>
+        <motion.section {...inView} className="my-16 max-[700px]:my-11">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 font-mono text-[0.78rem] font-bold tracking-[0.18em] text-[#4c7a06] uppercase dark:text-lime">{L("Six reasons · one language", "ছয়টি কারণ · একটাই ভাষা")}</p>
+              <h2 className="m-0 text-[2.35rem] leading-[1.05] font-extrabold tracking-[-0.03em] max-[700px]:text-[1.8rem]">{L("Why would you download it?", "কেন ডাউনলোড করবেন?")}</h2>
+              <p className="mt-3 max-w-[62ch] text-muted">{L("Not six boxes to read — six doors to open. Tap any card: the real code and its real output are inside.", "পড়ার ছয়টা বাক্স নয় — খোলার ছয়টা দরজা। যেকোনো card-এ tap করুন: ভেতরে আসল code আর আসল output।")}</p>
+            </div>
+            <div className="flex items-center gap-1.5 pb-1" aria-hidden="true">
+              {["memorise","null","data","ship","light","learn"].map((id, i) => (
+                <span key={id} className={`why-dot ${openCard === id ? "on" : ""}`}>{i + 1}</span>
+              ))}
+            </div>
+          </div>
 
+          <div className="why-stage"
+            onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`); }}>
+            <span className="why-aurora a1" aria-hidden="true" /><span className="why-aurora a2" aria-hidden="true" /><span className="why-aurora a3" aria-hidden="true" />
+            <div className="relative z-[1] grid grid-cols-12 items-start gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
+            {([
+              ["memorise","Nothing new to memorise",<>Already know Python, JavaScript, Dart, Rust or Go? You can read Sydra today. Typed or untyped, your choice per variable.</>,
+               'int age = 26;\nvar city = "Dhaka";\nscore = 95;\nprint("${city}: ${score}");',"Dhaka: 95","min-[1151px]:col-span-7 max-[1150px]:col-span-2 max-[700px]:col-span-1","#7c3aed","#38bdf8"],
+              ["null","Null safety built in",<><code>String? nickname;</code> — the compiler mindset of Dart, without giving up Python&apos;s ease.</>,
+               'String? nickname;\nprint(nickname ?? "no nickname");',"no nickname","min-[1151px]:col-span-5 min-[1151px]:mt-12 max-[1150px]:col-span-1","#65a30d","#14b8a6"],
+              ["data","Data work included",<>SydraPandas, SydraNumPy and SydraJSON ship in the download. Filter, group and analyse data in a few lines.</>,
+               'var scores = [80, 95, 60, 70];\nvar passed = [s for s in scores if s >= 70];\nprint(passed);',"[80, 95, 70]","min-[1151px]:col-span-5 max-[1150px]:col-span-1","#0284c7","#7c6cf0"],
+              ["ship","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
+               "sydra compile app.syd\n./app",L("a standalone program, no Python needed", "standalone program, Python লাগবে না"),"min-[1151px]:col-span-7 min-[1151px]:mt-12 max-[1150px]:col-span-1","#d97706","#e11d63"],
+              ["light","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
+               "258 KB  source download\n8.9 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট"),"min-[1151px]:col-span-7 max-[1150px]:col-span-1","#0f766e","#84cc16"],
+              ["learn","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
+               'print("Hello, Sydra!")',"Hello, Sydra!","min-[1151px]:col-span-5 min-[1151px]:mt-12 max-[1150px]:col-span-1","#db2777","#f59e0b"],
+            ] as const).map(([id, title, body, code, out, span, accent, accent2], idx) => {
+              const open = openCard === id;
+              const detail = (bn ? cardDetailsBn : cardDetails)[id];
+              return (
+              <motion.article key={id} layout={!reduceMotion}
+                className={`why-card ${span} ${open ? "open" : ""}`}
+                style={{ "--accent": accent, "--accent2": accent2 } as React.CSSProperties}
+                onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; e.currentTarget.style.setProperty("--mx", `${x * 100}%`); e.currentTarget.style.setProperty("--my", `${y * 100}%`); e.currentTarget.style.setProperty("--rx", `${(0.5 - y) * 5}deg`); e.currentTarget.style.setProperty("--ry", `${(x - 0.5) * 7}deg`); }}
+                onMouseLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}
+                initial={reduceMotion ? false : { opacity: 0, y: 46, x: idx % 2 ? 34 : -34, rotate: idx % 2 ? 1.4 : -1.4, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ type: "spring", stiffness: 150, damping: 19, delay: idx * 0.08 }}>
+                <span className="why-num" aria-hidden="true">0{idx + 1}</span>
+                <button type="button" className="relative z-[2] block w-full cursor-pointer border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-2xl focus-visible:outline-3 focus-visible:outline-iris/70 focus-visible:outline-offset-4"
+                  aria-expanded={open} aria-controls={`card-${id}`} onClick={() => setOpenCard(open ? null : id)}>
+                  <span className="flex items-start gap-4">
+                    <span className="why-icon"><WhyIcon k={id} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[1.28rem] leading-tight font-extrabold tracking-[-0.02em] max-[700px]:text-[1.15rem]">{bn ? cardTextBn[id].title : title}</span>
+                      <span className="mt-2 block text-[0.97rem] leading-relaxed text-muted [&_a]:font-bold [&_a]:text-iris-d dark:[&_a]:text-[#bdb4f2]">{bn ? cardTextBn[id].body : body}</span>
+                    </span>
+                    <span className="why-chev" aria-hidden="true">{open ? "−" : "+"}</span>
+                  </span>
+
+                  <span className="why-face" aria-hidden="true">
+                    {id === "memorise" && <span className="flex flex-wrap items-center gap-2.5">
+                      {["python","js","dart","rust","go"].map((k) => <span key={k} className="why-logo"><LangIcon k={k} /></span>)}
+                      <span className="why-arrow">→</span><span className="why-logo sydra"><LangIcon k="native" /></span>
+                      <span className="why-chip">{L("Sydra native is the default", "Sydra native-ই default")}</span>
+                    </span>}
+                    {id === "null" && <span className="flex flex-wrap items-center gap-2 font-mono text-[0.86rem]">
+                      <span className="why-chip mono">String? nickname</span><span className="why-arrow">→</span>
+                      <span className="why-chip mono">??</span><span className="why-arrow">→</span>
+                      <span className="why-chip mono good">“no nickname”</span>
+                    </span>}
+                    {id === "data" && <span className="flex items-end gap-3">
+                      <span className="flex h-16 items-end gap-1.5">{[80,95,60,70].map((v) => <i key={v} className={`why-bar ${v >= 70 ? "pass" : ""}`} style={{ height: `${v * 0.62}px` }} />)}</span>
+                      <span className="pb-1 text-[0.9rem] font-bold">{L("scores ≥ 70 pass", "70+ score পাস")}<small className="block font-mono font-medium text-muted">[80, 95, 70]</small></span>
+                    </span>}
+                    {id === "ship" && <span className="flex flex-wrap items-center gap-2 font-mono text-[0.86rem]">
+                      <span className="why-chip mono">$ sydra compile app.syd</span><span className="why-arrow">→</span>
+                      <span className="why-chip mono good">./app</span>
+                    </span>}
+                    {id === "light" && <span className="flex flex-wrap items-baseline gap-x-7 gap-y-2">
+                      <span><b className="why-stat">258 KB</b><small className="block font-semibold text-muted">{L("source download", "source download")}</small></span>
+                      <span><b className="why-stat">8.9 MB</b><small className="block font-semibold text-muted">{L("Linux executable", "Linux executable")}</small></span>
+                    </span>}
+                    {id === "learn" && <span className="block">
+                      <span className="flex gap-1">{Array.from({ length: 19 }).map((_, i) => <i key={i} className={`why-seg ${i < 7 ? "done" : ""}`} />)}</span>
+                      <small className="mt-2 block font-bold text-muted">{L("19 chapters · press Run in every one", "19টি chapter · প্রতিটিতে Run চাপুন")}</small>
+                    </span>}
+                  </span>
+                  <span className="why-open-label">{open ? L("Close", "বন্ধ করুন") : L("Open the proof", "প্রমাণ খুলুন")} <span aria-hidden="true">{open ? "↑" : "↓"}</span></span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div key="detail" id={`card-${id}`} className="relative z-[2] overflow-hidden"
+                    initial={reduceMotion ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                    exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 240, damping: 30 }}>
+                    <div className="why-detail">
+                      <p className="m-0 text-[0.96rem] leading-relaxed text-muted">{detail.more}</p>
+                      <ul className="mt-4 mb-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+                        {detail.points.map((pt) => (
+                          <li key={pt} className="flex gap-2 text-[0.92rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
+                        ))}
+                      </ul>
+                      <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-obsidian shadow-[0_18px_40px_rgba(20,14,48,.28)]">
+                        <div className="flex items-center gap-2 bg-night px-4 py-2.5 font-mono text-[0.76rem] text-fog">
+                          <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" /><i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" /><i className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                          <span className="ml-1 font-bold text-[#e9e5ff]">{id}.syd</span>
+                          <span className="ml-auto text-lime">{L("real code · real output", "আসল code · আসল output")}</span>
+                        </div>
+                        <pre className="m-0 overflow-x-auto px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{code}</code></pre>
+                        <p className="m-0 border-t border-white/10 bg-night px-4 py-3 font-mono text-[0.86rem] text-[#e9e5ff]"><b className="text-lime">▶</b> {out}</p>
+                      </div>
+                      <Link href={detail.link} className="mt-4 inline-flex items-center gap-1.5 font-extrabold text-iris-d no-underline hover:underline dark:text-[#bdb4f2]">{detail.linkLabel} <span aria-hidden="true">→</span></Link>
+                    </div>
+                  </motion.div>
+                )}
+                </AnimatePresence>
+              </motion.article>
+              );
+            })}
+            </div>
+          </div>
+        </motion.section>
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
           <p className="max-w-[84ch] text-muted">{L("A database, a web framework, a CLI builder, data validation and a cache — written in pure Sydra, running interpreted and compiled. Honest status: these are in development for the next release, not in today's 0.1.0 download yet. Every example below is real code with real output.", "Database, web framework, CLI builder, data validation আর cache — pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: এগুলো পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই। নিচের প্রতিটি উদাহরণ আসল code, আসল output।")}</p>
@@ -515,10 +595,10 @@ export default function HomeClient() {
                   <p>{bn ? <>অথবা নিজে installer download করুন: <a className="font-bold text-lime underline" href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">⬇ SydraSetup.exe</a> — তারপর <strong className="text-white">নতুন</strong> CMD বা PowerShell খুলে যাচাই করুন:</> : <>Or download the installer yourself: <a className="font-bold text-lime underline" href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">⬇ SydraSetup.exe</a> — then open a <strong className="text-white">new</strong> CMD or PowerShell and verify:</>}</p>
                   <Cmd text="sydra --version" />
                   <Cmd text="sydra repl" />
-                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>সৎ অবস্থা: Windows installer GitHub Actions-এ Windows machine-এ তৈরি হয় (Linux-এ .exe বানানো যায় না); প্রথম release প্রকাশ হলেই এক লাইনের command ও download কাজ করবে। ততদিন <code>sydra-source.zip</code> unzip করে <code>{"sydra.bat run examples\\hello.syd"}</code> চালান (source থেকে Python 3 লাগবে)।</> : <>Honest status: the Windows installer is built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the one-line command and download work once the first release is published. Until then, unzip <code>sydra-source.zip</code> and run <code>{"sydra.bat run examples\\hello.syd"}</code> (Python 3 required from source).</>}</p>
+                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>সৎ অবস্থা: Windows installer unsigned, তাই প্রথমবার SmartScreen “unknown publisher” দেখাতে পারে। Source থেকে চালাতে চাইলে <code>sydra-source.zip</code> unzip করে <code>{"sydra.bat run examples\\hello.syd"}</code> চালান (Python 3 লাগবে)।</> : <>Honest status: the Windows installer is unsigned, so SmartScreen may show “unknown publisher” the first time. Prefer source? Unzip <code>sydra-source.zip</code> and run <code>{"sydra.bat run examples\\hello.syd"}</code> (Python 3 required from source).</>}</p>
                 </>}
                 {installTab === "source" && <>
-                  <p className="mt-0">{bn ? <>Plain text, 36টি file-এ 581 KB। Source থেকে চালাতে <strong className="text-white">Python 3</strong> লাগবে:</> : <>Plain text, 581 KB across 36 files. Needs <strong className="text-white">Python 3</strong> to run from source:</>}</p>
+                  <p className="mt-0">{bn ? <>Plain text, 38টি file, 258 KB zip। Source থেকে চালাতে <strong className="text-white">Python 3</strong> লাগবে:</> : <>Plain text, 38 files in a 258 KB zip. Needs <strong className="text-white">Python 3</strong> to run from source:</>}</p>
                   <Cmd text="unzip sydra-source.zip && cd sydra" />
                   <Cmd text="./install.sh" />
                   <Cmd text="sydra --version" />
@@ -531,7 +611,7 @@ export default function HomeClient() {
         </motion.section>
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Honest limits", "সৎ সীমাবদ্ধতা")}</h2>
-          <p>{bn ? <>Sydra এখনো নতুন, এই page বাড়িয়ে বলবে না: interpreted Sydra আজ Python-এর চেয়ে দ্রুত নয়, compiled mode-এ <code>async</code> এখনো নেই (interpreted-এ সত্যিকারের concurrent), আসল Mac-এ macOS পরীক্ষা হয়নি, package registry নতুন (এখন পর্যন্ত তিনটি package — <code>sydra add sydrapandas</code> চেষ্টা করুন — version pinning বা অন্যের publish এখনো নেই), আর debugger এখনো নেই। পুরো তালিকা <Link href="/docs#limits">documentation</Link>-এ।</> : <>Sydra is young, and this page will not oversell it: interpreted Sydra is not faster than Python today, <code>async</code> is interpreted-only for now (truly concurrent there; compiled mode rejects it clearly), macOS is untested on a real Mac, the package registry is young (three packages so far — try <code>sydra add sydrapandas</code> — no version pinning or publishing by others yet), and there is no debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</>}</p></motion.section>
+          <p>{bn ? <>Sydra এখনো নতুন, এই page বাড়িয়ে বলবে না: আজকের 0.1.0 download-এ interpreted Sydra Python-এর চেয়ে দ্রুত নয়, compiled mode-এ <code>async</code> এখনো নেই (interpreted-এ সত্যিকারের concurrent), আসল Mac-এ macOS পরীক্ষা হয়নি, package registry নতুন (এখন পর্যন্ত তিনটি package — <code>sydra add sydrapandas</code> চেষ্টা করুন — version pinning বা অন্যের publish এখনো নেই), আর debugger এখনো নেই। পুরো তালিকা <Link href="/docs#limits">documentation</Link>-এ।</> : <>Sydra is young, and this page will not oversell it: in today’s 0.1.0 download, interpreted Sydra is not faster than Python, and <code>async</code> is interpreted-only for now (truly concurrent there; compiled mode rejects it clearly), macOS is untested on a real Mac, the package registry is young (three packages so far — try <code>sydra add sydrapandas</code> — no version pinning or publishing by others yet), and there is no debugger yet. Full list in the <Link href="/docs#limits">documentation</Link>.</>}</p></motion.section>
 
         <motion.section {...inView} className="my-10 -mx-[clamp(16px,4vw,48px)] max-[700px]:my-8 rounded-3xl border border-line bg-card px-[clamp(20px,4vw,48px)] py-8 text-center text-ink shadow-[0_1px_2px_rgba(33,29,46,.05),0_16px_40px_rgba(33,29,46,.07)] max-[700px]:px-5 max-[700px]:py-7 dark:shadow-[0_1px_2px_rgba(0,0,0,.3),0_18px_44px_rgba(0,0,0,.35)]"><h2 className="text-[1.8rem] leading-tight font-bold max-[700px]:text-[1.5rem] tracking-[-0.02em]">{L("Curious what is inside?", "ভেতরে কী আছে জানতে চান?")}</h2>
           <p className="mx-auto mt-2 max-w-2xl text-[1rem] leading-relaxed text-muted">{L("Install it in a minute, or open the playground, change a number, press Run. That is the fastest way to judge a language.", "এক মিনিটে ইনস্টল করুন, অথবা playground খুলে একটা সংখ্যা বদলে Run চাপুন। ভাষা বিচারের সবচেয়ে দ্রুত উপায় এটাই।")}</p>
