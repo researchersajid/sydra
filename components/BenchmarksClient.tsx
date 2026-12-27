@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useLang } from "@/lib/i18n";
 import { codeBlock, page } from "@/lib/ui";
@@ -73,6 +74,30 @@ const TWELVE_2026_12_13 = [
   { category: "Function calls", sydra: 0.445, python: 1.173, ratio: 2.64 },
 ];
 
+
+// Latest local run, 2026-12-27 batch 26 (assistant Linux VM, shared CPU load ~0.9,
+// startup included, identical output 8/8, interleaved median of 21; Python/Node
+// median of 5 in batch 25). Rust 1.101.0 -O, Go 1.27.5, Dart AOT 3.14.5.
+// Local build, NOT yet in downloadable v0.1.0. Windows unmeasured.
+const LATEST = [
+  { sector: "Startup / hello", direct: 0.647, rust: 0.782 },
+  { sector: "Loop sum", direct: 0.669, rust: 0.811 },
+  { sector: "Fibonacci recursion", direct: 1.583, rust: 1.691 },
+  { sector: "String building", direct: 0.890, rust: 1.056 },
+  { sector: "List / array ops", direct: 5.181, rust: 5.053 },
+  { sector: "Dictionary / map ops", direct: 6.363, rust: 8.244 },
+  { sector: "Objects + method calls", direct: 0.707, rust: 0.785 },
+  { sector: "Sorting (selection sort)", direct: 2.172, rust: 3.469 },
+] as { sector: string; direct: number; rust: number }[];
+const LATEST_GEO = [
+  { rival: "Rust 1.101.0 -O (default Sydra)", geo: "0.822×", wins: "8 / 8", noteEn: "ahead in every sector this run", noteBn: "এই run-এ সব sector-এ এগিয়ে" },
+  { rival: "Rust 1.101.0 -O (direct Sydra → LLVM IR)", geo: "0.837×", wins: "7 / 8", noteEn: "loses list ops 5.181 vs 5.053 ms", noteBn: "list ops-এ হারে 5.181 বনাম 5.053 ms" },
+  { rival: "Go 1.27.5 (direct, batch 25)", geo: "0.236×", wins: "—", noteEn: "string sector used += ; a builder would be faster", noteBn: "string sector-এ += ; builder দিলে দ্রুত হতো" },
+  { rival: "Dart AOT 3.14.5 (direct, batch 25)", geo: "0.154×", wins: "—", noteEn: "string sector used += ; a builder would be faster", noteBn: "string sector-এ += ; builder দিলে দ্রুত হতো" },
+  { rival: "Python 3.12.3 (direct, batch 25)", geo: "0.014×", wins: "—", noteEn: "startup included", noteBn: "startup সহ" },
+  { rival: "Node.js 24.22.1 (direct, batch 25)", geo: "0.024×", wins: "—", noteEn: "startup included", noteBn: "startup সহ" },
+];
+
 const fmt = (s: number) => (s < 0.01 ? `${(s * 1000).toFixed(1)} ms` : `${s.toFixed(3)} s`);
 const mult = (s: Sector) => s.times.python / s.times.sydraCompiled;
 
@@ -94,14 +119,15 @@ const ratioText = (ratio: number) =>
 
 export default function BenchmarksClient() {
   const { lang } = useLang();
+  const [mode, setMode] = useState<"direct" | "geo">("direct");
   const bn = lang === "bn";
   const L = (en: string, b: string) => (bn ? b : en);
 
   const stats = [
-    { big: "7 / 8", label: L("sectors compiled Sydra beat Python", "sector-এ compiled Sydra Python-কে হারিয়েছে") },
-    { big: "5 / 8", label: L("sectors compiled Sydra beat Node.js", "sector-এ compiled Sydra Node.js-কে হারিয়েছে") },
-    { big: "2.6 ms", label: L("compiled startup — fastest here", "compiled startup — এখানে দ্রুততম") },
-    { big: "22–47 KB", label: L("native executable size", "native executable-এর size") },
+    { big: "8 / 8", label: L("default Sydra ahead of Rust -O, latest local run", "সর্বশেষ local run-এ default Sydra Rust -O-এর এগিয়ে") },
+    { big: "7 / 8", label: L("direct Sydra ahead of Rust — list ops still loses", "direct Sydra Rust-এর এগিয়ে — list ops এখনো হারে") },
+    { big: "0.822×", label: L("geomean time vs Rust (lower = faster)", "Rust-এর তুলনায় geomean সময় (কম = দ্রুত)") },
+    { big: "Windows ?", label: L("not measured yet — the real test still to come", "এখনো মাপা হয়নি — আসল পরীক্ষা বাকি") },
   ];
 
   return (
@@ -112,7 +138,7 @@ export default function BenchmarksClient() {
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 h-64 w-64 rounded-full bg-lime/20 blur-3xl" />
         <div className="relative">
           <p className="text-[0.8rem] font-extrabold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">
-            {L("Measured 26 December 2026 · reproducible", "মাপা 26 December 2026 · reproducible")}
+            {L("Latest local run 27 December 2026 · older runs below, labelled", "সর্বশেষ local run 27 December 2026 · পুরোনো run নিচে, চিহ্নিত")}
           </p>
           <h1 className="mt-2 max-w-[18ch] text-[clamp(2.2rem,5.5vw,3.6rem)] leading-[1.08] font-extrabold tracking-[-0.03em]">
             {L("Benchmarks — measured, not promised", "Benchmark — মাপা, প্রতিশ্রুতি নয়")}
@@ -148,6 +174,56 @@ export default function BenchmarksClient() {
             <span className="text-muted">{L("shorter bar = faster · log scale", "ছোট bar = দ্রুত · log scale")}</span>
           </div>
         </div>
+      </section>
+
+
+      {/* Latest local run — interactive */}
+      <section className="mt-10 overflow-hidden rounded-3xl border border-[#ddd6fe] bg-gradient-to-br from-[#1e1a30] via-[#241d42] to-[#0b2e1f] p-6 text-white shadow-[0_18px_44px_rgba(30,20,70,.35)] max-[700px]:p-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-[0.78rem] font-extrabold tracking-[0.18em] text-[#a7f3d0] uppercase">{L("Latest · 27 Dec 2026 · local build, not in v0.1.0 download", "সর্বশেষ · 27 Dec 2026 · local build, v0.1.0 download-এ নেই")}</p>
+            <h2 className="mt-2 text-[1.9rem] font-extrabold tracking-[-0.02em]">{L("Sydra vs Rust, Go, Dart — measured now", "Sydra বনাম Rust, Go, Dart — এখন মাপা")}</h2>
+            <p className="mt-2 max-w-[78ch] leading-[1.75] text-[#d8d2f5]">{L("Assistant Linux VM, shared CPU, startup included, identical output in 8/8 sectors, interleaved median of 21. One small suite on one shared machine — not a general “faster than Rust” claim. Windows on Sajid's laptop is unmeasured and is the real test.", "Assistant Linux VM, shared CPU, startup সহ, 8/8 sector-এ identical output, interleaved median of 21। একটা ছোট suite, একটা shared machine — সাধারণ “Rust-এর চেয়ে fast” দাবি নয়। Sajid-এর Windows laptop এখনো মাপা হয়নি, সেটাই আসল পরীক্ষা।")}</p>
+          </div>
+          <div className="flex rounded-full border border-white/25 bg-white/10 p-1" role="tablist" aria-label="Benchmark view">
+            {(["direct", "geo"] as const).map((m) => (
+              <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full px-4 py-2 text-[0.9rem] font-extrabold transition ${mode === m ? "bg-[#a3e635] text-[#1a2e05]" : "text-white hover:bg-white/15"}`}>
+                {m === "direct" ? L("Direct vs Rust", "Direct বনাম Rust") : L("All rivals", "সব প্রতিদ্বন্দ্বী")}
+              </button>
+            ))}
+          </div>
+        </div>
+        {mode === "direct" ? (
+          <div className="mt-6 space-y-3">
+            {LATEST.map((r) => {
+              const max = Math.max(r.direct, r.rust);
+              const win = r.direct < r.rust;
+              return (
+                <div key={r.sector} className="rounded-2xl bg-white/[0.07] p-4">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <b>{r.sector}</b>
+                    <span className={`font-mono text-[0.88rem] font-extrabold ${win ? "text-[#a7f3d0]" : "text-[#fcd34d]"}`}>{win ? L("Sydra ahead", "Sydra এগিয়ে") : L("Rust wins — honest loss", "Rust জেতে — সৎ হার")} · {r.direct.toFixed(3)} vs {r.rust.toFixed(3)} ms</span>
+                  </div>
+                  {[["Sydra direct", r.direct, "from-[#a3e635] to-[#22c55e]"], ["Rust -O", r.rust, "from-[#fb923c] to-[#ea580c]"]].map(([label, v, grad]) => (
+                    <div key={label as string} className="mt-2 grid grid-cols-[110px_minmax(0,1fr)_84px] items-center gap-3 max-[700px]:grid-cols-[86px_minmax(0,1fr)_70px]">
+                      <span className="text-[0.85rem] text-[#d8d2f5]">{label}</span>
+                      <span className="h-3.5 overflow-hidden rounded-full bg-white/15"><motion.span className={`block h-full rounded-full bg-gradient-to-r ${grad}`} initial={{ width: "2%" }} whileInView={{ width: `${((v as number) / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} /></span>
+                      <span className="text-right font-mono text-[0.85rem]">{(v as number).toFixed(3)}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+            <p className="text-[0.9rem] text-[#d8d2f5]">{L("Shorter bar = faster. Default (full compiler) Sydra was ahead of Rust in 8/8 this run, geomean 0.822×; direct Sydra→LLVM IR 7/8, geomean 0.837×.", "ছোট bar = দ্রুত। Default (full compiler) Sydra এই run-এ Rust-এর 8/8 এগিয়ে, geomean 0.822×; direct Sydra→LLVM IR 7/8, geomean 0.837×।")}</p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-x-auto rounded-2xl bg-white/[0.07]">
+            <table className="w-full min-w-[680px] border-collapse text-left text-[0.95rem]">
+              <thead><tr className="border-b border-white/20"><th className="px-5 py-3.5">{L("Rival", "প্রতিদ্বন্দ্বী")}</th><th className="px-4 py-3.5">{L("Geomean time", "Geomean সময়")}</th><th className="px-4 py-3.5">{L("Sectors ahead", "এগিয়ে sector")}</th><th className="px-5 py-3.5">{L("Honest note", "সৎ নোট")}</th></tr></thead>
+              <tbody>{LATEST_GEO.map((r) => (<tr key={r.rival} className="border-b border-white/10 last:border-0"><td className="px-5 py-3 font-bold">{r.rival}</td><td className="px-4 py-3 font-mono font-extrabold text-[#a7f3d0]">{r.geo}</td><td className="px-4 py-3 font-mono">{r.wins}</td><td className="px-5 py-3 text-[#d8d2f5]">{bn ? r.noteBn : r.noteEn}</td></tr>))}</tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Scoreboard cards — stars derived from measured ratios, formula below */}
@@ -451,7 +527,7 @@ export default function BenchmarksClient() {
       </p>
 
       {/* Rust / Go — measuring, no invented numbers */}
-      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Sydra vs Rust vs Go — being measured", "Sydra বনাম Rust বনাম Go — মাপা হচ্ছে")}</h2>
+      <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Older native table — Rust/Go since measured above", "পুরোনো native table — Rust/Go এখন উপরে মাপা")}</h2>
       <div className="mt-5 overflow-x-auto rounded-3xl border-2 border-dashed border-[#f59e0b] bg-[#fffbeb] shadow-[0_14px_36px_rgba(76,29,149,.07)] dark:bg-[#2a1f08]">
         <table className="w-full min-w-[720px] border-collapse text-left text-[0.95rem]">
           <thead>
@@ -468,9 +544,9 @@ export default function BenchmarksClient() {
               <tr key={r.sector} className="border-b border-line/60 last:border-0">
                 <td className="px-5 py-3 font-bold whitespace-nowrap">{r.sector}</td>
                 <td className="px-4 py-3 font-mono">{fmt(r.after)}</td>
-                <td className="px-4 py-3 font-mono text-muted">{L("measuring…", "মাপা হচ্ছে…")}</td>
-                <td className="px-4 py-3 font-mono text-muted">{L("measuring…", "মাপা হচ্ছে…")}</td>
-                <td className="px-5 py-3 text-muted">{L("no claim until measured", "মাপা না হলে দাবি নয়")}</td>
+                <td className="px-4 py-3 font-mono text-muted">{L("see latest above", "উপরে সর্বশেষ দেখুন")}</td>
+                <td className="px-4 py-3 font-mono text-muted">{L("see latest above", "উপরে সর্বশেষ দেখুন")}</td>
+                <td className="px-5 py-3 text-muted">{L("superseded by latest run", "সর্বশেষ run দিয়ে বদলানো")}</td>
               </tr>
             ))}
           </tbody>
@@ -578,8 +654,8 @@ export default function BenchmarksClient() {
       <h2 className="mt-14 text-[1.9rem] font-bold tracking-[-0.02em]">{L("Why is compiled Sydra fast?", "Compiled Sydra কেন দ্রুত?")}</h2>
       <p className="mt-3 max-w-[82ch] leading-[1.8]">
         {L(
-          "sydra compile turns your program into C and builds a native executable with gcc — no interpreter loop at run time. Strings are ropes, so appending does not copy the whole string; dictionaries are an open-addressing hash table. That is the whole trick, and its limit is visible above: where Node's JIT or Python's C-implemented dict is better, they win.",
-          "sydra compile আপনার program-কে C-তে রূপ দিয়ে gcc দিয়ে native executable বানায় — run time-এ interpreter loop নেই। String হলো rope, তাই append-এ পুরো string copy হয় না; dictionary open-addressing hash table। এটাই কৌশল, আর সীমাটাও উপরে দেখা যাচ্ছে: যেখানে Node-এর JIT বা Python-এর C dict ভালো, সেখানেই তারা জেতে।",
+          "sydra compile builds a native executable through LLVM (direct Sydra→LLVM IR for the covered subset; generated C for the rest) — no interpreter loop at run time. Strings are ropes, so appending does not copy the whole string; dictionaries are an open-addressing hash table. That is the whole trick, and its limit is visible above: where Node's JIT or Python's C-implemented dict is better, they win.",
+          "sydra compile LLVM দিয়ে native executable বানায় (covered subset-এ direct Sydra→LLVM IR; বাকিতে generated C) — run time-এ interpreter loop নেই। String হলো rope, তাই append-এ পুরো string copy হয় না; dictionary open-addressing hash table। এটাই কৌশল, আর সীমাটাও উপরে দেখা যাচ্ছে: যেখানে Node-এর JIT বা Python-এর C dict ভালো, সেখানেই তারা জেতে।",
         )}
       </p>
 

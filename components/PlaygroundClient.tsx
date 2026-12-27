@@ -9,9 +9,10 @@ import {
   type Completion,
 } from "@/lib/editor";
 
-// The Playground runs the REAL Sydra engine (the same sydra.py served from
-// /sydra.py) inside Pyodide, in Sydra safe mode, entirely in the visitor's
-// browser. No user code ever reaches the server.
+// The Playground runs the REAL current Sydra engine (sydra.py served from
+// /sydra.py, synced with the latest local/next-release engine) inside
+// Pyodide, in Sydra safe mode, entirely in the visitor's browser.
+// No user code ever reaches the server.
 type Pyodide = {
   FS: { writeFile: (path: string, data: string) => void; mkdir: (path: string) => void };
   globals: { set: (name: string, value: string) => void };
@@ -43,18 +44,41 @@ for (var s in scores) {
 print("average: \${sum(scores) / scores.len}");`,
   },
   {
-    label: "Class",
-    code: `class Student {
-    String name;
-    int score;
-    String grade() {
-        if (score >= 80) { return "A"; }
-        if (score >= 60) { return "B"; }
-        return "C";
+    label: "Native class + match",
+    code: `// Plain class is enough — constructor, equality
+// and readable print come automatically.
+class Student { name; int score = 0; }
+
+fn grade(score) {
+    match score {
+        case 90..100 => return "A";
+        case 80..89 => return "B";
+        case _ => return "keep learning";
     }
 }
 var s = Student("Rahim", 92);
-print("\${s.name}: \${s.score} (\${s.grade()})");`,
+print(s);
+print(s == Student("Rahim", 92));
+print(grade(s.score));`,
+  },
+  {
+    label: "Vector + chunking 📦",
+    code: `import sydravector as vec;
+var db = vec.create();
+vec.add(db, "mango", [1.0, 0.0], {"kind": "fruit"}, "Mango is sweet");
+vec.add(db, "rice", [0.0, 1.0], {"kind": "grain"}, "Rice is staple");
+var hits = vec.search(db, [0.9, 0.1], 1);
+print(hits[0]["id"], hits[0]["text"]);
+print(vec.split("abcdefghij", 4, 1));`,
+  },
+  {
+    label: "SydraDB 📦",
+    code: `import sydradb as db;
+var store = db.createDb("shop");
+db.insert(store, "users", {"name": "Sajid", "city": "Dinajpur"});
+db.insert(store, "users", {"name": "Rahman", "city": "Dhaka"});
+print(db.where(store, "users", "city", "Dhaka"));
+print(db.groupCount(store, "users", "city"));`,
   },
   {
     label: "SydraPandas 📦",
@@ -63,6 +87,14 @@ var df = pd.DataFrame({"name": ["Rahim", "Karim", "Fatema"], "score": [92, 64, 8
 print(df[df["score"] > 80].show());
 print("mean score:", df["score"].mean());`,
   },
+];
+
+const BUNDLED = [
+  "sydrapandas", "sydranumpy", "sydrajson", "sydraml", "sydraui",
+  "sydragame", "sydratest", "sydradate", "sydracrypto", "sydraregex",
+  "sydrahttp", "sydraweb", "sydracli", "sydradb", "sydracache",
+  "sydravalidate", "sydralog", "sydravector", "sydracsv", "sydraqueue",
+  "sydraratelimit",
 ];
 
 const RUNNER = `
@@ -383,7 +415,7 @@ export default function PlaygroundClient() {
     // exactly as on a computer after `sydra add sydrapandas`. Safe mode only
     // loads these bundled packages, never user-local files.
     try { pyodide.FS.mkdir("packages"); } catch { /* already exists */ }
-    for (const name of ["sydrapandas", "sydranumpy", "sydrajson"]) {
+    for (const name of BUNDLED) {
       const pkg = await (await fetch(`/playground-packages/${name}.syd`)).text();
       try { pyodide.FS.mkdir(`packages/${name}`); } catch { /* already exists */ }
       pyodide.FS.writeFile(`packages/${name}/${name}.syd`, pkg);
@@ -416,9 +448,9 @@ export default function PlaygroundClient() {
     <main className={page}>
       <h1 className="my-[0.4em] text-[2.4rem] max-[700px]:text-[1.9rem] leading-[1.08] font-extrabold tracking-[-0.03em]">{L("Sydra Playground", "Sydra প্লেগ্রাউন্ড")}</h1>
       <p className="mb-5 max-w-[840px] text-[1.2rem] text-muted">
-        {bn ? <>Sydra code লিখে এখানেই চালান। এটি আপনার browser-এ <strong>আসল Sydra engine</strong> চালায়
-        — download-এর একই <code>sydra.py</code>, safe mode-এ।</> : <>Write Sydra code and run it right here. This runs the <strong>real Sydra engine</strong> in your
-        browser — the same <code>sydra.py</code> from the download, in safe mode.</>}
+        {bn ? <>Sydra code লিখে এখানেই চালান। এটি আপনার browser-এ <strong>সর্বশেষ Sydra engine</strong> চালায়
+        — plain class, match আর bundled package সহ, safe mode-এ।</> : <>Write Sydra code and run it right here. This runs the <strong>latest Sydra engine</strong> in your
+        browser — plain class, match and bundled packages included, in safe mode.</>}
       </p>
       <div className="mb-3.5 flex flex-wrap gap-2" role="group" aria-label={L("Examples", "উদাহরণ")}>
         {EXAMPLES.map((ex) => (
@@ -516,7 +548,7 @@ export default function PlaygroundClient() {
             </div>
           </div>
           <div className="flex flex-wrap gap-[18px] border-t border-line bg-[var(--ide-head)] px-3.5 py-[7px] font-mono text-[0.8rem] text-[var(--ide-dim)] dark:border-[#2e2a45]">
-            <span>Sydra 0.1.0</span>
+            <span>Sydra latest engine · safe mode</span>
             <span className="max-w-[160px] overflow-hidden text-ellipsis whitespace-nowrap">{activeTab.name}</span>
             <span>Ln {caretLine}, Col {caretCol}</span>
             <span>{L("Spaces: 4", "Spaces: 4")}</span>
@@ -541,8 +573,8 @@ export default function PlaygroundClient() {
         <span className="text-muted">{shownStatus}</span>
       </p>
       <section className="my-16"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("What works here", "এখানে কী কী কাজ করে")}</h2>
-        {bn ? <><p>Variable, type, null safety, loop, function, list, dictionary, class, try/catch, template — পুরো interpreted ভাষাটাই, safe mode-এ (শুধু <code>math</code> ও <code>json</code>-এর মতো হিসাবের import; file বা network access নেই)। Package এখানেও কাজ করে — <code>import sydrapandas as pd;</code> চেষ্টা করুন (SydraPandas, SydraNumPy, SydraJSON bundled আছে; নিজের computer-এ <code>sydra add sydrapandas</code> দিয়ে install করুন — <Link href="/packages">Packages</Link> দেখুন)। Native executable compile করতে <a href="/sydra-source.zip" download>download</a> লাগবে। লম্বা loop tab আটকে দেবে — program ছোট রাখুন।</p>
-        <p className="text-muted">নতুন এসেছেন? <Link href="/tutorial">tutorial</Link> দিয়ে শুরু করুন।</p></> : <><p>Variables, types, null safety, loops, functions, lists, dictionaries, classes, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). Packages work here too — try <code>import sydrapandas as pd;</code> (SydraPandas, SydraNumPy and SydraJSON are bundled; on your computer install them with <code>sydra add sydrapandas</code> — see <Link href="/packages">Packages</Link>). Compiling to a native executable needs the <a href="/sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
+        {bn ? <><p>Variable, type, null safety, loop, function, list, dictionary, plain class, match, Ok/Err, try/catch, template — পুরো interpreted ভাষাটাই, safe mode-এ (শুধু <code>math</code> ও <code>json</code>-এর মতো হিসাবের import; file বা network access নেই)। সব bundled package এখানে কাজ করে — <code>import sydravector as vec;</code>, <code>import sydradb as db;</code>, <code>import sydrapandas as pd;</code> চেষ্টা করুন (মোট 21টি; নিজের computer-এ <code>sydra add sydrapandas</code> দিয়ে install করুন — <Link href="/packages">Packages</Link> দেখুন)। Native executable compile করতে <a href="/sydra-source.zip" download>download</a> লাগবে। লম্বা loop tab আটকে দেবে — program ছোট রাখুন।</p>
+        <p className="text-muted">নতুন এসেছেন? <Link href="/tutorial">tutorial</Link> দিয়ে শুরু করুন।</p></> : <><p>Variables, types, null safety, loops, functions, lists, dictionaries, plain classes, match, Ok/Err, try/catch, templates — the full interpreted language, in safe mode (only pure-computation imports like <code>math</code> and <code>json</code>; no file or network access). All bundled packages work here too — try <code>import sydravector as vec;</code>, <code>import sydradb as db;</code> or <code>import sydrapandas as pd;</code> (21 in total; on your computer install them with <code>sydra add sydrapandas</code> — see <Link href="/packages">Packages</Link>). Compiling to a native executable needs the <a href="/sydra-source.zip" download>download</a>. Long-running loops will freeze the tab — keep programs small.</p>
         <p className="text-muted">New here? Start with the <Link href="/tutorial">tutorial</Link>.</p></>}
       </section>
     </main>
