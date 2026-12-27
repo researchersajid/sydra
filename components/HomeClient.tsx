@@ -12,15 +12,45 @@ const chips: [string, string, string][] = [
   ["cart", "Shop total", "দোকানের হিসাব"],
   ["typed", "Typed + null-safe", "Typed + null-safe"],
 ];
-// Real language logos (Simple Icons CDN, brand colours) + Sydra's own mark.
-const tabs: [string, string, string, string][] = [
-  ["native", "Sydra native", "Sydra native", "/icon.svg"],
-  ["python", "Python style", "Python স্টাইল", "https://cdn.simpleicons.org/python/3776AB"],
-  ["js", "JavaScript style", "JavaScript স্টাইল", "https://cdn.simpleicons.org/javascript/F7DF1E"],
-  ["dart", "Dart style", "Dart স্টাইল", "https://cdn.simpleicons.org/dart/0175C2"],
-  ["rust", "Rust style", "Rust স্টাইল", "https://cdn.simpleicons.org/rust/DEA584"],
-  ["go", "Go style", "Go স্টাইল", "https://cdn.simpleicons.org/go/00ADD8"],
+// Language logos as inline SVG (brand colours) — no CDN, so they can never
+// render as broken images. Sydra uses its own S mark.
+const tabs: [string, string, string][] = [
+  ["native", "Sydra native", "Sydra native"],
+  ["python", "Python style", "Python স্টাইল"],
+  ["js", "JavaScript style", "JavaScript স্টাইল"],
+  ["dart", "Dart style", "Dart স্টাইল"],
+  ["rust", "Rust style", "Rust স্টাইল"],
+  ["go", "Go style", "Go স্টাইল"],
 ];
+
+function LangIcon({ k }: { k: string }) {
+  const common = {
+    className: "styletab-icon",
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    "aria-hidden": true,
+    focusable: false,
+  } as const;
+  if (k === "python") return (
+    <svg {...common}><path fill="#3776AB" d="M12 2.5c-3 0-5 1.3-5 3.7v2.6h5v1H6.4C4.5 9.8 3 11.5 3 14c0 2.5 1.2 4.2 3.1 4.2h1.6v-3c0-2.3 1.9-4.1 4.2-4.1h4.2c1.9 0 3.4-1.5 3.4-3.4V6.2c0-2.4-2-3.7-5-3.7H12Zm-2.6 2.2a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/><path fill="#FFD43B" d="M12 21.5c3 0 5-1.3 5-3.7v-2.6h-5v-1h5.6c1.9 0 3.4-1.7 3.4-4.2 0-2.5-1.2-4.2-3.1-4.2h-1.6v3c0 2.3-1.9 4.1-4.2 4.1H7.9c-1.9 0-3.4 1.5-3.4 3.4v1.5c0 2.4 2 3.7 5 3.7H12Zm2.6-2.2a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z"/></svg>
+  );
+  if (k === "js") return (
+    <svg {...common}><rect width="24" height="24" rx="4" fill="#F7DF1E"/><text x="12" y="17.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="10.5" fontWeight="700" fill="#111">JS</text></svg>
+  );
+  if (k === "dart") return (
+    <svg {...common}><path fill="#0175C2" d="M3 3h8.4L21 12.6 11.4 22.2H3z"/><path fill="#13B9FD" d="M3 3l9.6 9.6L3 22.2z" opacity=".85"/><path fill="#fff" d="M7.2 7.2 12.6 12.6 7.2 18z" opacity=".9"/></svg>
+  );
+  if (k === "rust") return (
+    <svg {...common}><g fill="#DEA584"><circle cx="12" cy="12" r="6.4"/><path d="M11 1.8h2l.7 3.1h-3.4zM11 19.1h2l.7 3.1h-3.4zM1.8 11h3.1v2H1.8zM19.1 11h3.1v2h-3.1zM4.6 5.9l1.4-1.4 2.2 2.2-1.4 1.4zM15.8 15.8l1.4-1.4 2.2 2.2-1.4 1.4zM19.4 5.9 18 4.5l-2.2 2.2 1.4 1.4zM8.2 15.8l-1.4-1.4-2.2 2.2L6 18z"/></g><text x="12" y="16" textAnchor="middle" fontFamily="Georgia, serif" fontSize="10" fontWeight="700" fill="#111">R</text></svg>
+  );
+  if (k === "go") return (
+    <svg {...common}><circle cx="12" cy="12" r="11" fill="#00ADD8"/><text x="12" y="15.8" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="9" fontStyle="italic" fontWeight="700" fill="#fff">Go</text></svg>
+  );
+  return (
+    <svg {...common}><rect width="24" height="24" rx="5.5" fill="#6d28d9"/><text x="11.5" y="17" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="14" fontWeight="700" fill="#fff">S</text><circle cx="18.6" cy="5.4" r="2" fill="#a3e635"/></svg>
+  );
+}
 
 
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
@@ -327,11 +357,10 @@ export default function HomeClient() {
                 <span className="font-bold text-[#e9e5ff]">{styleKey}_style.syd</span>
                 <span className="text-[0.78rem] opacity-85 max-[700px]:hidden">{L("real code · real output", "আসল code · আসল output")}</span>
                 <div className="ml-auto flex flex-wrap gap-1 max-[700px]:ml-0" role="tablist" aria-label={L("Code style", "Code স্টাইল")}>
-                  {tabs.map(([k, label, labelBn, icon]) => (
+                  {tabs.map(([k, label, labelBn]) => (
                     <button key={k} role="tab" aria-selected={styleKey === k} onClick={() => showStyle(k)}
                       className={`styletab cursor-pointer rounded-full border-0 px-3 py-1.5 font-sans text-[0.85rem] font-bold transition ${styleKey === k ? "on bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={icon} alt="" width={18} height={18} className="styletab-icon" loading="lazy" />
+                      <LangIcon k={k} />
                       {bn ? labelBn : label}
                     </button>
                   ))}
