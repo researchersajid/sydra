@@ -177,3 +177,77 @@ export const chapters: Chapter[] = [
     "out": "Hello, Python\nSquare: 81\nCube: 27"
   }
 ];
+
+// Frameworks in development (local, unreleased — NOT in the public 0.1.0
+// download or registry yet). Facts from packages/*/README.md in the Sydra
+// repo; every example below was run on the real engine, output exact.
+export type Framework = {
+  id: string; name: string; version: string; icon: string;
+  importLine: string;
+  descEn: string; descBn: string;
+  pointsEn: string[]; pointsBn: string[];
+  limitEn: string; limitBn: string;
+  code: string; out: string;
+};
+export const frameworks: Framework[] = [
+  {
+    id: "sydradb", name: "SydraDB", version: "0.1.0", icon: "🗄️",
+    importLine: "import sydradb as db;",
+    descEn: "A tiny in-memory database for app data — tables and rows you can search, sort and calculate with, in plain Sydra.",
+    descBn: "App-এর data-র জন্য ছোট্ট in-memory database — table আর row খোঁজা, সাজানো ও হিসাব করা যায়, plain Sydra-তেই।",
+    pointsEn: ["insert / insertMany with auto id, reads return copies", "where, find, index + lookup, sortBy, paginate", "groupCount, sumBy, averageBy; save/load via SydraJSON"],
+    pointsBn: ["insert / insertMany, auto id, read করলে copy আসে", "where, find, index + lookup, sortBy, paginate", "groupCount, sumBy, averageBy; SydraJSON দিয়ে save/load"],
+    limitEn: "Honest limit: in-memory only — no SQL engine, transactions or joins yet.",
+    limitBn: "সৎ সীমা: শুধু in-memory — SQL engine, transaction বা join এখনো নেই।",
+    code: "import sydradb as db;\nvar store = db.createDb(\"shop\");\ndb.insert(store, \"users\", {\"name\": \"Rahim\", \"city\": \"Dhaka\", \"age\": 30});\ndb.insert(store, \"users\", {\"name\": \"Fatema\", \"city\": \"Dhaka\", \"age\": 26});\ndb.insert(store, \"users\", {\"name\": \"Karim\", \"city\": \"Khulna\", \"age\": 41});\nprint(db.count(store, \"users\"));\nprint(db.groupCount(store, \"users\", \"city\"));\nprint(db.averageBy(store, \"users\", \"age\"));",
+    out: "3\n{Dhaka: 2, Khulna: 1}\n32.3333333333333",
+  },
+  {
+    id: "sydraweb", name: "SydraWeb", version: "0.2.0", icon: "🌐",
+    importLine: "import sydraweb as web;",
+    descEn: "Express/Flask-style web framework — routes, middleware and JSON responses for websites and APIs.",
+    descBn: "Express/Flask-ধাঁচের web framework — website ও API-র জন্য route, middleware আর JSON response।",
+    pointsEn: [":param routes, wildcard, 404/405 JSON", "Middleware, error handler, route groups, CORS", "Query parsing and cookies; testable without a socket"],
+    pointsBn: [":param route, wildcard, 404/405 JSON", "Middleware, error handler, route group, CORS", "Query parsing ও cookie; socket ছাড়াই test করা যায়"],
+    limitEn: "Honest limit: no websockets, static files or TLS yet; plain HTTP on 127.0.0.1 by default.",
+    limitBn: "সৎ সীমা: websocket, static file বা TLS এখনো নেই; default-এ 127.0.0.1-এ plain HTTP।",
+    code: "import sydraweb as web;\nvar app = web.createApp();\nweb.getRoute(app, \"/users/:id\", fn(req) {\n    return web.json({\"id\": req[\"params\"][\"id\"]});\n});\nvar res = web.handle(app, {\"method\": \"GET\", \"path\": \"/users/7\"});\nprint(res[\"status\"]);\nprint(res[\"json\"][\"id\"]);",
+    out: "200\n7",
+  },
+  {
+    id: "sydracli", name: "SydraCLI", version: "0.1.0", icon: "⌨️",
+    importLine: "import sydracli as cli;",
+    descEn: "Commander/Click-style command-line framework — commands, options, flags and help text generated for you.",
+    descBn: "Commander/Click-ধাঁচের command-line framework — command, option, flag আর help text নিজে নিজে তৈরি।",
+    pointsEn: ["--name value, --name=value, -n value, combined shorts", "Auto --help / --version, per-command help", "Usage errors exit 2, handler errors exit 1"],
+    pointsBn: ["--name value, --name=value, -n value, combined short", "Auto --help / --version, প্রতি command-এর help", "Usage error-এ exit 2, handler error-এ exit 1"],
+    limitEn: "Honest limit: no sub-sub-commands, shell completion or colour output yet.",
+    limitBn: "সৎ সীমা: sub-sub-command, shell completion বা colour output এখনো নেই।",
+    code: "import sydracli as cli;\nvar app = cli.createCli(\"mytool\", \"1.0.0\", \"Does useful things\");\ncli.command(app, \"greet\", \"Greet someone\", fn(opts, args) {\n    print(\"Hello, \" + opts[\"name\"] + \"!\");\n    return 0;\n});\ncli.option(app, \"greet\", \"name\", \"n\", \"world\", \"Who to greet\");\nprint(cli.run(app, [\"greet\", \"--name\", \"Sajid\"]));",
+    out: "Hello, Sajid!\n0",
+  },
+  {
+    id: "sydravalidate", name: "SydraValidate", version: "0.1.0", icon: "✅",
+    importLine: "import sydravalidate as v;",
+    descEn: "Check API/form data before you trust it — required fields, types, ranges, defaults, with every error listed.",
+    descBn: "বাইরে থেকে আসা API/form data বিশ্বাস করার আগে যাচাই — required field, type, range, default, সব error list করে বলে দেয়।",
+    pointsEn: ["required, trim, minLen/maxLen, min/max, enum", "Nested schema with dotted error fields (address.city)", "Returns {ok, errors, value} — cleaned value included"],
+    pointsBn: ["required, trim, minLen/maxLen, min/max, enum", "Nested schema, dotted error field (address.city)", "ফেরত দেয় {ok, errors, value} — cleaned value সহ"],
+    limitEn: "Honest limit: no regex patterns or cross-field rules yet; email check is basic.",
+    limitBn: "সৎ সীমা: regex pattern বা cross-field rule এখনো নেই; email check basic।",
+    code: "import sydravalidate as v;\nvar schema = {\n  \"name\": {\"type\": \"string\", \"required\": true, \"minLen\": 2, \"trim\": true},\n  \"age\": {\"type\": \"int\", \"min\": 0, \"max\": 120},\n  \"role\": {\"type\": \"string\", \"enum\": [\"user\", \"admin\"], \"default\": \"user\"}\n};\nvar r = v.validate({\"name\": \" Rahim \", \"age\": 30}, schema);\nprint(r.ok, r.value.name, r.value.role);\nvar bad = v.validate({\"name\": \"R\", \"age\": 200}, schema);\nprint(bad.ok, bad.errors.len);",
+    out: "true Rahim user\nfalse 2",
+  },
+  {
+    id: "sydracache", name: "SydraCache", version: "0.1.0", icon: "⚡",
+    importLine: "import sydracache as cache;",
+    descEn: "Keep often-needed things close — an LRU cache with expiry (TTL), so you do not rebuild or refetch every time.",
+    descBn: "বারবার লাগে এমন জিনিস হাতের কাছে রাখুন — expiry (TTL) সহ LRU cache, যাতে প্রতিবার নতুন করে বানাতে/আনতে না হয়।",
+    pointsEn: ["LRU: the longest-unused entry leaves first", "TTL expiry with an explicit now clock — easy to test", "hit/miss/eviction statistics built in"],
+    pointsBn: ["LRU: সবচেয়ে অনেকক্ষণ অব্যবহৃতটাই আগে বাদ যায়", "Explicit now clock দিয়ে TTL expiry — test সহজ", "hit/miss/eviction statistics বিল্ট-ইন"],
+    limitEn: "Honest limit: in-memory and single-process; expiry is lazy, no background timer.",
+    limitBn: "সৎ সীমা: in-memory ও single-process; expiry lazy, background timer নেই।",
+    code: "import sydracache as cache;\nvar c = cache.createCache(2);\ncache.setValue(c, \"a\", 1);\ncache.setValue(c, \"b\", 2, 10, 100);\nprint(cache.getValue(c, \"a\", 105));\nprint(cache.getValue(c, \"b\", 111));\nprint(cache.keys(c, 111));",
+    out: "1\nnull\n[a]",
+  },
+];
