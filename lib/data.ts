@@ -17,7 +17,7 @@ export const heroDemos: Record<string, Demo> = {
 };
 export const styleDemos: Record<string, Demo> = {
   "native": {
-    "code": "data class Student { name; int score = 0; }\nfn grade(score) {\n    match score {\n        case 90..100 => return \"A\";\n        case 80..89 => return \"B\";\n        case _ => return \"keep learning\";\n    }\n}\nvar students = [Student(\"Rahim\", 92), Student(\"Karim\", 67)];\nprint(\"${students[0].name}: ${grade(students[0].score)}\");\nprint(\"Top: ${max([92, 67, 88])}\");\nprint(reverse(\"Sydra\"));",
+    "code": "class Student { name; int score = 0; }\nfn grade(score) {\n    match score {\n        case 90..100 => return \"A\";\n        case 80..89 => return \"B\";\n        case _ => return \"keep learning\";\n    }\n}\nvar students = [Student(\"Rahim\", 92), Student(\"Karim\", 67)];\nprint(\"${students[0].name}: ${grade(students[0].score)}\");\nprint(\"Top: ${max([92, 67, 88])}\");\nprint(reverse(\"Sydra\"));",
     "out": "Rahim: A\nTop: 92\nardyS"
   },
   "python": {
