@@ -330,6 +330,10 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   .fw-item-arrow{position:relative;z-index:1;font-weight:900;color:var(--accent);opacity:0;transform:translateX(-6px);transition:all .28s ease}
   .fw-item.on .fw-item-arrow,.fw-item:hover .fw-item-arrow{opacity:1;transform:none}
   .fw-rail-note{margin:auto 6px 2px;padding-top:16px;font-size:.8rem;line-height:1.55;color:var(--muted)}
+  .fw-group{display:flex;flex-direction:column;gap:6px}
+  .fw-group + .fw-group{margin-top:14px;padding-top:14px;border-top:1px dashed color-mix(in srgb,var(--accent) 26%,var(--line))}
+  .fw-group-label{margin:0 6px 2px;font-family:var(--font-mono,monospace);font-size:.7rem;font-weight:900;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   .fw-panel{position:relative;z-index:1;padding:clamp(24px,3.4vw,42px);min-width:0}
   .fw-panel-icon{display:grid;place-items:center;width:62px;height:62px;flex:none;border-radius:19px;color:#fff;
     background:linear-gradient(140deg,var(--accent),var(--accent2));
@@ -366,7 +370,9 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
     .fw-item{width:auto;flex:none;padding:10px 14px 10px 10px}
     .fw-item:hover{transform:none}
     .fw-item-icon{width:40px;height:40px;border-radius:12px}
-    .fw-item-role,.fw-item-arrow,.fw-rail-note{display:none}
+    .fw-item-role,.fw-item-arrow,.fw-rail-note,.fw-group-label{display:none}
+    .fw-group{flex-direction:row;flex:none}
+    .fw-group + .fw-group{margin-top:0;padding-top:0;border-top:0;margin-left:10px;padding-left:10px;border-left:1px dashed color-mix(in srgb,var(--accent) 26%,var(--line))}
     .fw-panel{padding:22px 18px}
     .fw-import{white-space:normal;word-break:break-all}
   }
@@ -428,18 +434,73 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   .inside-points b{letter-spacing:-.01em}
   .inside-points span{color:#bdb4d8;line-height:1.6;font-size:.95rem}
   .inside-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  /* The finale stage is always deep violet, in both site themes, so its
+     buttons cannot reuse the light hero ghost recipe (pale grey fill,
+     blue text). Give them stage-native, high-contrast colours instead:
+     lime primary with near-black text, rich violet secondaries with
+     white text and a lavender edge. */
+  .inside-btn{display:inline-block;margin:0;padding:13px 28px;border-radius:14px;font-size:1rem;font-weight:700;line-height:1.4;text-decoration:none;cursor:pointer;
+    transition:transform .25s ease,box-shadow .25s ease,background .25s ease,border-color .25s ease}
+  .inside-btn-primary{color:#16240a;border:2px solid #d9f99d;
+    background:linear-gradient(135deg,#bef264,#84cc16);
+    box-shadow:0 14px 34px rgba(132,204,22,.38),inset 0 1px 0 rgba(255,255,255,.65)}
+  .inside-btn-primary:hover{color:#16240a;transform:translateY(-2px);
+    background:linear-gradient(135deg,#d9f99d,#a3e635);
+    box-shadow:0 18px 42px rgba(132,204,22,.5),inset 0 1px 0 rgba(255,255,255,.75)}
+  .inside-btn-secondary{color:#ffffff;border:2px solid #a78bfa;
+    background:linear-gradient(135deg,#4c1d95,#312e81);
+    box-shadow:0 14px 34px rgba(76,29,149,.45),inset 0 1px 0 rgba(255,255,255,.22)}
+  .inside-btn-secondary:hover{color:#ffffff;transform:translateY(-2px);border-color:#c4b5fd;
+    background:linear-gradient(135deg,#6d28d9,#3730a3);
+    box-shadow:0 18px 42px rgba(109,40,217,.55),inset 0 1px 0 rgba(255,255,255,.28)}
+  .inside-btn:focus-visible{outline:3px solid #f0abfc;outline-offset:3px}
   .inside-window{overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:#100d1d;
     box-shadow:0 34px 80px rgba(0,0,0,.48),0 0 44px rgba(124,108,240,.28);transform:rotate(.6deg);transition:transform .35s ease}
   .inside-window:hover{transform:rotate(0) translateY(-3px)}
   .inside-note{margin:0;padding:14px 20px;color:#9d95bd;font-size:.88rem;line-height:1.55;border-top:1px solid rgba(255,255,255,.1)}
+  /* Tutorial finale stage + chapter status: same deep-violet stage
+     language as Curious-inside, high-contrast in both site themes. */
+  .tut-stage{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(26px,4vw,54px);
+    align-items:center;margin:0 0 34px;padding:clamp(28px,4vw,48px);border-radius:32px;overflow:hidden;
+    color:#f4f1ff;background:linear-gradient(145deg,#241b4d,#17132a 52%,#0d2436);
+    border:1px solid #453e6e;box-shadow:0 36px 90px rgba(20,14,48,.4),0 0 48px rgba(124,108,240,.18)}
+  .tut-stage-copy h2{margin:10px 0 0;font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.12;letter-spacing:-.025em}
+  .tut-lead{margin:14px 0 0;color:#cfc9e8;line-height:1.7;max-width:60ch}
+  .tut-powers{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0;padding:0}
+  .tut-powers li{display:flex;flex-direction:column;gap:1px;padding:10px 16px;border-radius:14px;
+    background:linear-gradient(135deg,#4c1d95,#312e81);border:1px solid #a78bfa;
+    box-shadow:0 12px 28px rgba(76,29,149,.4),inset 0 1px 0 rgba(255,255,255,.22)}
+  .tut-powers b{color:#ffffff;font-size:.98rem}
+  .tut-powers span{color:#d8ccff;font-size:.8rem;font-weight:700;letter-spacing:.04em}
+  .tut-stage-side{min-width:0}
+  .tut-code{overflow:hidden;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:#100d1d;
+    box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 40px rgba(124,108,240,.25)}
+  .tut-fw-label{margin:20px 0 10px;color:#cfc9e8;line-height:1.6}
+  .tut-fw-label b{color:#bef264}
+  .tut-fw-group{margin:14px 0 8px;font-family:var(--font-mono,monospace);font-size:.7rem;font-weight:900;
+    letter-spacing:.14em;text-transform:uppercase;color:#bdb4f2}
+  .tut-fw{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+  .tut-fw a{display:inline-block;padding:7px 13px;border-radius:999px;font-weight:800;font-size:.88rem;
+    color:#ffffff;text-decoration:none;background:linear-gradient(135deg,#3730a3,#1e3a5f);
+    border:1px solid #818cf8;transition:transform .25s ease,border-color .25s ease}
+  .tut-fw a:hover{transform:translateY(-2px);border-color:#c4b5fd}
+  .tut-fw a:focus-visible{outline:3px solid #f0abfc;outline-offset:2px}
+  .tut-badge{padding:4px 11px;border-radius:999px;font-size:.68rem;letter-spacing:.1em;
+    color:#16240a;background:linear-gradient(135deg,#bef264,#84cc16);border:1px solid #65a30d}
+  .tut-note{padding:14px 18px;border-radius:14px;line-height:1.65;color:var(--ink);
+    background:color-mix(in srgb,#7c3aed 9%,var(--card));
+    border:1px solid color-mix(in srgb,#7c3aed 32%,var(--line));
+    border-left:5px solid #7c3aed}
   @media(max-width:900px){
+    .tut-stage{grid-template-columns:1fr;border-radius:26px}
     .inside-stage{grid-template-columns:1fr;border-radius:28px}
     .inside-points li{grid-template-columns:1fr;gap:4px}
+    .inside-btn{padding:14px 22px}
     .limit-row{grid-template-columns:44px 1fr;padding:18px}
     .install-body{padding:17px}
   }
   @media(prefers-reduced-motion:reduce){
-    .install-detected,.inside-logos span,.inside-window,.limit-row{transition:none}
-    .install-detected:hover,.inside-logos span:hover,.inside-window:hover{transform:none}
+    .install-detected,.inside-logos span,.inside-window,.limit-row,.inside-btn,.tut-fw a{transition:none}
+    .install-detected:hover,.inside-logos span:hover,.inside-window:hover,.inside-btn:hover,.tut-fw a:hover{transform:none}
   }
 }
