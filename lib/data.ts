@@ -41,12 +41,12 @@ export const styleDemos: Record<string, Demo> = {
     "out": "25\njobs done together"
   }
 };
-export type Chapter = { id: string; title: string; body: string; code: string; out: string };
+export type Chapter = { id: string; title: string; body: string; code: string; out: string; status?: string; note?: string; tryIt?: boolean };
 export const chapters: Chapter[] = [
   {
     "id": "intro",
     "title": "Introduction",
-    "body": "Sydra takes the best idea of five languages — Python ease, JavaScript flow, Dart structure, Rust visible errors, Go work-at-the-same-time — in one short, human-level language. Know any one of the five? You can already read Sydra.",
+    "body": "Sydra has its own native style first — short human words, a plain class, match — and it is the default this tutorial teaches. Around it, Sydra takes the best idea of five languages: Python ease, JavaScript flow, Dart structure, Rust visible errors, Go work-at-the-same-time. Know any one of the five? You can already read Sydra.",
     "code": "print(\"Hello, Sydra!\")",
     "out": "Hello, Sydra!"
   },
@@ -123,9 +123,11 @@ export const chapters: Chapter[] = [
   {
     "id": "classes",
     "title": "Classes & OOP",
-    "body": "Classes, fields, methods, extends for inheritance — Dart style, and multiple inheritance works: class Duck extends Flyer, Swimmer gets both parents' methods.",
-    "code": "class Animal {\n    String name;\n    String speak() { return \"${name} makes a sound\"; }\n}\nclass Dog extends Animal {\n    String speak() { return \"${name} says woof\"; }\n}\nvar dog = Dog(\"Rex\");\nprint(dog.speak());",
-    "out": "Rex says woof"
+    "body": "Native Sydra keeps class simple: just class Student { name; age; } — no extra data word before it. The constructor and equality come automatically, and data class stays only as an optional familiar spelling. Methods and extends inheritance work too, including multiple inheritance: class Duck extends Flyer, Swimmer gets both parents' methods.",
+    "status": "Native style · plain class",
+    "note": "In development for the next release, print(s) also becomes readable — Student(name: Rahim, age: 20). Today's public v0.1.0 prints <Student object>, so the example below prints the fields, which works the same in both.",
+    "code": "class Student { name; age; }\nvar s = Student(\"Rahim\", 20);\nprint(s.name, s.age);\nprint(s == Student(\"Rahim\", 20));\nclass Animal {\n    String name;\n    String speak() { return \"${name} makes a sound\"; }\n}\nclass Dog extends Animal {\n    String speak() { return \"${name} says woof\"; }\n}\nprint(Dog(\"Rex\").speak());",
+    "out": "Rahim 20\ntrue\nRex says woof"
   },
   {
     "id": "errors",
@@ -151,47 +153,64 @@ export const chapters: Chapter[] = [
   {
     "id": "async",
     "title": "Async: Jobs at the Same Time",
-    "body": "Calling an async function starts the job now; await waits for its result. delay(ms) waits without blocking other jobs, so two 300 ms waits started together finish in about 300 ms, not 600. waitAll collects many results at once. Honest limit: jobs share one core today — waiting overlaps, heavy maths does not speed up yet. Interpreted mode only; compiled mode says so clearly.",
+    "body": "Calling an async function starts the job now; await waits for its result. delay(ms) waits without blocking other jobs, so two 300 ms waits started together finish in about 300 ms, not 600. waitAll collects many results at once. Honest limit: jobs share one core today — waiting overlaps, heavy maths does not speed up yet. In today's public v0.1.0 this chapter is interpreted mode; compiled async/spawn/Channel coverage is in development for the next release.",
     "code": "async fn load(name, ms) {\n    await delay(ms);\n    return name + \" ready\";\n}\nvar t1 = load(\"Book\", 300);\nvar t2 = load(\"Tutorial\", 300);\nprint(await t1);\nprint(await t2);",
     "out": "Book ready\nTutorial ready"
   },
   {
     "id": "packages",
     "title": "Packages: sydra add",
-    "body": "Install a package with one short command — sydra add sydrapandas — then import it by its real name: import sydrapandas as pd. SydraPandas is tables, SydraNumPy is arrays, SydraJSON is JSON tools. They are also on PyPI: pip install sydrapandas or uv add sydrapandas. Built-in libraries (math, json, statistics and more) need no install at all.",
+    "body": "Install a package with one short command — sydra add sydrapandas — then import it by its real name: import sydrapandas as pd. SydraPandas is tables, SydraNumPy is arrays, SydraJSON is JSON tools. They are also on PyPI: pip install sydrapandas or uv add sydrapandas. Built-in libraries (math, json, statistics and more) need no install at all. Next chapter keeps the words honest: a package/library is something you import for one job (database, cache, vector search, queue, CSV, log, validation); a framework gives your app its structure (SydraWeb for web/API, SydraCLI for command tools). Those two frameworks and seven new packages are in development for the next release, not in today's registry or download yet.",
     "code": "import sydrapandas as pd;\nvar df = pd.DataFrame({\"name\": [\"Rahim\", \"Fatema\"], \"score\": [92, 88]});\nprint(df[\"score\"].mean());",
     "out": "90"
   },
   {
+    "id": "frameworks",
+    "title": "Frameworks & Packages for Real Apps",
+    "body": "Two real frameworks and seven packages/libraries are growing beside the language — the words matter. Frameworks give your app its structure: SydraWeb (websites and APIs) and SydraCLI (command-line tools). Packages are libraries you import for one job: SydraDB (keep and search app data), SydraValidate (catch bad form/API data), SydraCache (keep often-needed data close), SydraVector (Chroma-like vector search with document chunking for RAG-style apps), SydraQueue (priority jobs with retry), SydraCSV (table text in and out) and SydraLog (structured logs). The example chunks a document and searches the chunks by meaning — the returned result is the chunk itself, ready to hand to an answer step.",
+    "status": "In development · next release",
+    "note": "Honest status: these frameworks and packages are local development work — not in today's public v0.1.0 download, registry or playground yet, so there is no Try-it button for this chapter. The example was run on the current development engine and the output is exact. Limits stay stated per item on the homepage: most keep data in memory, and SydraVector has no embedding model or HNSW index inside — you bring the vectors.",
+    "tryIt": false,
+    "code": "import sydravector as vec;\nvar db = vec.create();\nvec.add(db, \"mango\", [1.0, 0.0], {\"kind\": \"fruit\"}, \"Mango is sweet\");\nvec.add(db, \"rice\", [0.0, 1.0], {\"kind\": \"grain\"}, \"Rice is staple\");\nvar hits = vec.search(db, [0.9, 0.1], 1, {\"kind\": \"fruit\"});\nprint(hits[0][\"id\"], hits[0][\"text\"]);\nprint(vec.split(\"abcdefghij\", 4, 1));",
+    "out": "mango Mango is sweet\n[abcd, defg, ghij]"
+  },
+  {
     "id": "compiler",
     "title": "Compiler: One Native File",
-    "body": "sydra compile program.syd turns your program into a standalone native executable — no Python needed to run it, small enough for modest devices. Human-level words work compiled too. Honest limits: async, spawn, Channel and Ok/Err are interpreted-only today; the compiler rejects them with a clear message instead of guessing. Compiled Sydra is fast in our benchmarks; interpreted Sydra is not faster than Python, and Rust is not beaten — no claim without a real test.",
+    "body": "sydra compile program.syd turns your program into a standalone native executable — no Python needed to run it, small enough for modest devices. Human-level words work compiled too. In development for the next release: a direct Sydra-to-LLVM path beside the full compiler, an auto mode (small work interpreted instantly, heavy work compiled automatically), and wider compiled coverage for async, spawn, Channel and Ok/Err. Speed is measured, not promised: in the latest local 8-sector suite on one shared Linux VM, default Sydra was ahead of Rust in 8/8 sectors and direct mode in 7/8 (direct list operations still lost) — one small suite, not a general faster-than-Rust claim, and Windows speed is still unmeasured. Interpreted Sydra is not faster than Python.",
+    "status": "Direct LLVM · in development",
     "code": "print(reverse(\"Sydra\"));\nprint(average([92, 88]));",
     "out": "ardyS\n90"
   },
   {
     "id": "styles",
     "title": "Five Powers, One Language",
-    "body": "The same idea written Python-style, JavaScript-style and Dart-style — all valid Sydra.",
-    "code": "# Python style\ndef greet(name):\n    return f\"Hello, {name}\"\nprint(greet(\"Python\"))\n\n// JavaScript style\nconst square = x => x * x;\nconsole.log(`Square: ${square(9)}`);\n\n// Dart style\nint cube(int x) => x * x * x;\nprint(\"Cube: ${cube(3)}\");",
-    "out": "Hello, Python\nSquare: 81\nCube: 27"
+    "body": "Native Sydra first — that is the identity and the default. Then the five familiar powers beside it: Python, JavaScript, Dart, Rust and Go styles all run in one coherent language underneath, so you can start from what you already know and settle into native style as you learn.",
+    "status": "Native first · five familiar styles",
+    "code": "// Sydra native — short human words\nprint(reverse(\"Sydra\"), average([92, 88]));\n\n# Python style\ndef greet(name):\n    return f\"Hello, {name}\"\nprint(greet(\"Python\"))\n\n// JavaScript style\nconst square = x => x * x;\nconsole.log(`Square: ${square(9)}`);\n\n// Dart style\nint cube(int x) => x * x * x;\nprint(\"Cube: ${cube(3)}\");\n\n// Rust style — visible errors\nprint(Ok(5).unwrapOr(0), Err(\"no\").unwrapOr(-1));\n\n// Go style — jobs + Channel\nlet ch = Channel(1);\nlet job = spawn(fn() { ch.send(42); });\nprint(ch.recv());\nawait job;",
+    "out": "ardyS 90\nHello, Python\nSquare: 81\nCube: 27\n5 -1\n42"
   }
 ];
 
-// Frameworks in development (local, unreleased — NOT in the public 0.1.0
-// download or registry yet). Facts from packages/*/README.md in the Sydra
-// repo; every example below was run on the real engine, output exact.
-export type Framework = {
+// Ecosystem in development (local, unreleased — NOT in the public 0.1.0
+// download or registry yet). Taxonomy, kept honest everywhere:
+//   framework = gives your app its structure (SydraWeb, SydraCLI)
+//   package   = a library you import for one job (DB, Cache, Vector,
+//               Queue, CSV, Log, Validate)
+// Facts from packages/*/README.md in the Sydra repo; every example
+// below was run on the real engine, output exact.
+export type EcosystemItem = {
   id: string; name: string; version: string; icon: string;
+  kind: "framework" | "package";
   importLine: string;
   descEn: string; descBn: string;
   pointsEn: string[]; pointsBn: string[];
   limitEn: string; limitBn: string;
   code: string; out: string;
 };
-export const frameworks: Framework[] = [
+export const ecosystem: EcosystemItem[] = [
   {
-    id: "sydradb", name: "SydraDB", version: "0.1.0", icon: "🗄️",
+    id: "sydradb", name: "SydraDB", version: "0.1.0", icon: "🗄️", kind: "package",
     importLine: "import sydradb as db;",
     descEn: "A tiny in-memory database for app data — tables and rows you can search, sort and calculate with, in plain Sydra.",
     descBn: "App-এর data-র জন্য ছোট্ট in-memory database — table আর row খোঁজা, সাজানো ও হিসাব করা যায়, plain Sydra-তেই।",
@@ -203,7 +222,7 @@ export const frameworks: Framework[] = [
     out: "3\n{Dhaka: 2, Khulna: 1}\n32.3333333333333",
   },
   {
-    id: "sydraweb", name: "SydraWeb", version: "0.2.0", icon: "🌐",
+    id: "sydraweb", name: "SydraWeb", version: "0.2.0", icon: "🌐", kind: "framework",
     importLine: "import sydraweb as web;",
     descEn: "Express/Flask-style web framework — routes, middleware and JSON responses for websites and APIs.",
     descBn: "Express/Flask-ধাঁচের web framework — website ও API-র জন্য route, middleware আর JSON response।",
@@ -215,7 +234,7 @@ export const frameworks: Framework[] = [
     out: "200\n7",
   },
   {
-    id: "sydracli", name: "SydraCLI", version: "0.1.0", icon: "⌨️",
+    id: "sydracli", name: "SydraCLI", version: "0.1.0", icon: "⌨️", kind: "framework",
     importLine: "import sydracli as cli;",
     descEn: "Commander/Click-style command-line framework — commands, options, flags and help text generated for you.",
     descBn: "Commander/Click-ধাঁচের command-line framework — command, option, flag আর help text নিজে নিজে তৈরি।",
@@ -227,7 +246,7 @@ export const frameworks: Framework[] = [
     out: "Hello, Sajid!\n0",
   },
   {
-    id: "sydravalidate", name: "SydraValidate", version: "0.1.0", icon: "✅",
+    id: "sydravalidate", name: "SydraValidate", version: "0.1.0", icon: "✅", kind: "package",
     importLine: "import sydravalidate as v;",
     descEn: "Check API/form data before you trust it — required fields, types, ranges, defaults, with every error listed.",
     descBn: "বাইরে থেকে আসা API/form data বিশ্বাস করার আগে যাচাই — required field, type, range, default, সব error list করে বলে দেয়।",
@@ -239,7 +258,7 @@ export const frameworks: Framework[] = [
     out: "true Rahim user\nfalse 2",
   },
   {
-    id: "sydracache", name: "SydraCache", version: "0.1.0", icon: "⚡",
+    id: "sydracache", name: "SydraCache", version: "0.1.0", icon: "⚡", kind: "package",
     importLine: "import sydracache as cache;",
     descEn: "Keep often-needed things close — an LRU cache with expiry (TTL), so you do not rebuild or refetch every time.",
     descBn: "বারবার লাগে এমন জিনিস হাতের কাছে রাখুন — expiry (TTL) সহ LRU cache, যাতে প্রতিবার নতুন করে বানাতে/আনতে না হয়।",
@@ -251,7 +270,7 @@ export const frameworks: Framework[] = [
     out: "1\nnull\n[a]",
   },
   {
-    id: "sydravector", name: "SydraVector", version: "0.1.0", icon: "🧭",
+    id: "sydravector", name: "SydraVector", version: "0.1.0", icon: "🧭", kind: "package",
     importLine: "import sydravector as vec;",
     descEn: "A small Chroma-like vector store — keep embeddings with text and metadata, then find the closest meaning, with document chunking for RAG-style apps.",
     descBn: "ছোট্ট Chroma-ধাঁচের vector store — text ও metadata সহ embedding রেখে অর্থে সবচেয়ে কাছেরটা খুঁজুন, RAG-ধাঁচের app-এর জন্য document chunking সহ।",
@@ -263,7 +282,7 @@ export const frameworks: Framework[] = [
     out: "mango Mango is sweet\n[abcd, defg, ghij]",
   },
   {
-    id: "sydraqueue", name: "SydraQueue", version: "0.1.0", icon: "🧾",
+    id: "sydraqueue", name: "SydraQueue", version: "0.1.0", icon: "🧾", kind: "package",
     importLine: "import sydraqueue as queue;",
     descEn: "A priority job queue — important work first, failed work retries with doubling delay, and exhausted jobs stay in a dead list instead of vanishing.",
     descBn: "Priority job queue — গুরুত্ব বেশি কাজ আগে, ব্যর্থ কাজ দ্বিগুণ অপেক্ষায় আবার চেষ্টা করে, চেষ্টা শেষ হলে dead তালিকায় থাকে, হারায় না।",
@@ -275,7 +294,7 @@ export const frameworks: Framework[] = [
     out: "send email\n{dead: 0, done: 1, failed: 0, pushed: 2, retried: 0, size: 1}",
   },
   {
-    id: "sydracsv", name: "SydraCSV", version: "0.1.0", icon: "▦",
+    id: "sydracsv", name: "SydraCSV", version: "0.1.0", icon: "▦", kind: "package",
     importLine: "import sydracsv as csv;",
     descEn: "Read and write CSV table text — headers become map keys, quoted commas and new lines are handled, bad rows fail clearly with the row number.",
     descBn: "CSV টেবিলের লেখা পড়া ও লেখা — header map-এর key হয়, quoted comma/new line চলে, ভুল row-তে row number সহ পরিষ্কার error।",
@@ -287,7 +306,7 @@ export const frameworks: Framework[] = [
     out: "Rahim Dinajpur\n[name, city]",
   },
   {
-    id: "sydralog", name: "SydraLog", version: "0.1.0", icon: "📝",
+    id: "sydralog", name: "SydraLog", version: "0.1.0", icon: "📝", kind: "package",
     importLine: "import sydralog as log;",
     descEn: "Structured logging — debug/info/warn/error levels, key=value fields, and an explicit time stamp when you want one.",
     descBn: "সাজানো log — debug/info/warn/error level, key=value বাড়তি তথ্য, চাইলে নিজে দেওয়া সময়ের stamp।",
@@ -299,3 +318,8 @@ export const frameworks: Framework[] = [
     out: "[[INFO] server started port=8080, [ERROR] payment failed user=rahim]",
   },
 ];
+
+// Real frameworks only (structure for your app) vs packages/libraries
+// (import for one job). Sections must use these, never mix the words.
+export const frameworks: EcosystemItem[] = ecosystem.filter((f) => f.kind === "framework");
+export const libraryPackages: EcosystemItem[] = ecosystem.filter((f) => f.kind === "package");
