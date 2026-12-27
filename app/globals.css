@@ -107,45 +107,61 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   }
   @keyframes ripple-out{0%,36%{transform:scale(1);opacity:0}42%{transform:scale(1.06);opacity:.55}64%,100%{transform:scale(1.62);opacity:0}}
 
-  /* Cards: vibrant premium with FEEL — soft gradient tint per accent,
-     glowing gradient icon tile, depth shadow, hover lift + accent glow.
-     Tasteful: tint stays light in light theme, richer in dark, never muddy. */
-  .card{--accent:#7c6cf0;--accent2:#b8e62e;position:relative;overflow:hidden;isolation:isolate;
-    border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
-    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 13%,var(--card)) 0%,var(--card) 55%,color-mix(in srgb,var(--accent2) 7%,var(--card)) 100%);
-    box-shadow:0 2px 4px rgba(33,29,46,.06),0 14px 34px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.65);
-    transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;z-index:0;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.9}
-  .card::after{content:"";position:absolute;top:-70px;right:-70px;width:190px;height:190px;border-radius:50%;z-index:0;pointer-events:none;
-    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 30%,transparent),transparent 68%);
-    filter:blur(6px);opacity:.75;transition:opacity .25s ease,transform .25s ease}
-  .card:hover{transform:translateY(-6px);
-    border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
-    box-shadow:0 4px 8px rgba(33,29,46,.08),0 24px 48px color-mix(in srgb,var(--accent) 30%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
-  .card:hover::after{opacity:1;transform:scale(1.18)}
+  /* Cards: premium glass-gradient, cursor spotlight + gentle 3D tilt,
+     flowing accent bar, floating glowing icon. Strong but tasteful:
+     tint stays light in light theme, richer in dark, never muddy. */
+  .card{--accent:#7c6cf0;--accent2:#b8e62e;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;
+    position:relative;overflow:hidden;isolation:isolate;transform-style:preserve-3d;will-change:transform;
+    border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));
+    background:
+      radial-gradient(420px circle at var(--mx) var(--my),color-mix(in srgb,var(--accent) 20%,transparent),transparent 65%),
+      linear-gradient(150deg,color-mix(in srgb,var(--accent) 15%,var(--card)) 0%,var(--card) 52%,color-mix(in srgb,var(--accent2) 10%,var(--card)) 100%);
+    box-shadow:0 2px 4px rgba(33,29,46,.06),0 16px 38px color-mix(in srgb,var(--accent) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .35s cubic-bezier(.2,.9,.25,1.2),box-shadow .35s ease,border-color .35s ease}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;z-index:0;
+    background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));
+    background-size:200% 100%;animation:card-flow 3.2s linear infinite}
+  @keyframes card-flow{to{background-position:200% 0}}
+  .card::after{content:"";position:absolute;top:-90px;right:-90px;width:230px;height:230px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle,color-mix(in srgb,var(--accent) 38%,transparent),transparent 68%);
+    filter:blur(8px);opacity:.8;transition:opacity .35s ease,transform .5s ease}
+  .card:hover{transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-9px) scale(1.015);
+    border-color:color-mix(in srgb,var(--accent) 65%,var(--line));
+    box-shadow:0 6px 12px rgba(33,29,46,.10),0 32px 64px color-mix(in srgb,var(--accent) 38%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.75)}
+  .card:hover::after{opacity:1;transform:scale(1.3) translate(-12px,12px)}
   .card:nth-child(6n+1){--accent:#7c3aed;--accent2:#38bdf8}.card:nth-child(6n+2){--accent:#65a30d;--accent2:#14b8a6}
   .card:nth-child(6n+3){--accent:#0284c7;--accent2:#7c6cf0}.card:nth-child(6n+4){--accent:#d97706;--accent2:#e11d63}
   .card:nth-child(6n+5){--accent:#0f766e;--accent2:#84cc16}.card:nth-child(6n){--accent:#db2777;--accent2:#f59e0b}
   html[data-theme="dark"] .card{
-    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 20%,var(--card)) 0%,var(--card) 58%,color-mix(in srgb,var(--accent2) 10%,var(--card)) 100%);
-    box-shadow:0 2px 4px rgba(0,0,0,.35),0 16px 38px rgba(0,0,0,.4),0 10px 30px color-mix(in srgb,var(--accent) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
+    background:
+      radial-gradient(420px circle at var(--mx) var(--my),color-mix(in srgb,var(--accent) 26%,transparent),transparent 65%),
+      linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,var(--card)) 0%,var(--card) 56%,color-mix(in srgb,var(--accent2) 13%,var(--card)) 100%);
+    box-shadow:0 2px 4px rgba(0,0,0,.35),0 18px 42px rgba(0,0,0,.42),0 12px 34px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.10)}
   html[data-theme="dark"] .card:hover{
-    box-shadow:0 4px 8px rgba(0,0,0,.4),0 26px 52px rgba(0,0,0,.5),0 14px 42px color-mix(in srgb,var(--accent) 42%,transparent)}
-  .cardicon{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;font-size:1.55rem;line-height:1;
-    background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 88%,white),var(--accent) 55%,color-mix(in srgb,var(--accent) 72%,black));
-    border:1px solid color-mix(in srgb,var(--accent) 55%,white);
-    box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 45%,transparent),0 0 18px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.55);
-    transition:transform .25s ease,box-shadow .25s ease}
-  .card:hover .cardicon{transform:translateY(-2px) scale(1.06) rotate(-3deg);
-    box-shadow:0 12px 26px color-mix(in srgb,var(--accent) 55%,transparent),0 0 28px color-mix(in srgb,var(--accent) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
-  .cardchev{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);
-    background:color-mix(in srgb,var(--accent) 10%,var(--card));
-    box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 22%,transparent)}
-  .card.icard.open{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));
-    box-shadow:0 4px 8px rgba(33,29,46,.08),0 26px 52px color-mix(in srgb,var(--accent) 34%,transparent)}
-  .card.icard.open .cardchev{transform:rotate(45deg);color:#fff;background:var(--accent);
-    border-color:var(--accent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
+    box-shadow:0 6px 14px rgba(0,0,0,.45),0 34px 68px rgba(0,0,0,.55),0 18px 50px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .cardicon{display:grid;place-items:center;width:56px;height:56px;border-radius:17px;font-size:1.65rem;line-height:1;
+    background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 82%,white),var(--accent) 52%,color-mix(in srgb,var(--accent2) 55%,var(--accent)));
+    border:1px solid color-mix(in srgb,var(--accent) 50%,white);
+    box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 50%,transparent),0 0 22px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.6);
+    animation:card-icon-float 3.6s ease-in-out infinite;
+    transition:transform .35s cubic-bezier(.2,.9,.25,1.4),box-shadow .35s ease}
+  @keyframes card-icon-float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+  .card:hover .cardicon{transform:translateY(-3px) scale(1.12) rotate(-6deg);
+    box-shadow:0 16px 32px color-mix(in srgb,var(--accent) 62%,transparent),0 0 36px color-mix(in srgb,var(--accent) 58%,transparent),inset 0 1px 0 rgba(255,255,255,.65)}
+  .cardchev{border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 12%,var(--card));
+    box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 26%,transparent)}
+  .card:hover .cardchev{transform:scale(1.12)}
+  .card.icard.open{border-color:color-mix(in srgb,var(--accent) 68%,var(--line));
+    box-shadow:0 6px 14px rgba(33,29,46,.10),0 34px 68px color-mix(in srgb,var(--accent) 42%,transparent)}
+  .card.icard.open .cardchev{transform:rotate(45deg) scale(1.08);color:#fff;background:linear-gradient(140deg,var(--accent),var(--accent2));
+    border-color:var(--accent);box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 52%,transparent)}
+
+  /* Style selector tabs: real language logos */
+  .styletab{display:inline-flex;align-items:center;gap:7px}
+  .styletab-icon{width:18px;height:18px;flex:none;object-fit:contain;transition:transform .25s ease}
+  .styletab:hover .styletab-icon{transform:scale(1.22) rotate(-5deg)}
+  .styletab.on .styletab-icon{transform:scale(1.12);filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
 
   /* Playground IDE: theme variables, highlight overlay, token colours.
      Layout of the panes is utilities in PlaygroundClient. */
@@ -178,7 +194,8 @@ html[data-theme="dark"]{--paper:#14111f;--ink:#ece8fa;--muted:#a79fc2;--line:#2e
   @media(prefers-reduced-motion:reduce){
     .orb,.orb.sydra,.orb.sydra .ripple,.merge-lines .sydra-halo{animation:none}
     .merge-lines .beam-flow,.merge-lines .beam-flow-glow{display:none}
-    .card,.cardicon{transition:none}
+    .card,.cardicon,.styletab-icon{transition:none;animation:none}
+    .card::before{animation:none}
     .card:hover{transform:none}.card:hover .cardicon{transform:none}
   }
 }
