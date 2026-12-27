@@ -12,16 +12,20 @@ const chips: [string, string, string][] = [
   ["cart", "Shop total", "দোকানের হিসাব"],
   ["typed", "Typed + null-safe", "Typed + null-safe"],
 ];
-const tabs: [string, string, string][] = [
-  ["python", "🐍 Python style", "🐍 Python স্টাইল"],
-  ["js", "⚡ JavaScript style", "⚡ JavaScript স্টাইল"],
-  ["dart", "🎯 Dart style", "🎯 Dart স্টাইল"],
+// Real language logos (Simple Icons CDN, brand colours) + Sydra's own mark.
+const tabs: [string, string, string, string][] = [
+  ["native", "Sydra native", "Sydra native", "/icon.svg"],
+  ["python", "Python style", "Python স্টাইল", "https://cdn.simpleicons.org/python/3776AB"],
+  ["js", "JavaScript style", "JavaScript স্টাইল", "https://cdn.simpleicons.org/javascript/F7DF1E"],
+  ["dart", "Dart style", "Dart স্টাইল", "https://cdn.simpleicons.org/dart/0175C2"],
+  ["rust", "Rust style", "Rust স্টাইল", "https://cdn.simpleicons.org/rust/DEA584"],
+  ["go", "Go style", "Go স্টাইল", "https://cdn.simpleicons.org/go/00ADD8"],
 ];
 
 
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
 const cardDetails: Record<string, CardDetail> = {
-  memorise: { more: "Sydra deliberately keeps the syntax you already know: Python-style comprehensions and indentation-free braces from JavaScript, Dart-style typed declarations when you want them. You choose per variable — var, a type, or nothing — and the language stays one coherent whole underneath.", points: ["Python, JavaScript, Dart, Rust and Go powers in one language", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
+  memorise: { more: "Sydra has its own native style — short human words, data class, match — taught first, and it is the default. Coming from Python, JavaScript, Dart, Rust or Go, your familiar style works too: comprehensions, braces and arrows, typed declarations, Ok/Err visible errors, spawn/Channel teamwork. One coherent language underneath, whichever way you write it.", points: ["Sydra native style first — the default identity", "Python · JavaScript · Dart · Rust · Go styles all run", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
   null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
@@ -30,7 +34,7 @@ const cardDetails: Record<string, CardDetail> = {
 };
 
 const cardDetailsBn: Record<string, CardDetail> = {
-  memorise: { more: "Sydra ইচ্ছে করেই আপনার জানা syntax রাখে: Python-এর মতো comprehension, JavaScript-এর braces, চাইলে Dart-এর মতো typed declaration। প্রতিটি variable-এ আপনি নিজে ঠিক করেন — var, type, নাকি কিছুই না — আর ভেতরে ভাষাটা একটাই সুসংগত থাকে।", points: ["Python, JavaScript, Dart, Rust ও Go-এর শক্তি এক ভাষায়", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
+  memorise: { more: "Sydra-র নিজের native style আছে — ছোট human word, data class, match — সেটাই প্রথমে শেখানো হয়, সেটাই default। Python, JavaScript, Dart, Rust বা Go থেকে এলেও আপনার চেনা style চলবে: comprehension, braces ও arrow, typed declaration, Ok/Err দিয়ে চোখে-দেখা error, spawn/Channel teamwork। যেভাবেই লিখুন, ভেতরে ভাষাটা একটাই।", points: ["Sydra native style প্রথমে — default পরিচয়", "Python · JavaScript · Dart · Rust · Go — সব style চলে", "Typed বা untyped — variable অনুযায়ী আপনার পছন্দ", "প্রথম দিন থেকেই পড়া যায়, নতুন নিয়ম মুখস্থ নয়"], link: "/tutorial", linkLabel: "টিউটোরিয়াল শুরু করুন" },
   null: { more: "String? সত্যিকার অর্থেই খালি থাকতে পারে, আর Sydra ?. ও ?? দিয়ে সেই case সামলাতে বাধ্য করে — runtime-এ crash নয়। Dart-এর compiler-মনোভাব, বন্ধুসুলভভাবে: নিরাপদ access, পরিষ্কার default, ব্যবহারকারীর সামনে হঠাৎ null error নয়।", points: ["String? মানে মান খালি থাকতে পারে", "?. নিরাপদ access ও ?? default বিল্ট-ইন", "কম runtime crash, পরিষ্কার code"], link: "/docs", linkLabel: "ভাষার reference পড়ুন" },
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
@@ -76,11 +80,11 @@ export default function HomeClient() {
   const L = (en: string, bnText: string) => (bn ? bnText : en);
   const [heroKey, setHeroKey] = useState("students");
   const [mergeKey, setMergeKey] = useState("python");
-  const [styleKey, setStyleKey] = useState("python");
+  const [styleKey, setStyleKey] = useState("native");
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [installTab, setInstallTab] = useState("linux");
-  const [typed, setTyped] = useState(styleDemos.python.code);
-  const [styleOut, setStyleOut] = useState(styleDemos.python.out);
+  const [typed, setTyped] = useState(styleDemos.native.code);
+  const [styleOut, setStyleOut] = useState(styleDemos.native.out);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const sys = useVisitorSystem();
   const os = sys?.os ?? null;
@@ -315,7 +319,7 @@ export default function HomeClient() {
 
       <main className={wrap}>
         <motion.section {...inView} className="my-16 max-[700px]:my-11"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Familiar from line one", "প্রথম লাইন থেকেই চেনা")}</h2>
-          <p className="text-muted">{L("Write Sydra in the style you already think in — same language underneath.", "যে স্টাইলে আপনি ভাবেন, সেই স্টাইলেই Sydra লিখুন — ভেতরে ভাষাটা একই।")}</p>
+          <p className="text-muted">{L("Sydra native is the default — short human words. Python, JavaScript, Dart, Rust and Go styles feel familiar too; same language underneath.", "Sydra native-ই default — ছোট human word। Python, JavaScript, Dart, Rust ও Go style-ও চেনা লাগবে; ভেতরে ভাষাটা একই।")}</p>
           <div className="demo-glow relative mx-auto mt-8 max-w-[1020px]">
             <div className="relative overflow-hidden rounded-[14px] border border-[#37324f] bg-obsidian2 text-left shadow-[0_42px_80px_rgba(20,14,48,.35),0_8px_24px_rgba(20,14,48,.22)]">
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 bg-night px-4 py-[11px] font-mono text-[0.85rem] text-fog">
@@ -323,9 +327,13 @@ export default function HomeClient() {
                 <span className="font-bold text-[#e9e5ff]">{styleKey}_style.syd</span>
                 <span className="text-[0.78rem] opacity-85 max-[700px]:hidden">{L("real code · real output", "আসল code · আসল output")}</span>
                 <div className="ml-auto flex flex-wrap gap-1 max-[700px]:ml-0" role="tablist" aria-label={L("Code style", "Code স্টাইল")}>
-                  {tabs.map(([k, label, labelBn]) => (
+                  {tabs.map(([k, label, labelBn, icon]) => (
                     <button key={k} role="tab" aria-selected={styleKey === k} onClick={() => showStyle(k)}
-                      className={`cursor-pointer rounded-full border-0 px-3.5 py-1.5 font-sans text-[0.85rem] font-bold transition ${styleKey === k ? "bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>{bn ? labelBn : label}</button>
+                      className={`styletab cursor-pointer rounded-full border-0 px-3 py-1.5 font-sans text-[0.85rem] font-bold transition ${styleKey === k ? "on bg-iris text-white" : "bg-transparent text-fog hover:text-white"}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={icon} alt="" width={18} height={18} className="styletab-icon" loading="lazy" />
+                      {bn ? labelBn : label}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -356,9 +364,11 @@ export default function HomeClient() {
           ] as const).map(([id, icon, title, body, code, out], idx) => {
             const open = openCard === id;
             return (
-            <motion.div key={id} className={`card icard rounded-2xl p-7 max-[700px]:p-5${open ? " open" : ""}`}
-              initial={{ opacity: 0.92, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.45, delay: idx * 0.08, ease: "easeOut" }}>
+            <motion.div key={id} className={`card icard rounded-[22px] p-7 max-[700px]:p-5${open ? " open" : ""}`}
+              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; e.currentTarget.style.setProperty("--mx", `${x * 100}%`); e.currentTarget.style.setProperty("--my", `${y * 100}%`); e.currentTarget.style.setProperty("--rx", `${(0.5 - y) * 7}deg`); e.currentTarget.style.setProperty("--ry", `${(x - 0.5) * 9}deg`); }}
+              onMouseLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}
+              initial={{ opacity: 0.9, y: 38, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }} transition={{ type: "spring", stiffness: 170, damping: 20, delay: idx * 0.09 }}>
               <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center min-h-11 gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
                 aria-controls={`card-${id}`} onClick={() => setOpenCard(open ? null : id)}>
                 <span className="cardicon flex-none" aria-hidden="true">{icon}</span>

@@ -9,7 +9,7 @@ import { wrap } from "@/lib/ui";
 const navLink =
   "ml-4 py-2 font-semibold text-[#4a4364] no-underline hover:text-iris-d max-[700px]:ml-2 max-[700px]:text-[0.88rem] dark:text-mist dark:hover:text-white";
 
-/** Hidden language dropdown: globe icon only in EN mode (no visible
+/** Hidden language dropdown: language (translate) icon only in EN mode (no visible
  *  Bengali text for international visitors); options appear on click. */
 export function LangSwitcher() {
   const { lang, setLang } = useLang();
@@ -54,7 +54,7 @@ export function LangSwitcher() {
         onClick={() => setOpen((v) => !v)}
         className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-line bg-transparent text-[#4a4364] transition hover:border-iris hover:text-iris-d dark:border-[#37324f] dark:text-mist dark:hover:text-white"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.7"/><path d="M2.8 12h18.4" stroke="currentColor" strokeWidth="1.4"/><path d="M12 2.8c2.5 2.5 3.8 5.7 3.8 9.2s-1.3 6.7-3.8 9.2c-2.5-2.5-3.8-5.7-3.8-9.2S9.5 5.3 12 2.8Z" stroke="currentColor" strokeWidth="1.4"/></svg>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
       </button>
       {open && (
         <span
