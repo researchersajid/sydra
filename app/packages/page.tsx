@@ -3,7 +3,7 @@ import PackagesClient from "@/components/PackagesClient";
 
 export const metadata: Metadata = {
   title: "Packages — Sydra",
-  description: "Sydra packages in one place, like pub.dev for Dart: SydraPandas, SydraNumPy and SydraJSON. Install uv-style with sydra add sydrapandas, then import sydrapandas as pd. Built-in libraries need no install.",
+  description: "10 Sydra packages and 2 frameworks, all published on PyPI: SydraPandas, SydraNumPy, SydraJSON, SydraWeb, SydraCLI and more. Install with pip install sydrapandas or uv add sydrapandas, then import sydrapandas as pd.",
 };
 
 export default function Page() {
