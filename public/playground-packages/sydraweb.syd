@@ -1,0 +1,359 @@
+// SydraWeb 0.2.0 -- a small web framework in pure Sydra
+// (Express/Flask style), on top of the server() builtin.
+// Works interpreted and compiled:
+//
+//   import sydraweb as web;
+//   var app = web.createApp();
+//   web.use(app, fn(req) {
+//       req["seen"] = true;      // middleware: return null to continue
+//       return null;
+//   });
+//   web.getRoute(app, "/", fn(req) { return web.html("<h1>Hi</h1>"); });
+//   web.getRoute(app, "/users/:id", fn(req) {
+//       return web.json({"id": req["params"]["id"]});
+//   });
+//   web.postRoute(app, "/echo", fn(req) {
+//       return web.json({"youSent": req["body"]}, 201);
+//   });
+//   web.serve(app, 8080);        // http://127.0.0.1:8080
+//
+// handle(app, req) is the pure core: request map in, response map
+// out, no socket -- so routes/middleware are unit-testable without
+// a server. serve() is a thin wrapper over server().
+//
+// Plain meaning: route মানে কোন URL-এ কোন function চলবে;
+// middleware মানে route-এর আগে চলা পাহারাদার (login check ইত্যাদি)।
+//
+// Honest limits (0.1.0): no websockets, no static-file serving, no
+// sessions/cookies jar, no TLS (server() is plain http on
+// 127.0.0.1 by default), middleware runs before the route only
+// (no after/next chain), one app per process is the tested shape.
+
+var __version__ = "0.2.0";
+
+// ---------- app ----------
+
+fn createApp() {
+    return {"routes": [], "middleware": [], "errorHandler": null,
+            "prefix": "", "cors": null};
+}
+
+// Route group: routes registered inside share the app but get the
+// prefix. web.group(app, "/api", fn(g) { web.getRoute(g, "/x", h); });
+fn group(app, prefix, register) {
+    var sub = {"routes": app["routes"],
+               "middleware": app["middleware"],
+               "errorHandler": null,
+               "prefix": app["prefix"] + prefix,
+               "cors": app["cors"]};
+    register(sub);
+    return app;
+}
+
+// Enable CORS: responses gain Access-Control-Allow-Origin and
+// OPTIONS preflight is answered before routing.
+fn cors(app, origin = "*") {
+    app["cors"] = origin;
+    return app;
+}
+
+fn route(app, method, pattern, handler) {
+    var full = pattern;
+    if (app.has("prefix") && app["prefix"] != "") {
+        full = app["prefix"] + pattern;
+    }
+    append(app["routes"], {"method": method.upper(),
+                           "pattern": full, "handler": handler});
+    return app;
+}
+
+fn getRoute(app, pattern, handler) {
+    return route(app, "GET", pattern, handler);
+}
+fn postRoute(app, pattern, handler) {
+    return route(app, "POST", pattern, handler);
+}
+fn putRoute(app, pattern, handler) {
+    return route(app, "PUT", pattern, handler);
+}
+fn patchRoute(app, pattern, handler) {
+    return route(app, "PATCH", pattern, handler);
+}
+fn deleteRoute(app, pattern, handler) {
+    return route(app, "DELETE", pattern, handler);
+}
+fn anyRoute(app, pattern, handler) {
+    return route(app, "*", pattern, handler);
+}
+
+// Middleware: fn(req) -> null to continue, or a response value
+// (string/map) to short-circuit (e.g. 401 when not logged in).
+fn use(app, middleware) {
+    append(app["middleware"], middleware);
+    return app;
+}
+
+// fn(req, errorText) -> response, called when a handler throws.
+fn setErrorHandler(app, handler) {
+    app["errorHandler"] = handler;
+    return app;
+}
+
+fn routeCount(app) { return len(app["routes"]); }
+
+// ---------- response builders ----------
+
+fn json(data, status = 200) {
+    return {"status": status, "json": data};
+}
+fn text(body, status = 200) {
+    return {"status": status, "body": body,
+            "contentType": "text/plain; charset=utf-8"};
+}
+fn html(body, status = 200) {
+    return {"status": status, "body": body,
+            "contentType": "text/html; charset=utf-8"};
+}
+fn redirect(location, status = 302) {
+    return {"status": status, "body": "",
+            "headers": {"Location": location}};
+}
+fn withHeader(response, name, value) {
+    var headers = response.get("headers", {});
+    headers[name] = value;
+    response["headers"] = headers;
+    return response;
+}
+
+// Escape text for safe inclusion in HTML (XSS guard for user input).
+fn escapeHtml(s) {
+    var out = "";
+    var text = toString(s);
+    for i in range(len(text)) {
+        var c = text[i];
+        if (c == "&") { out = out + "&amp;"; }
+        else if (c == "<") { out = out + "&lt;"; }
+        else if (c == ">") { out = out + "&gt;"; }
+        else if (c == "\"") { out = out + "&quot;"; }
+        else if (c == "'") { out = out + "&#39;"; }
+        else { out = out + c; }
+    }
+    return out;
+}
+
+// ---------- query + cookies (batch 20) ----------
+
+fn _hexVal(c) {
+    var digits = "0123456789abcdef";
+    var lower = c.lower();
+    var i = digits.indexOf(lower);
+    return i;
+}
+
+fn urlDecode(text) {
+    var out = "";
+    var i = 0;
+    var src = toString(text);
+    while (i < len(src)) {
+        var c = src[i];
+        if (c == "+") { out = out + " "; i = i + 1; }
+        else if (c == "%" && i + 2 < len(src)
+                && _hexVal(src[i + 1]) >= 0
+                && _hexVal(src[i + 2]) >= 0) {
+            out = out + chr(_hexVal(src[i + 1]) * 16
+                            + _hexVal(src[i + 2]));
+            i = i + 3;
+        } else { out = out + c; i = i + 1; }
+    }
+    return out;
+}
+
+// "a=1&b=hello+world" -> {"a": "1", "b": "hello world"}
+fn parseQuery(text) {
+    var out = {};
+    if (text == null || toString(text) == "") { return out; }
+    for pair in toString(text).split("&") {
+        if (pair == "") { continue; }
+        var eq = pair.indexOf("=");
+        if (eq < 0) { out[urlDecode(pair)] = ""; }
+        else {
+            out[urlDecode(pair.slice(0, eq))] =
+                urlDecode(pair.slice(eq + 1, len(pair)));
+        }
+    }
+    return out;
+}
+
+// req["query"] may be a map (server()) or a raw string (handle()).
+fn queryParams(req) {
+    if (!req.has("query")) { return {}; }
+    if (typeOf(req["query"]) == "map") { return req["query"]; }
+    return parseQuery(req["query"]);
+}
+
+fn getCookie(req, name) {
+    var header = "";
+    if (req.has("headers") && req["headers"].has("cookie")) {
+        header = req["headers"]["cookie"];
+    } else if (req.has("headers") && req["headers"].has("Cookie")) {
+        header = req["headers"]["Cookie"];
+    }
+    for part in toString(header).split(";") {
+        var piece = part.trim();
+        var eq = piece.indexOf("=");
+        if (eq > 0 && piece.slice(0, eq) == name) {
+            return urlDecode(piece.slice(eq + 1, len(piece)));
+        }
+    }
+    return null;
+}
+
+// Attach a Set-Cookie header to a response builder result.
+fn setCookie(response, name, value, options = null) {
+    var cookie = name + "=" + toString(value) + "; Path=/";
+    if (options != null) {
+        if (options.has("maxAge")) {
+            cookie = cookie + "; Max-Age=" + toString(options["maxAge"]);
+        }
+        if (options.has("httpOnly") && options["httpOnly"]) {
+            cookie = cookie + "; HttpOnly";
+        }
+        if (options.has("sameSite")) {
+            cookie = cookie + "; SameSite=" + options["sameSite"];
+        }
+    }
+    return withHeader(response, "Set-Cookie", cookie);
+}
+
+// ---------- routing core ----------
+
+fn _segments(path) {
+    var parts = [];
+    for part in path.split("/") {
+        if (part != "") { append(parts, part); }
+    }
+    return parts;
+}
+
+// "/users/:id" vs "/users/42" -> {"id": "42"}; "/static/*" keeps
+// the rest of the path in params["*"]. Null when no match.
+fn matchPattern(pattern, path) {
+    var pat = _segments(pattern);
+    var actual = _segments(path);
+    var params = {};
+    var i = 0;
+    while (i < len(pat)) {
+        var piece = pat[i];
+        if (piece == "*") {
+            var rest = [];
+            var j = i;
+            while (j < len(actual)) {
+                append(rest, actual[j]);
+                j = j + 1;
+            }
+            params["*"] = rest.join("/");
+            return params;
+        }
+        if (i >= len(actual)) { return null; }
+        if (piece.startsWith(":")) {
+            params[piece.slice(1, len(piece))] = actual[i];
+        } else if (piece != actual[i]) {
+            return null;
+        }
+        i = i + 1;
+    }
+    if (len(actual) != len(pat)) { return null; }
+    return params;
+}
+
+fn _normalize(response) {
+    if (response == null) {
+        return {"status": 204, "body": ""};
+    }
+    if (typeOf(response) == "map") {
+        if (response.has("status") || response.has("body")
+                || response.has("json")
+                || response.has("contentType")
+                || response.has("headers")) {
+            if (!response.has("status")) { response["status"] = 200; }
+            return response;
+        }
+        return {"status": 200, "json": response};
+    }
+    if (typeOf(response) == "list") {
+        return {"status": 200, "json": response};
+    }
+    return {"status": 200, "body": toString(response),
+            "contentType": "text/html; charset=utf-8"};
+}
+
+fn _dispatch(app, req) {
+    for middleware in app["middleware"] {
+        var early = middleware(req);
+        if (early != null) { return _normalize(early); }
+    }
+    var allowed = [];
+    for entry in app["routes"] {
+        var params = matchPattern(entry["pattern"], req["path"]);
+        if (params == null) { continue; }
+        if (entry["method"] != "*" && entry["method"] != req["method"]) {
+            append(allowed, entry["method"]);
+            continue;
+        }
+        req["params"] = params;
+        var handler = entry["handler"];
+        return _normalize(handler(req));
+    }
+    if (len(allowed) > 0) {
+        return {"status": 405, "json": {"error": "Method Not Allowed"},
+                "headers": {"Allow": allowed.join(", ")}};
+    }
+    return {"status": 404, "json": {"error": "Not Found",
+                                    "path": req["path"]}};
+}
+
+// Pure request -> response. req keys: method, path, query, headers,
+// body (all optional except path; defaults filled in).
+fn handle(app, req) {
+    if (!req.has("method")) { req["method"] = "GET"; }
+    req["method"] = toString(req["method"]).upper();
+    if (!req.has("path")) { req["path"] = "/"; }
+    if (!req.has("query")) { req["query"] = {}; }
+    if (!req.has("headers")) { req["headers"] = {}; }
+    if (!req.has("body")) { req["body"] = ""; }
+    if (!req.has("params")) { req["params"] = {}; }
+    try {
+        if (app.has("cors") && app["cors"] != null
+                && req["method"] == "OPTIONS") {
+            return {"status": 204, "body": "",
+                    "headers": {
+                        "Access-Control-Allow-Origin": app["cors"],
+                        "Access-Control-Allow-Methods":
+                            "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+                        "Access-Control-Allow-Headers":
+                            "Content-Type, Authorization"}};
+        }
+        var response = _dispatch(app, req);
+        if (app.has("cors") && app["cors"] != null) {
+            response = withHeader(response,
+                "Access-Control-Allow-Origin", app["cors"]);
+        }
+        return response;
+    } catch (e) {
+        if (app["errorHandler"] != null) {
+            var handler = app["errorHandler"];
+            return _normalize(handler(req, toString(e)));
+        }
+        return {"status": 500,
+                "json": {"error": "Internal Server Error"}};
+    }
+}
+
+// Serve over HTTP via the server() builtin (127.0.0.1 by default;
+// pass {"host": "0.0.0.0"} in options only when you mean it).
+fn serve(app, port, options = null) {
+    if (options == null) {
+        return server(port, fn(req) { return handle(app, req); });
+    }
+    return server(port, fn(req) { return handle(app, req); }, options);
+}

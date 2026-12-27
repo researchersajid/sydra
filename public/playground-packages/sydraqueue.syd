@@ -1,0 +1,253 @@
+// SydraQueue 0.1.0 -- priority job queue with retry, pure Sydra.
+// Works interpreted and compiled:
+//   import sydraqueue as queue;
+//   var q = queue.createQueue();            // 3 tries, 10s base delay
+//   queue.push(q, "send email", 5);         // priority 5 (higher first)
+//   queue.push(q, "make report", 1);
+//   var job = queue.claim(q, 0);            // now = 0
+//   print(job["payload"]);                  // send email
+//   queue.done(q, job["id"]);               // finished, removed
+//   // if it had failed instead:
+//   // queue.fail(q, job["id"], 0);         // retry at now=10,
+//   //                                        // then 30, then dead
+//
+// Order: highest priority first; equal priority = oldest first
+// (FIFO). A job is ready when its runAt time has come
+// (runAt <= now). claim() marks the job running and counts one
+// attempt; done() removes it; fail() either schedules a retry
+// with doubling delay (baseDelay, 2x, 4x, ...) or, when the
+// attempts run out, moves it to the dead list where you can
+// inspect it with dead().
+//
+// Time is explicit: calls that care about readiness take `now`
+// in seconds (any consistent clock -- seconds since start,
+// epoch seconds, a test counter). The core never reads the
+// wall clock, so tests are deterministic: same calls, same
+// result. Nothing runs by itself: your program claims a job,
+// does the work, then calls done() or fail().
+//
+// Plain meaning (সহজ মানে):
+//   queue মানে কাজের লাইন -- কাজ জমা দিলে একে একে করা হয়,
+//   যেমন দোকানে সিরিয়াল। priority মানে গুরুত্ব: বেশি
+//   গুরুত্বের কাজ আগে। claim মানে "এই কাজটা আমি নিলাম"।
+//   fail মানে কাজটা হয়নি, পরে আবার চেষ্টা হবে (retry);
+//   প্রতিবার অপেক্ষা দ্বিগুণ হয় যাতে বারবার ধাক্কা না লাগে।
+//   dead মানে সব চেষ্টা শেষ, কাজটা আলাদা তালিকায় রাখা
+//   হলো দেখার জন্য -- হারিয়ে যায় না।
+//
+// Honest limits (0.1.0): in-memory only (nothing saved to
+// disk, not shared between processes, no worker threads --
+// your program does the work); claim scans the job list, so
+// operations are O(n) in queued jobs -- fine for small/medium
+// queues, not a Redis/BullMQ replacement. Payloads are stored
+// as given (a map/list payload is shared, not copied); job
+// maps handed out are copies, so editing one does not corrupt
+// the queue. Registered in sydra.py's safe-mode bundled list.
+
+var __version__ = "0.1.0";
+
+// ---------- internals ----------
+
+fn _checkQueue(q) {
+    if (typeOf(q) != "map" || !q.has("jobs") || !q.has("dead")
+            || !q.has("seq")) {
+        throw "sydraqueue: not a queue (use createQueue)";
+    }
+    return true;
+}
+
+fn _checkNow(now) {
+    if (typeOf(now) != "int" && typeOf(now) != "float") {
+        throw "sydraqueue: now must be a number (seconds), got "
+            + typeOf(now);
+    }
+    return true;
+}
+
+fn _copyJob(job) {
+    return {"id": job["id"], "payload": job["payload"],
+            "priority": job["priority"],
+            "attempts": job["attempts"],
+            "runAt": job["runAt"], "status": job["status"]};
+}
+
+fn _find(q, id) {
+    for job in q["jobs"] {
+        if (job["id"] == id) { return job; }
+    }
+    return null;
+}
+
+fn _remove(q, id) {
+    var kept = [];
+    var removed = false;
+    for job in q["jobs"] {
+        if (job["id"] == id) {
+            removed = true;
+        } else {
+            append(kept, job);
+        }
+    }
+    q["jobs"] = kept;
+    return removed;
+}
+
+// Best ready job (highest priority, then oldest), or null.
+fn _bestReady(q, now) {
+    var best = null;
+    for job in q["jobs"] {
+        if (job["status"] != "waiting") { continue; }
+        if (job["runAt"] > now) { continue; }
+        if (best == null
+                || job["priority"] > best["priority"]
+                || (job["priority"] == best["priority"]
+                    && job["id"] < best["id"])) {
+            best = job;
+        }
+    }
+    return best;
+}
+
+// ---------- public API ----------
+
+// maxAttempts: tries before a failing job goes dead (>= 1).
+// baseDelay: seconds before the first retry; doubles each time.
+fn createQueue(maxAttempts = 3, baseDelay = 10) {
+    if (typeOf(maxAttempts) != "int" || maxAttempts < 1) {
+        throw "sydraqueue: maxAttempts must be an int >= 1";
+    }
+    if ((typeOf(baseDelay) != "int"
+            && typeOf(baseDelay) != "float") || baseDelay < 0) {
+        throw "sydraqueue: baseDelay must be a number >= 0";
+    }
+    return {"jobs": [], "dead": [], "seq": 0,
+            "maxAttempts": maxAttempts, "baseDelay": baseDelay,
+            "pushed": 0, "done": 0, "failed": 0, "retried": 0};
+}
+
+// Add a job. priority: higher runs first. delay: seconds from
+// `now` before it becomes ready. Returns the job id (int).
+fn push(q, payload, priority = 0, now = 0, delay = 0) {
+    _checkQueue(q);
+    _checkNow(now);
+    if (typeOf(priority) != "int"
+            && typeOf(priority) != "float") {
+        throw "sydraqueue: priority must be a number";
+    }
+    if ((typeOf(delay) != "int" && typeOf(delay) != "float")
+            || delay < 0) {
+        throw "sydraqueue: delay must be a number >= 0";
+    }
+    q["seq"] = q["seq"] + 1;
+    var job = {"id": q["seq"], "payload": payload,
+               "priority": priority, "attempts": 0,
+               "runAt": now + delay, "status": "waiting"};
+    append(q["jobs"], job);
+    q["pushed"] = q["pushed"] + 1;
+    return job["id"];
+}
+
+// The job claim() would take next, without taking it.
+fn peek(q, now = 0) {
+    _checkQueue(q);
+    _checkNow(now);
+    var best = _bestReady(q, now);
+    if (best == null) { return null; }
+    return _copyJob(best);
+}
+
+// Take the best ready job: marks it running, counts an
+// attempt, returns a copy -- or null when nothing is ready.
+fn claim(q, now = 0) {
+    _checkQueue(q);
+    _checkNow(now);
+    var best = _bestReady(q, now);
+    if (best == null) { return null; }
+    best["status"] = "running";
+    best["attempts"] = best["attempts"] + 1;
+    return _copyJob(best);
+}
+
+// Job finished: remove it. True when it existed.
+fn done(q, id) {
+    _checkQueue(q);
+    if (_remove(q, id)) {
+        q["done"] = q["done"] + 1;
+        return true;
+    }
+    return false;
+}
+
+// Job failed at `now`: schedule a retry with doubling delay,
+// or move it to the dead list when attempts are used up.
+// Returns "retry" or "dead"; throws for an unknown id.
+fn fail(q, id, now = 0) {
+    _checkQueue(q);
+    _checkNow(now);
+    var job = _find(q, id);
+    if (job == null) {
+        throw "sydraqueue: no job with id " + str(id);
+    }
+    q["failed"] = q["failed"] + 1;
+    if (job["attempts"] >= q["maxAttempts"]) {
+        _remove(q, id);
+        job["status"] = "dead";
+        append(q["dead"], job);
+        return "dead";
+    }
+    var wait = q["baseDelay"];
+    var i = 1;
+    while (i < job["attempts"]) {
+        wait = wait * 2;
+        i = i + 1;
+    }
+    job["status"] = "waiting";
+    job["runAt"] = now + wait;
+    q["retried"] = q["retried"] + 1;
+    return "retry";
+}
+
+// Jobs still in the queue (waiting + running).
+fn size(q) {
+    _checkQueue(q);
+    return len(q["jobs"]);
+}
+
+// How many jobs could be claimed at `now`.
+fn ready(q, now = 0) {
+    _checkQueue(q);
+    _checkNow(now);
+    var n = 0;
+    for job in q["jobs"] {
+        if (job["status"] == "waiting"
+                && job["runAt"] <= now) {
+            n = n + 1;
+        }
+    }
+    return n;
+}
+
+// Dead jobs (attempts used up), oldest first, as copies.
+fn dead(q) {
+    _checkQueue(q);
+    var out = [];
+    for job in q["dead"] {
+        append(out, _copyJob(job));
+    }
+    return out;
+}
+
+// Counters: pushed/done/failed/retried/dead/size.
+fn stats(q) {
+    _checkQueue(q);
+    return {"pushed": q["pushed"], "done": q["done"],
+            "failed": q["failed"], "retried": q["retried"],
+            "dead": len(q["dead"]), "size": len(q["jobs"])};
+}
+
+// Drop every waiting/running job (dead list is kept).
+fn clear(q) {
+    _checkQueue(q);
+    q["jobs"] = [];
+    return null;
+}

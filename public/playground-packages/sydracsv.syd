@@ -1,0 +1,349 @@
+// SydraCSV 0.1.0 -- CSV reading/writing, pure Sydra.
+// Works interpreted and compiled:
+//   import sydracsv as csv;
+//   var people = csv.parse("name,city\nRahim,Dhaka\nKarim,Dinajpur\n");
+//   // [{"name": "Rahim", "city": "Dhaka"},
+//   //  {"name": "Karim", "city": "Dinajpur"}]
+//   var rows = csv.parseRows("name,city\nRahim,Dhaka\n");
+//   // [["name", "city"], ["Rahim", "Dhaka"]]
+//   var text = csv.stringify(people);
+//   // "name,city\nRahim,Dhaka\nKarim,Dinajpur\n"
+//
+// CSV মানে comma দিয়ে আলাদা করা টেবিলের লেখা: প্রথম লাইন
+// header (কলামের নাম), তারপর প্রতিটি লাইন একটা row।
+// parse() header ব্যবহার করে প্রতিটি row-কে map বানায়,
+// parseRows() শুধু list-এর list দেয়, stringify() উল্টোটা
+// করে -- map/list থেকে আবার CSV লেখা বানায়।
+//
+// Rules (RFC 4180 style):
+//   - Every value is a string. No guessing: "80" stays "80",
+//     never silently becomes the number 80.
+//   - A field wrapped in double quotes may contain commas,
+//     new lines, and quotes written doubled: "say ""hi""".
+//   - LF and CRLF line endings both work; a trailing new line
+//     is fine and makes no extra empty row. Truly blank lines
+//     are skipped (write "" for one empty field on its own).
+//   - Empty fields stay empty: "a,,c" -> ["a", "", "c"].
+//   - Spaces are kept exactly as written; nothing is trimmed.
+//   - A UTF-8 BOM at the very start is ignored.
+//   - Clear errors, never silent data loss: an unterminated
+//     quote, junk after a closing quote, a ragged row (field
+//     count different from the first row), or a duplicate /
+//     empty header name in parse() all throw with the row
+//     number. parseResult() returns Ok/Err instead of throwing.
+//
+// Honest limits (0.1.0): comma is the only delimiter (no
+// semicolon/tab options, no custom quote character); the whole
+// text is held in memory (no streaming, no file reading --
+// read the file yourself and pass the text in); very large
+// files will be slow because fields are built character by
+// character. For typed columns/DataFrames use SydraPandas.
+
+var __version__ = "0.1.0";
+
+// UTF-8 BOM character, built with chr() (a literal BOM in
+// source is rejected by Trojan-Source protection).
+var _bom = chr(65279);
+
+fn _checkText(text, who) {
+    if (typeOf(text) != "string") {
+        throw "sydracsv: " + who + " needs CSV text (a string), got "
+            + typeOf(text);
+    }
+    return true;
+}
+
+// Core parser: text -> list of rows, each row a list of strings.
+// Throws on unterminated quote / junk after a closing quote.
+fn _parseAll(text) {
+    var rows = [];
+    var row = [];
+    var field = [];        // characters of the current field
+    var inQuotes = false;
+    var afterQuote = false;  // just closed a quoted field
+    var fieldStarted = false;
+    var rowStarted = false;  // any char/comma/quote on this line
+    var i = 0;
+    var n = len(text);
+    if (n > 0 && text[0] == _bom) { i = 1; }
+    while (i < n) {
+        var c = text[i];
+        if (inQuotes) {
+            if (c == "\"") {
+                if (i + 1 < n && text[i + 1] == "\"") {
+                    append(field, "\"");   // "" -> one quote
+                    i = i + 2;
+                } else {
+                    inQuotes = false;
+                    afterQuote = true;
+                    i = i + 1;
+                }
+            } else {
+                append(field, c);   // commas/new lines are data here
+                i = i + 1;
+            }
+        } else if (afterQuote) {
+            if (c == ",") {
+                append(row, field.join(""));
+                field = [];
+                afterQuote = false;
+                fieldStarted = false;
+                i = i + 1;
+            } else if (c == "\n" || c == "\r") {
+                append(row, field.join(""));
+                field = [];
+                append(rows, row);
+                row = [];
+                afterQuote = false;
+                fieldStarted = false;
+                rowStarted = false;
+                // CRLF counts as one line ending
+                if (c == "\r" && i + 1 < n && text[i + 1] == "\n") {
+                    i = i + 2;
+                } else {
+                    i = i + 1;
+                }
+            } else {
+                throw "sydracsv: unexpected character \"" + c
+                    + "\" after closing quote in row "
+                    + str(len(rows) + 1)
+                    + " (expected a comma or a new line)";
+            }
+        } else if (c == "\"" && !fieldStarted) {
+            inQuotes = true;
+            fieldStarted = true;
+            rowStarted = true;
+            i = i + 1;
+        } else if (c == ",") {
+            append(row, field.join(""));
+            field = [];
+            fieldStarted = false;
+            rowStarted = true;
+            i = i + 1;
+        } else if (c == "\n" || c == "\r") {
+            if (rowStarted) {
+                append(row, field.join(""));
+                append(rows, row);
+            }
+            // else: a truly blank line -- skipped, no empty row
+            field = [];
+            row = [];
+            fieldStarted = false;
+            rowStarted = false;
+            if (c == "\r" && i + 1 < n && text[i + 1] == "\n") {
+                i = i + 2;
+            } else {
+                i = i + 1;
+            }
+        } else {
+            append(field, c);
+            fieldStarted = true;
+            rowStarted = true;
+            i = i + 1;
+        }
+    }
+    if (inQuotes) {
+        throw "sydracsv: unterminated quoted field in row "
+            + str(len(rows) + 1) + " (missing closing quote)";
+    }
+    if (rowStarted) {
+        append(row, field.join(""));
+        append(rows, row);
+    }
+    return rows;
+}
+
+// Every row must have the first row's field count.
+fn _checkRagged(rows) {
+    if (len(rows) == 0) { return true; }
+    var width = len(rows[0]);
+    for r in range(1, len(rows)) {
+        if (len(rows[r]) != width) {
+            throw "sydracsv: row " + str(r + 1) + " has "
+                + str(len(rows[r])) + " field(s), expected "
+                + str(width) + " (ragged row)";
+        }
+    }
+    return true;
+}
+
+// CSV text -> list of lists of strings, header row included.
+// parseRows("") is []; a trailing new line adds no empty row.
+fn parseRows(text) {
+    _checkText(text, "parseRows()");
+    var rows = _parseAll(text);
+    _checkRagged(rows);
+    return rows;
+}
+
+// The header row (first row) as a list, or [] for empty text.
+fn headers(text) {
+    var rows = parseRows(text);
+    if (len(rows) == 0) { return []; }
+    return rows[0];
+}
+
+// CSV text -> list of maps, using the first row as header names.
+// Header-only text gives []. Duplicate or empty header names
+// throw, because a map would silently lose a column.
+fn parse(text) {
+    var rows = parseRows(text);
+    if (len(rows) == 0) { return []; }
+    var head = rows[0];
+    for h in head {
+        if (h == "") {
+            throw "sydracsv: empty header name in row 1 "
+                + "(every column needs a name for parse())";
+        }
+        var seen = 0;
+        for other in head {
+            if (other == h) { seen = seen + 1; }
+        }
+        if (seen > 1) {
+            throw "sydracsv: duplicate header name \"" + h
+                + "\" in row 1 (parse() would lose a column)";
+        }
+    }
+    var out = [];
+    for r in range(1, len(rows)) {
+        var rec = {};
+        for c in range(len(head)) {
+            rec[head[c]] = rows[r][c];
+        }
+        append(out, rec);
+    }
+    return out;
+}
+
+// parse() as a Result: Ok(list of maps) / Err(message).
+//   var r = csv.parseResult(text);
+//   if (r.isOk) { use(r.unwrap()); } else { print(r.unwrapOr([])); }
+fn parseResult(text) {
+    try {
+        return Ok(parse(text));
+    } catch (e) {
+        return Err(str(e));
+    }
+}
+
+// Human words, same style as SydraJSON: fromText = parseResult,
+// toText = stringify.
+fn fromText(text) { return parseResult(text); }
+fn toText(rows, headers = null) { return stringify(rows, headers); }
+
+// ---- writing ----
+
+fn _escapeField(value) {
+    var t = typeOf(value);
+    if (t == "null") { return ""; }
+    if (t == "list" || t == "map") {
+        throw "sydracsv: a field cannot be a " + t
+            + " (fields are strings, numbers, bools, or null)";
+    }
+    var s = str(value);
+    if (s.contains(",") || s.contains("\"")
+            || s.contains("\n") || s.contains("\r")) {
+        var doubled = "";
+        for i in range(len(s)) {
+            if (s[i] == "\"") { doubled = doubled + "\"\""; }
+            else { doubled = doubled + s[i]; }
+        }
+        return "\"" + doubled + "\"";
+    }
+    return s;
+}
+
+fn _line(fields) {
+    // One empty field alone would read back as a blank line,
+    // so write it quoted: ""
+    if (len(fields) == 1 && fields[0] == "") { return "\"\""; }
+    var parts = [];
+    for f in fields { append(parts, _escapeField(f)); }
+    return parts.join(",");
+}
+
+fn _checkHeaders(headers) {
+    if (typeOf(headers) != "list") {
+        throw "sydracsv: headers must be a list of strings, got "
+            + typeOf(headers);
+    }
+    for h in headers {
+        if (typeOf(h) != "string") {
+            throw "sydracsv: header names must be strings, got "
+                + typeOf(h);
+        }
+    }
+    return true;
+}
+
+// Rows -> CSV text, ending with a new line ("" for no rows and
+// no headers). Two shapes, never mixed in one call:
+//   stringify(listOfMaps)            headers from the first map
+//   stringify(listOfMaps, headers)   these columns, this order;
+//                                    a missing key is an empty
+//                                    field, an extra key throws
+//   stringify(listOfLists)           rows as they are
+//   stringify(listOfLists, headers)  header line first, then rows
+//   stringify([], headers)           just the header line
+fn stringify(rows, headers = null) {
+    if (typeOf(rows) != "list") {
+        throw "sydracsv: stringify() needs a list of rows, got "
+            + typeOf(rows);
+    }
+    if (headers != null) { _checkHeaders(headers); }
+    var lines = [];
+    if (len(rows) > 0 && typeOf(rows[0]) == "map") {
+        var head = headers;
+        if (head == null) { head = rows[0].keys(); }
+        if (len(head) == 0) {
+            throw "sydracsv: no headers -- pass headers or give "
+                + "the first row at least one key";
+        }
+        append(lines, _line(head));
+        for r in range(len(rows)) {
+            var rec = rows[r];
+            if (typeOf(rec) != "map") {
+                throw "sydracsv: row " + str(r + 1)
+                    + " is not a map (do not mix maps and lists)";
+            }
+            for key in rec.keys() {
+                var known = false;
+                for h in head {
+                    if (h == key) { known = true; }
+                }
+                if (!known) {
+                    throw "sydracsv: row " + str(r + 1)
+                        + " has key \"" + key
+                        + "\" which is not in headers "
+                        + "(it would be lost)";
+                }
+            }
+            var fields = [];
+            for h in head {
+                if (rec.has(h)) { append(fields, rec[h]); }
+                else { append(fields, ""); }
+            }
+            append(lines, _line(fields));
+        }
+    } else {
+        if (headers != null) { append(lines, _line(headers)); }
+        var width = -1;
+        if (headers != null) { width = len(headers); }
+        for r in range(len(rows)) {
+            var row = rows[r];
+            if (typeOf(row) != "list") {
+                throw "sydracsv: row " + str(r + 1)
+                    + " is not a list (do not mix maps and lists)";
+            }
+            if (width == -1) { width = len(row); }
+            if (len(row) != width) {
+                throw "sydracsv: row " + str(r + 1) + " has "
+                    + str(len(row)) + " field(s), expected "
+                    + str(width) + " (ragged row)";
+            }
+            append(lines, _line(row));
+        }
+    }
+    if (len(lines) == 0) { return ""; }
+    return lines.join("\n") + "\n";
+}

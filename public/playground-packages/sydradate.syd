@@ -1,0 +1,341 @@
+// SydraDate 0.1.0 -- dates and times in pure Sydra (UTC).
+// Works interpreted and compiled:
+//   import sydradate as date;
+//   var d = date.parseIso("2026-12-27T07:17:14+06:00");
+//   print(date.formatIso(d));        // 2026-12-27T01:17:14.000Z
+//   print(date.weekdayName(d));      // Sunday
+//   print(date.formatDate(date.addDays(d, 7)));
+//
+// A date is a plain map:
+//   {"year","month","day","hour","minute","second","millisecond"}
+// always in UTC. parseIso converts a +06:00-style offset to UTC;
+// formatIso writes the Z form back. Calendar math is the proleptic
+// Gregorian calendar (Howard Hinnant's civil-date algorithms), so
+// leap years and month lengths are exact for any year.
+//
+// Honest limits (0.1.0): UTC only -- no named time zones, no DST
+// rules, no locale month names. nowUtc() uses the now() builtin
+// (milliseconds since 1970-01-01 UTC).
+
+var __version__ = "0.1.0";
+
+var _monthNames = ["January", "February", "March", "April", "May",
+                   "June", "July", "August", "September", "October",
+                   "November", "December"];
+var _weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday",
+                     "Thursday", "Friday", "Saturday"];
+
+// ---------- calendar basics ----------
+
+fn isLeapYear(year) {
+    if (year % 4 != 0) { return false; }
+    if (year % 100 != 0) { return true; }
+    return year % 400 == 0;
+}
+
+fn daysInMonth(year, month) {
+    if (month < 1 || month > 12) { return 0; }
+    if (month == 2) { return isLeapYear(year) ? 29 : 28; }
+    if (month == 4 || month == 6 || month == 9 || month == 11) {
+        return 30;
+    }
+    return 31;
+}
+
+fn daysInYear(year) { return isLeapYear(year) ? 366 : 365; }
+
+fn isValidDate(year, month, day) {
+    if (month < 1 || month > 12) { return false; }
+    return day >= 1 && day <= daysInMonth(year, month);
+}
+
+fn monthName(month) {
+    if (month < 1 || month > 12) { return ""; }
+    return _monthNames[month - 1];
+}
+
+// Floor division for possibly-negative values (Sydra / is float
+// division and toInt truncates toward zero, which is wrong here).
+fn _floorDiv(a, b) { return toInt(floor(a / b)); }
+
+// Days since 1970-01-01 for a civil date (can be negative).
+fn toDays(year, month, day) {
+    var y = month <= 2 ? year - 1 : year;
+    var era = _floorDiv(y, 400);
+    var yoe = y - era * 400;                       // [0, 399]
+    var mp = month > 2 ? month - 3 : month + 9;    // Mar=0 .. Feb=11
+    var doy = _floorDiv(153 * mp + 2, 5) + day - 1;
+    var doe = yoe * 365 + _floorDiv(yoe, 4) - _floorDiv(yoe, 100) + doy;
+    return era * 146097 + doe - 719468;
+}
+
+// Inverse of toDays: a full date map at midnight UTC.
+fn fromDays(days) {
+    var z = days + 719468;
+    var era = _floorDiv(z, 146097);
+    var doe = z - era * 146097;                    // [0, 146096]
+    var yoe = _floorDiv(doe - _floorDiv(doe, 1460)
+                        + _floorDiv(doe, 36524)
+                        - _floorDiv(doe, 146096), 365);
+    var y = yoe + era * 400;
+    var doy = doe - (365 * yoe + _floorDiv(yoe, 4) - _floorDiv(yoe, 100));
+    var mp = _floorDiv(5 * doy + 2, 153);          // Mar=0 .. Feb=11
+    var day = doy - _floorDiv(153 * mp + 2, 5) + 1;
+    var month = mp < 10 ? mp + 3 : mp - 9;
+    return make(month <= 2 ? y + 1 : y, month, day);
+}
+
+// 0 = Sunday .. 6 = Saturday. 1970-01-01 was a Thursday (4).
+fn weekdayOf(year, month, day) {
+    var w = (toDays(year, month, day) + 4) % 7;
+    return w < 0 ? w + 7 : w;
+}
+
+fn dayOfYear(year, month, day) {
+    return toDays(year, month, day) - toDays(year, 1, 1) + 1;
+}
+
+// ---------- date maps ----------
+
+fn make(year, month, day, hour = 0, minute = 0, second = 0,
+        millisecond = 0) {
+    if (!isValidDate(year, month, day)) {
+        throw "invalid date: " + toString(year) + "-"
+              + toString(month) + "-" + toString(day);
+    }
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59
+            || second < 0 || second > 59
+            || millisecond < 0 || millisecond > 999) {
+        throw "invalid time: " + toString(hour) + ":"
+              + toString(minute) + ":" + toString(second);
+    }
+    return {"year": year, "month": month, "day": day, "hour": hour,
+            "minute": minute, "second": second,
+            "millisecond": millisecond};
+}
+
+fn weekday(date) {
+    return weekdayOf(date["year"], date["month"], date["day"]);
+}
+
+fn weekdayName(date) { return _weekdayNames[weekday(date)]; }
+
+fn toTimestampMs(date) {
+    var days = toDays(date["year"], date["month"], date["day"]);
+    var seconds = ((days * 24 + date["hour"]) * 60 + date["minute"]) * 60
+                  + date["second"];
+    return seconds * 1000 + date["millisecond"];
+}
+
+fn fromTimestampMs(ms) {
+    var days = _floorDiv(ms, 86400000);
+    var rest = ms - days * 86400000;               // [0, 86399999]
+    var hour = _floorDiv(rest, 3600000);
+    rest = rest - hour * 3600000;
+    var minute = _floorDiv(rest, 60000);
+    rest = rest - minute * 60000;
+    var second = _floorDiv(rest, 1000);
+    var civil = fromDays(days);
+    return {"year": civil["year"], "month": civil["month"],
+            "day": civil["day"], "hour": hour, "minute": minute,
+            "second": second, "millisecond": rest - second * 1000};
+}
+
+fn nowUtc() { return fromTimestampMs(now()); }
+
+fn todayUtc() {
+    var d = nowUtc();
+    return make(d["year"], d["month"], d["day"]);
+}
+
+// ---------- arithmetic ----------
+
+fn addDays(date, count) {
+    return fromTimestampMs(toTimestampMs(date) + count * 86400000);
+}
+
+fn addHours(date, count) {
+    return fromTimestampMs(toTimestampMs(date) + count * 3600000);
+}
+
+fn addMinutes(date, count) {
+    return fromTimestampMs(toTimestampMs(date) + count * 60000);
+}
+
+fn addSeconds(date, count) {
+    return fromTimestampMs(toTimestampMs(date) + count * 1000);
+}
+
+// Month arithmetic clamps the day: Jan 31 + 1 month = Feb 28/29.
+fn addMonths(date, count) {
+    var total = date["year"] * 12 + (date["month"] - 1) + count;
+    var year = _floorDiv(total, 12);
+    var month = total - year * 12 + 1;
+    var day = date["day"];
+    var last = daysInMonth(year, month);
+    if (day > last) { day = last; }
+    return make(year, month, day, date["hour"], date["minute"],
+                date["second"], date["millisecond"]);
+}
+
+fn addYears(date, count) { return addMonths(date, count * 12); }
+
+// Whole days from b to a (date parts only): diffDays(a, b) > 0 when
+// a is the later date.
+fn diffDays(a, b) {
+    return toDays(a["year"], a["month"], a["day"])
+           - toDays(b["year"], b["month"], b["day"]);
+}
+
+fn diffMs(a, b) { return toTimestampMs(a) - toTimestampMs(b); }
+
+// -1, 0 or 1.
+fn compare(a, b) {
+    var d = diffMs(a, b);
+    if (d < 0) { return -1; }
+    if (d > 0) { return 1; }
+    return 0;
+}
+
+fn isBefore(a, b) { return compare(a, b) < 0; }
+fn isAfter(a, b) { return compare(a, b) > 0; }
+
+fn isSameDay(a, b) {
+    return a["year"] == b["year"] && a["month"] == b["month"]
+           && a["day"] == b["day"];
+}
+
+// ---------- formatting ----------
+
+fn _pad(value, width) {
+    var text = toString(value);
+    while (len(text) < width) { text = "0" + text; }
+    return text;
+}
+
+fn formatDate(date) {
+    return _pad(date["year"], 4) + "-" + _pad(date["month"], 2) + "-"
+           + _pad(date["day"], 2);
+}
+
+fn formatTime(date) {
+    return _pad(date["hour"], 2) + ":" + _pad(date["minute"], 2) + ":"
+           + _pad(date["second"], 2);
+}
+
+// "2026-12-27T07:17:14.000Z"
+fn formatIso(date) {
+    return formatDate(date) + "T" + formatTime(date) + "."
+           + _pad(date["millisecond"], 3) + "Z";
+}
+
+// "Sunday, 27 December 2026"
+fn formatLong(date) {
+    return weekdayName(date) + ", " + toString(date["day"]) + " "
+           + monthName(date["month"]) + " " + toString(date["year"]);
+}
+
+// ---------- parsing ----------
+
+fn _digits(text, start, count) {
+    // Value of count decimal digits at start, or -1 if not digits.
+    if (start + count > len(text)) { return -1; }
+    var value = 0;
+    for i in range(count) {
+        var code = ord(text[start + i]);
+        if (code < 48 || code > 57) { return -1; }
+        value = value * 10 + (code - 48);
+    }
+    return value;
+}
+
+// Parse ISO 8601: YYYY-MM-DD, optionally [T| ]HH:MM[:SS[.fff]] and a
+// zone: Z or +HH:MM / -HH:MM (converted to UTC). No zone = UTC.
+// Returns a date map, or null when the text is not a valid date.
+fn parseIso(text) {
+    if (typeOf(text) != "string" || len(text) < 10) { return null; }
+    var year = _digits(text, 0, 4);
+    var month = _digits(text, 5, 2);
+    var day = _digits(text, 8, 2);
+    if (year < 0 || month < 0 || day < 0) { return null; }
+    if (text[4] != "-" || text[7] != "-") { return null; }
+    if (!isValidDate(year, month, day)) { return null; }
+    var hour = 0;
+    var minute = 0;
+    var second = 0;
+    var millisecond = 0;
+    var i = 10;
+    if (i < len(text)) {
+        if (text[i] != "T" && text[i] != " ") { return null; }
+        i = i + 1;
+        hour = _digits(text, i, 2);
+        minute = _digits(text, i + 3, 2);
+        if (hour < 0 || minute < 0 || i + 5 > len(text)
+                || text[i + 2] != ":") {
+            return null;
+        }
+        i = i + 5;
+        if (i < len(text) && text[i] == ":") {
+            second = _digits(text, i + 1, 2);
+            if (second < 0) { return null; }
+            i = i + 3;
+            if (i < len(text) && text[i] == ".") {
+                // Fraction of a second: keep milliseconds, any digits.
+                var frac = 0;
+                var digits = 0;
+                i = i + 1;
+                while (i < len(text)) {
+                    var code = ord(text[i]);
+                    if (code < 48 || code > 57) { break; }
+                    if (digits < 3) {
+                        frac = frac * 10 + (code - 48);
+                        digits = digits + 1;
+                    }
+                    i = i + 1;
+                }
+                if (digits == 0) { return null; }
+                while (digits < 3) { frac = frac * 10; digits = digits + 1; }
+                millisecond = frac;
+            }
+        }
+        if (hour > 23 || minute > 59 || second > 59) { return null; }
+    }
+    var offsetMinutes = 0;
+    if (i < len(text)) {
+        if (text[i] == "Z") {
+            i = i + 1;
+        } else if (text[i] == "+" || text[i] == "-") {
+            var sign = text[i] == "+" ? 1 : -1;
+            var oh = _digits(text, i + 1, 2);
+            var om = 0;
+            var used = 3;
+            if (i + 3 < len(text) && text[i + 3] == ":") {
+                om = _digits(text, i + 4, 2);
+                used = 6;
+            } else {
+                om = _digits(text, i + 3, 2);
+                used = 5;
+            }
+            if (oh < 0 || om < 0 || oh > 14 || om > 59) { return null; }
+            offsetMinutes = sign * (oh * 60 + om);
+            i = i + used;
+        } else {
+            return null;
+        }
+    }
+    if (i != len(text)) { return null; }
+    var date = make(year, month, day, hour, minute, second, millisecond);
+    if (offsetMinutes != 0) {
+        date = addMinutes(date, -offsetMinutes);
+    }
+    return date;
+}
+
+// Ok(date) / Err(message) variant of parseIso.
+fn parseIsoResult(text) {
+    var date = parseIso(text);
+    if (date == null) {
+        return Err("not a valid ISO date: " + toString(text));
+    }
+    return Ok(date);
+}

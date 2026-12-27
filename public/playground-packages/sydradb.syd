@@ -1,0 +1,302 @@
+// SydraDB 0.1.0 -- a small in-memory database framework in pure
+// Sydra (like a tiny SQLite/LowDB for app data). Works interpreted
+// and compiled:
+//
+//   import sydradb as db;
+//   var store = db.createDb("shop");
+//   db.insert(store, "users", {"name": "Sajid", "age": 26});
+//   db.insert(store, "users", {"name": "Rahman", "age": 30});
+//   print(db.where(store, "users", "name", "Sajid"));
+//   print(db.sortBy(store, "users", "age", true));
+//
+// Rows are maps; insert copies the row and assigns an integer "id"
+// when the row has none. Reads return copies, so changing a result
+// never changes the stored row. exportDb()/importDb() convert to
+// and from plain maps/lists, ready for sydrajson.stringify/parse.
+//
+// Plain meaning: table মানে সারি সারি data রাখার জায়গা, insert
+// মানে নতুন সারি ঢোকানো, where মানে শর্ত দিয়ে খুঁজে বের করা।
+//
+// Honest limits (0.1.0): in-memory only (no file/SQL engine, no
+// transactions, no joins); indexes are rebuilt on each write;
+// groupCount keys are strings; sortBy compares values with < / >,
+// so one field should hold one type.
+
+var __version__ = "0.1.0";
+
+fn createDb(name = "") {
+    return {"name": name, "tables": {}, "order": []};
+}
+
+fn _copyRow(row) {
+    var out = {};
+    for k in row.keys() { out[k] = row[k]; }
+    return out;
+}
+
+fn _copyRows(rows) {
+    var out = [];
+    for row in rows { append(out, _copyRow(row)); }
+    return out;
+}
+
+// Create the table if needed and return it.
+fn table(db, name) {
+    if (!db["tables"].has(name)) {
+        db["tables"][name] = {"name": name, "rows": [],
+                              "nextId": 1, "indexes": {}};
+        append(db["order"], name);
+    }
+    return db["tables"][name];
+}
+
+fn tableNames(db) {
+    var out = [];
+    for name in db["order"] { append(out, name); }
+    return out;
+}
+
+fn _rebuildIndexes(tbl) {
+    for field in tbl["indexes"].keys() {
+        var index = {};
+        for row in tbl["rows"] {
+            if (row.has(field)) {
+                var key = str(row[field]);
+                if (!index.has(key)) { index[key] = []; }
+                append(index[key], row["id"]);
+            }
+        }
+        tbl["indexes"][field] = index;
+    }
+    return null;
+}
+
+// Build (or rebuild) a lookup index on one field. lookup() then
+// answers from the index instead of scanning every row.
+fn index(db, tableName, field) {
+    var tbl = table(db, tableName);
+    tbl["indexes"][field] = {};
+    _rebuildIndexes(tbl);
+    return tbl["indexes"][field];
+}
+
+fn insert(db, tableName, row) {
+    var tbl = table(db, tableName);
+    var stored = _copyRow(row);
+    if (!stored.has("id") || stored["id"] == null) {
+        stored["id"] = tbl["nextId"];
+        tbl["nextId"] = tbl["nextId"] + 1;
+    } else if (typeOf(stored["id"]) == "int" &&
+               stored["id"] >= tbl["nextId"]) {
+        tbl["nextId"] = stored["id"] + 1;
+    }
+    append(tbl["rows"], stored);
+    _rebuildIndexes(tbl);
+    return _copyRow(stored);
+}
+
+fn insertMany(db, tableName, rows) {
+    var out = [];
+    for row in rows { append(out, insert(db, tableName, row)); }
+    return out;
+}
+
+fn all(db, tableName) {
+    return _copyRows(table(db, tableName)["rows"]);
+}
+
+fn count(db, tableName) {
+    return len(table(db, tableName)["rows"]);
+}
+
+fn findById(db, tableName, id) {
+    for row in table(db, tableName)["rows"] {
+        if (row.has("id") && row["id"] == id) {
+            return _copyRow(row);
+        }
+    }
+    return null;
+}
+
+// predicate(row) -> bool, like a WHERE clause you write yourself.
+fn find(db, tableName, predicate) {
+    var out = [];
+    for row in table(db, tableName)["rows"] {
+        if (predicate(_copyRow(row))) {
+            append(out, _copyRow(row));
+        }
+    }
+    return out;
+}
+
+fn where(db, tableName, field, value) {
+    var out = [];
+    for row in table(db, tableName)["rows"] {
+        if (row.has(field) && row[field] == value) {
+            append(out, _copyRow(row));
+        }
+    }
+    return out;
+}
+
+fn firstWhere(db, tableName, field, value) {
+    var rows = where(db, tableName, field, value);
+    if (len(rows) == 0) { return null; }
+    return rows[0];
+}
+
+// Uses the field index when one exists, otherwise scans (where).
+fn lookup(db, tableName, field, value) {
+    var tbl = table(db, tableName);
+    if (!tbl["indexes"].has(field)) {
+        return where(db, tableName, field, value);
+    }
+    var indexMap = tbl["indexes"][field];
+    var key = str(value);
+    if (!indexMap.has(key)) { return []; }
+    var out = [];
+    for id in indexMap[key] {
+        var row = findById(db, tableName, id);
+        if (row != null) { append(out, row); }
+    }
+    return out;
+}
+
+fn update(db, tableName, id, changes) {
+    var tbl = table(db, tableName);
+    for row in tbl["rows"] {
+        if (row.has("id") && row["id"] == id) {
+            for k in changes.keys() {
+                if (k != "id") { row[k] = changes[k]; }
+            }
+            _rebuildIndexes(tbl);
+            return _copyRow(row);
+        }
+    }
+    return null;
+}
+
+fn deleteRow(db, tableName, id) {
+    var tbl = table(db, tableName);
+    var kept = [];
+    var removed = false;
+    for row in tbl["rows"] {
+        if (row.has("id") && row["id"] == id) {
+            removed = true;
+        } else {
+            append(kept, row);
+        }
+    }
+    if (removed) {
+        // mutate in place so existing table references stay valid
+        while (len(tbl["rows"]) > 0) { tbl["rows"].pop(); }
+        for row in kept { append(tbl["rows"], row); }
+        _rebuildIndexes(tbl);
+    }
+    return removed;
+}
+
+fn remove(db, tableName, id) { return deleteRow(db, tableName, id); }
+
+// Sorted copy; rows missing the field go last either way.
+fn sortBy(db, tableName, field, descending = false) {
+    var rows = all(db, tableName);
+    var n = len(rows);
+    for i in range(1, n) {
+        var key = rows[i];
+        var j = i - 1;
+        while (j >= 0 && _comesAfter(rows[j], key, field,
+                                     descending)) {
+            rows[j + 1] = rows[j];
+            j = j - 1;
+        }
+        rows[j + 1] = key;
+    }
+    return rows;
+}
+
+fn _comesAfter(a, b, field, descending) {
+    var aHas = a.has(field) && a[field] != null;
+    var bHas = b.has(field) && b[field] != null;
+    if (!aHas) { return bHas; }
+    if (!bHas) { return false; }
+    if (descending) { return a[field] < b[field]; }
+    return a[field] > b[field];
+}
+
+// page is 1-based; returns {"rows": [...], "page": p,
+// "perPage": n, "total": t, "pages": ceil(t / n)}.
+fn paginate(rows, page, perPage) {
+    var total = len(rows);
+    if (perPage < 1) { perPage = 1; }
+    if (page < 1) { page = 1; }
+    var pages = toInt((total + perPage - 1) / perPage);
+    var start = (page - 1) * perPage;
+    var out = [];
+    var i = start;
+    while (i < total && len(out) < perPage) {
+        append(out, rows[i]);
+        i = i + 1;
+    }
+    return {"rows": out, "page": page, "perPage": perPage,
+            "total": total, "pages": pages};
+}
+
+fn page(db, tableName, pageNumber, perPage) {
+    return paginate(all(db, tableName), pageNumber, perPage);
+}
+
+// {"Dhaka": 3, "Dinajpur": 2} -- keys are str(value).
+fn groupCount(db, tableName, field) {
+    var out = {};
+    for row in table(db, tableName)["rows"] {
+        if (row.has(field)) {
+            var key = str(row[field]);
+            if (!out.has(key)) { out[key] = 0; }
+            out[key] = out[key] + 1;
+        }
+    }
+    return out;
+}
+
+fn sumBy(db, tableName, field) {
+    var total = 0;
+    for row in table(db, tableName)["rows"] {
+        if (row.has(field) && row[field] != null) {
+            total = total + row[field];
+        }
+    }
+    return total;
+}
+
+fn averageBy(db, tableName, field) {
+    var total = 0;
+    var seen = 0;
+    for row in table(db, tableName)["rows"] {
+        if (row.has(field) && row[field] != null) {
+            total = total + row[field];
+            seen = seen + 1;
+        }
+    }
+    if (seen == 0) { return null; }
+    return total / seen;
+}
+
+// Plain-data snapshot: {"name": ..., "tables": {t: [rows...]}}.
+// Feed it to sydrajson.stringify to save, parse + importDb to load.
+fn exportDb(db) {
+    var tables = {};
+    for name in db["order"] {
+        tables[name] = _copyRows(db["tables"][name]["rows"]);
+    }
+    return {"name": db["name"], "tables": tables};
+}
+
+fn importDb(data) {
+    var db = createDb(data.get("name", ""));
+    var tables = data.get("tables", {});
+    for name in tables.keys() {
+        insertMany(db, name, tables[name]);
+    }
+    return db;
+}

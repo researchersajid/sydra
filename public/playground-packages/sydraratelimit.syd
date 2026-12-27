@@ -1,0 +1,190 @@
+// SydraRateLimit 0.1.0 -- per-key token-bucket rate limiter,
+// pure Sydra. Works interpreted and compiled:
+//   import sydraratelimit as limit;
+//   var gate = limit.create(5, 60);       // 5 tries per 60s
+//   if (limit.allow(gate, "user-1", 0)) { // now = 0 seconds
+//       print("welcome");
+//   } else {
+//       print("wait", limit.retryAfter(gate, "user-1", 0));
+//   }
+//
+// Each key (a user id, an IP, an email -- any string) gets a
+// bucket holding up to `limit` tokens. allow() spends one
+// token and returns true, or returns false when the bucket is
+// empty. Tokens refill smoothly: `limit` tokens per `window`
+// seconds, never above `limit`, so a short burst is fine but
+// a flood is stopped. This is the standard guard for login
+// forms, OTP codes and public APIs.
+//
+// Time is explicit: calls take `now` in seconds (any
+// consistent clock). The core never reads the wall clock, so
+// tests are deterministic. A clock that goes backwards adds
+// no tokens (it can never be used to refill early).
+//
+// Plain meaning (সহজ মানে):
+//   rate limit মানে একই মানুষ অল্প সময়ে কতবার চেষ্টা করতে
+//   পারবে তার সীমা -- যেমন login-এ বারবার ভুল password
+//   দিয়ে ঢোকার চেষ্টা থামানো। প্রতিটা key-র জন্য একটা
+//   বালতি থাকে, তাতে token থাকে; একবার চেষ্টা মানে একটা
+//   token খরচ। সময় গেলে token আবার ভরে। বালতি খালি
+//   হলে allow() false দেয়, আর retryAfter() বলে কত
+//   সেকেন্ড পরে আবার চেষ্টা করা যাবে।
+//
+// Security: the number of remembered keys is capped
+// (maxKeys, default 10000). A flood of brand-new keys cannot
+// grow memory without bound; once the cap is full, new keys
+// are refused (allow() false, counted in stats) until reset()
+// or clear() frees space. Keys must be strings.
+//
+// Honest limits (0.1.0): in-memory only (not shared between
+// processes or servers, nothing saved to disk); one bucket
+// size for every key; no worker threads. For a multi-server
+// deployment this belongs in Redis/a database -- this is the
+// single-process guard. Registered in sydra.py's safe-mode
+// bundled list.
+
+var __version__ = "0.1.0";
+
+// ---------- internals ----------
+
+fn _checkGate(g) {
+    if (typeOf(g) != "map" || !g.has("buckets")
+            || !g.has("limit") || !g.has("window")) {
+        throw "sydraratelimit: not a gate (use create)";
+    }
+    return true;
+}
+
+fn _checkKey(key) {
+    if (typeOf(key) != "string") {
+        throw "sydraratelimit: key must be a string, got "
+            + typeOf(key);
+    }
+    return true;
+}
+
+fn _checkNow(now) {
+    if (typeOf(now) != "int" && typeOf(now) != "float") {
+        throw "sydraratelimit: now must be a number (seconds), got "
+            + typeOf(now);
+    }
+    return true;
+}
+
+// Refill one bucket up to `now`; returns the bucket map, or
+// null when the key is new and the key cap is already full.
+fn _bucket(g, key, now, make) {
+    if (!g["buckets"].has(key)) {
+        if (!make) { return null; }
+        if (len(g["buckets"].keys()) >= g["maxKeys"]) {
+            return null;
+        }
+        g["buckets"][key] = {"tokens": g["limit"] * 1.0,
+                             "at": now * 1.0};
+        return g["buckets"][key];
+    }
+    var b = g["buckets"][key];
+    var elapsed = now - b["at"];
+    if (elapsed > 0) {
+        var refill = elapsed * g["limit"] / g["window"];
+        var tokens = b["tokens"] + refill;
+        if (tokens > g["limit"]) { tokens = g["limit"] * 1.0; }
+        b["tokens"] = tokens;
+        b["at"] = now * 1.0;
+    }
+    return b;
+}
+
+// ---------- create ----------
+
+// New gate: `limit` tries per `window` seconds per key.
+// maxKeys caps remembered keys (memory-flood guard).
+fn create(limit, window, maxKeys = 10000) {
+    if ((typeOf(limit) != "int" && typeOf(limit) != "float")
+            || limit <= 0) {
+        throw "sydraratelimit: limit must be a positive number";
+    }
+    if ((typeOf(window) != "int" && typeOf(window) != "float")
+            || window <= 0) {
+        throw "sydraratelimit: window must be a positive number (seconds)";
+    }
+    if (typeOf(maxKeys) != "int" || maxKeys <= 0) {
+        throw "sydraratelimit: maxKeys must be a positive whole number";
+    }
+    return {"limit": limit, "window": window,
+            "maxKeys": maxKeys, "buckets": {},
+            "allowed": 0, "denied": 0, "refusedKeys": 0};
+}
+
+// ---------- use ----------
+
+// Spend one token for `key` at `now`: true when allowed.
+fn allow(g, key, now = 0) {
+    _checkGate(g); _checkKey(key); _checkNow(now);
+    var b = _bucket(g, key, now, true);
+    if (b == null) {
+        g["refusedKeys"] = g["refusedKeys"] + 1;
+        g["denied"] = g["denied"] + 1;
+        return false;
+    }
+    if (b["tokens"] >= 1.0) {
+        b["tokens"] = b["tokens"] - 1.0;
+        g["allowed"] = g["allowed"] + 1;
+        return true;
+    }
+    g["denied"] = g["denied"] + 1;
+    return false;
+}
+
+// Whole tokens left for `key` at `now`, without spending.
+// A key never seen has a full bucket.
+fn remaining(g, key, now = 0) {
+    _checkGate(g); _checkKey(key); _checkNow(now);
+    var b = _bucket(g, key, now, false);
+    if (b == null) { return g["limit"]; }
+    var whole = 0;
+    var t = b["tokens"];
+    while (t >= 1.0) { whole = whole + 1; t = t - 1.0; }
+    return whole;
+}
+
+// Seconds until `key` may try again at `now` (0 when a token
+// is ready now). Fractional: 0.5 means half a second.
+fn retryAfter(g, key, now = 0) {
+    _checkGate(g); _checkKey(key); _checkNow(now);
+    var b = _bucket(g, key, now, false);
+    if (b == null) { return 0; }
+    if (b["tokens"] >= 1.0) { return 0; }
+    return (1.0 - b["tokens"]) * g["window"] / g["limit"];
+}
+
+// ---------- manage ----------
+
+// Forget one key (full bucket next time); true if it existed.
+fn reset(g, key) {
+    _checkGate(g); _checkKey(key);
+    if (!g["buckets"].has(key)) { return false; }
+    var kept = {};
+    for k in g["buckets"].keys() {
+        if (k != key) { kept[k] = g["buckets"][k]; }
+    }
+    g["buckets"] = kept;
+    return true;
+}
+
+// Forget every key. Statistics are kept.
+fn clear(g) {
+    _checkGate(g);
+    g["buckets"] = {};
+    return null;
+}
+
+// {"allowed","denied","refusedKeys","keys","limit","window"}
+// A copy, safe to change.
+fn stats(g) {
+    _checkGate(g);
+    return {"allowed": g["allowed"], "denied": g["denied"],
+            "refusedKeys": g["refusedKeys"],
+            "keys": len(g["buckets"].keys()),
+            "limit": g["limit"], "window": g["window"]};
+}

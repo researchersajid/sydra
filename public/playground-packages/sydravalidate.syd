@@ -1,0 +1,206 @@
+// SydraValidate 0.1.0 -- schema validation for API/form input,
+// pure Sydra, interpreted + compiled.
+//   import sydravalidate as v;
+//   var schema = {
+//     "name": {"type": "string", "required": true, "minLen": 2, "trim": true},
+//     "age":  {"type": "int", "min": 0, "max": 120},
+//     "email":{"type": "email", "required": true},
+//     "role": {"type": "string", "enum": ["user", "admin"], "default": "user"},
+//     "tags": {"type": "list", "itemType": "string", "maxItems": 5}
+//   };
+//   var r = v.validate({"name": " Rahim ", "age": 30,
+//                       "email": "r@example.com"}, schema);
+//   print(r.ok, r.value.name, r.value.role);   // true Rahim user
+//   var bad = v.validate({"age": 999}, schema);
+//   print(bad.ok, bad.errors[0].field, bad.errors[0].code);
+//
+// Rules per field (all optional except as noted):
+//   type: "string" | "int" | "double" | "number" | "bool" |
+//         "list" | "map" | "email" | "any"
+//         (int also accepts a whole double like 3.0? No -- strict:
+//          type must match, so bad input is caught, not hidden.
+//          "number" accepts int or double. "email" is a string
+//          with one @, a dot after it, no spaces -- a sanity
+//          check, not full RFC validation.)
+//   required: true -> missing or null is an error
+//   default: value used when the field is missing/null
+//   trim: true -> string is trimmed before checks and in value
+//   minLen/maxLen: string length (code points)
+//   min/max: numeric bounds (inclusive)
+//   enum: list of allowed values
+//   itemType: every list item must have this type
+//   minItems/maxItems: list length bounds
+//   schema: nested schema for a map field (errors get dotted
+//           field names like "address.city")
+//   unknown: schema-level option via validate(data, schema,
+//           {"unknown": "error"}) -- default "allow" keeps extra
+//           fields in value; "strip" drops them; "error" reports.
+//
+// Result: {"ok": bool, "errors": [{"field","code","message"}...],
+//          "value": cleaned copy (defaults applied, trims done)}.
+// validate() never throws for bad DATA; it throws only for a bad
+// SCHEMA (programmer error). check() throws the first error.
+//
+// Plain meaning (সহজ মানে):
+//   বাইরে থেকে আসা data (form/API) বিশ্বাস করার আগে যাচাই করা:
+//   নাম আছে তো, বয়স সীমার মধ্যে তো, email ঠিকঠাক তো -- ভুল
+//   থাকলে কোন field-এ কী ভুল, সেটা list করে বলে দেয়।
+//
+// Honest limits (0.1.0): no regex patterns, no cross-field rules
+// (password == confirm), email check is basic, no date type.
+
+var __version__ = "0.1.0";
+
+fn _err(errors, field, code, message) {
+    errors.append({"field": field, "code": code, "message": message});
+}
+
+fn _typeOk(value, want) {
+    var got = typeOf(value);
+    if (want == "any") { return true; }
+    if (want == "number") { return got == "int" || got == "double"; }
+    if (want == "email") { return got == "string"; }
+    return got == want;
+}
+
+fn _emailOk(s) {
+    if (s.contains(" ")) { return false; }
+    var parts = s.split("@");
+    if (len(parts) != 2) { return false; }
+    if (len(parts[0]) == 0 || len(parts[1]) == 0) { return false; }
+    var domain = parts[1].split(".");
+    if (len(domain) < 2) { return false; }
+    for part in domain { if (len(part) == 0) { return false; } }
+    return true;
+}
+
+fn _validateInto(data, schema, prefix, errors, options) {
+    var value = {};
+    var unknownMode = options.get("unknown");
+    if (unknownMode == null) { unknownMode = "allow"; }
+    for field in schema.keys() {
+        var rule = schema[field];
+        if (typeOf(rule) != "map") {
+            throw "sydravalidate: rule for '" + field + "' must be a map";
+        }
+        var path = prefix == "" ? field : prefix + "." + field;
+        var present = data.has(field) && data[field] != null;
+        if (!present) {
+            if (rule.has("default")) {
+                value[field] = rule["default"];
+            } else if (rule.get("required") == true) {
+                _err(errors, path, "required", path + " is required");
+            }
+            continue;
+        }
+        var v = data[field];
+        var want = rule.get("type");
+        if (want == null) { want = "any"; }
+        if (want == "string" && rule.get("trim") == true
+                && typeOf(v) == "string") {
+            v = v.trim();
+        }
+        if (!_typeOk(v, want)) {
+            _err(errors, path, "type",
+                 path + " must be " + want + ", got " + typeOf(v));
+            continue;
+        }
+        if (want == "email" && !_emailOk(v)) {
+            _err(errors, path, "email", path + " is not a valid email");
+        }
+        if (typeOf(v) == "string") {
+            if (rule.has("minLen") && len(v) < rule["minLen"]) {
+                _err(errors, path, "minLen",
+                     path + " is shorter than " + str(rule["minLen"]));
+            }
+            if (rule.has("maxLen") && len(v) > rule["maxLen"]) {
+                _err(errors, path, "maxLen",
+                     path + " is longer than " + str(rule["maxLen"]));
+            }
+        }
+        if (typeOf(v) == "int" || typeOf(v) == "double") {
+            if (rule.has("min") && v < rule["min"]) {
+                _err(errors, path, "min",
+                     path + " is below " + str(rule["min"]));
+            }
+            if (rule.has("max") && v > rule["max"]) {
+                _err(errors, path, "max",
+                     path + " is above " + str(rule["max"]));
+            }
+        }
+        if (rule.has("enum")) {
+            var allowed = false;
+            for option in rule["enum"] {
+                if (v == option) { allowed = true; }
+            }
+            if (!allowed) {
+                _err(errors, path, "enum",
+                     path + " is not an allowed value");
+            }
+        }
+        if (typeOf(v) == "list") {
+            if (rule.has("minItems") && len(v) < rule["minItems"]) {
+                _err(errors, path, "minItems",
+                     path + " has too few items");
+            }
+            if (rule.has("maxItems") && len(v) > rule["maxItems"]) {
+                _err(errors, path, "maxItems",
+                     path + " has too many items");
+            }
+            if (rule.has("itemType")) {
+                var i = 0;
+                for item in v {
+                    if (!_typeOk(item, rule["itemType"])) {
+                        _err(errors, path + "[" + str(i) + "]", "type",
+                             path + " items must be "
+                             + rule["itemType"]);
+                    }
+                    i = i + 1;
+                }
+            }
+        }
+        if (rule.has("schema") && typeOf(v) == "map") {
+            v = _validateInto(v, rule["schema"], path, errors, options);
+        }
+        value[field] = v;
+    }
+    for field in data.keys() {
+        if (!schema.has(field)) {
+            if (unknownMode == "error") {
+                var path = prefix == "" ? field : prefix + "." + field;
+                _err(errors, path, "unknown",
+                     path + " is not in the schema");
+            } else if (unknownMode == "allow") {
+                value[field] = data[field];
+            }
+        }
+    }
+    return value;
+}
+
+fn validate(data, schema, options) {
+    if (typeOf(schema) != "map") {
+        throw "sydravalidate: schema must be a map";
+    }
+    if (options == null) { options = {}; }
+    var errors = [];
+    if (typeOf(data) != "map") {
+        _err(errors, "", "type",
+             "data must be a map, got " + typeOf(data));
+        return {"ok": false, "errors": errors, "value": {}};
+    }
+    var value = _validateInto(data, schema, "", errors, options);
+    return {"ok": len(errors) == 0, "errors": errors, "value": value};
+}
+
+fn isValid(data, schema) {
+    return validate(data, schema, null).ok;
+}
+
+fn check(data, schema) {
+    var r = validate(data, schema, null);
+    if (!r.ok) {
+        throw "sydravalidate: " + r.errors[0].message;
+    }
+    return r.value;
+}

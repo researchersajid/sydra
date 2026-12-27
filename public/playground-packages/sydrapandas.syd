@@ -13,8 +13,15 @@
 // head, describe, groupby, sort_values, dropna, fillna, merge, concat,
 // apply, map, value_counts, iloc, loc, to_csv) so pandas users and
 // searchers recognize everything instantly.
+//
+// New in 0.2.0, native Sydra style (old API unchanged): human words
+// average/total/smallest/largest on Series, column(name)/hasColumn(name)/
+// firstRows(n) on DataFrame, and Result variants readCsvResult(path),
+// colResult(name), rowResult(i) returning Ok(...)/Err(message) instead
+// of a bare throw, e.g.
+//   var df = pd.readCsvResult("students.csv").unwrapOr(pd.DataFrame({}, {}));
 
-var __version__ = "0.1.0";
+var __version__ = "0.2.0";
 
 // ---------- internal helpers ----------
 bool _isNull(v) { return typeOf(v) == "null"; }
@@ -244,6 +251,14 @@ class Series {
         if (c == 0) { return 0.0; }
         return sum() / c;
     }
+    // 0.2.0 human words (same numbers, plain names)
+    double average() { return mean(); }
+    double total() { return sum(); }
+    dynamic smallest() { return min(); }
+    dynamic largest() { return max(); }
+    bool isEmpty() { _norm(); return len(values) == 0; }
+    dynamic firstValue() { _norm(); return len(values) == 0 ? null : first(values); }
+    dynamic lastValue() { _norm(); return len(values) == 0 ? null : last(values); }
     dynamic min() {
         _norm();
         var best = null;
@@ -462,6 +477,27 @@ class DataFrame {
     Series col(name) {
         _norm();
         return Series(name, _copyList(data[name]));
+    }
+    // 0.2.0 human words + Result variants
+    Series column(name) { return col(name); }
+    bool hasColumn(name) { _norm(); return columns.contains(name); }
+    DataFrame firstRows(n) { return head(n); }
+    DataFrame lastRows(n) { return tail(n); }
+    dynamic colResult(name) {
+        _norm();
+        if (!columns.contains(name)) {
+            return Err("no column '" + toString(name) + "'; columns are "
+                + join(columns, ", "));
+        }
+        return Ok(col(name));
+    }
+    dynamic rowResult(i) {
+        _norm();
+        if (i == null || i < 0 || i >= _nrows()) {
+            return Err("row " + toString(i) + " does not exist; table has "
+                + toString(_nrows()) + " rows");
+        }
+        return Ok(row(i));
     }
     dynamic getItem(key) {
         _norm();
@@ -989,3 +1025,10 @@ DataFrame concat(frames) {
     }
     return DataFrame(columns, data);
 }
+
+// 0.2.0: read_csv as a Result -- Err(message) for a missing/unreadable
+// file instead of a throw, so callers can chain .map/.unwrapOr.
+dynamic readCsvResult(path) {
+    return attempt(read_csv, path);
+}
+dynamic read_csv_result(path) { return readCsvResult(path); }

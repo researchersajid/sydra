@@ -1,0 +1,251 @@
+// SydraTest 0.1.0 -- a small test framework in pure Sydra.
+// Works interpreted and compiled:
+//   import sydratest as t;
+//   t.test("addition", fn() { t.assertEqual(1 + 1, 2); });
+//   t.test("strings", fn() { t.assertContains("Sydra", "yd"); });
+//   var result = t.run();          // prints one line per test + summary
+//   print(result["passed"], result["failed"]);
+//
+// For scripts/CI use t.runOrThrow(): same output, then throws if any
+// test failed, so the process exits non-zero in both modes.
+//
+// Honest limits (0.1.0): no fixtures, no parametrize, no async test
+// discovery, no coverage. Assertions compare lists/dicts deeply;
+// numbers compare across int/double (1 == 1.0), but true != 1.
+
+var __version__ = "0.1.0";
+
+var _tests = [];   // [{"name": ..., "fn": ..., "skip": bool}]
+
+// ---------- registry ----------
+
+fn test(name, body) {
+    append(_tests, {"name": name, "fn": body, "skip": false});
+    return null;
+}
+
+fn skip(name, body) {
+    append(_tests, {"name": name, "fn": body, "skip": true});
+    return null;
+}
+
+fn count() { return len(_tests); }
+
+fn reset() {
+    // Mutate in place: assigning _tests = [] inside a function would
+    // bind a local and leave the module registry untouched.
+    while (len(_tests) > 0) { _tests.pop(); }
+    return null;
+}
+
+// ---------- deep equality ----------
+
+fn _deepEqual(a, b) {
+    var ta = typeOf(a);
+    var tb = typeOf(b);
+    // bool is its own type: true must not equal 1.
+    if (ta == "bool" || tb == "bool") {
+        return ta == tb && a == b;
+    }
+    // int and double are both numbers: 1 equals 1.0.
+    if ((ta == "int" || ta == "double") && (tb == "int" || tb == "double")) {
+        return a == b;
+    }
+    if (ta != tb) { return false; }
+    if (ta == "list") {
+        if (len(a) != len(b)) { return false; }
+        for i in range(len(a)) {
+            if (!_deepEqual(a[i], b[i])) { return false; }
+        }
+        return true;
+    }
+    if (ta == "map") {
+        if (len(a.keys()) != len(b.keys())) { return false; }
+        for k in a.keys() {
+            if (!b.has(k)) { return false; }
+            if (!_deepEqual(a[k], b[k])) { return false; }
+        }
+        return true;
+    }
+    return a == b;
+}
+
+fn deepEqual(a, b) { return _deepEqual(a, b); }
+
+// ---------- assertions (throw on failure) ----------
+
+fn _fail(message) {
+    throw "assertion failed: " + message;
+}
+
+fn assertTrue(value, message = "") {
+    if (value != true) {
+        _fail(message != "" ? message
+              : "expected true, got " + toString(value));
+    }
+    return true;
+}
+
+fn assertFalse(value, message = "") {
+    if (value != false) {
+        _fail(message != "" ? message
+              : "expected false, got " + toString(value));
+    }
+    return true;
+}
+
+fn assertEqual(actual, expected, message = "") {
+    if (!_deepEqual(actual, expected)) {
+        _fail(message != "" ? message
+              : "expected " + toString(expected)
+                + ", got " + toString(actual));
+    }
+    return true;
+}
+
+fn assertNotEqual(actual, expected, message = "") {
+    if (_deepEqual(actual, expected)) {
+        _fail(message != "" ? message
+              : "expected values to differ, both were "
+                + toString(actual));
+    }
+    return true;
+}
+
+fn assertNull(value, message = "") {
+    if (value != null) {
+        _fail(message != "" ? message
+              : "expected null, got " + toString(value));
+    }
+    return true;
+}
+
+fn assertNotNull(value, message = "") {
+    if (value == null) {
+        _fail(message != "" ? message : "expected a value, got null");
+    }
+    return true;
+}
+
+// Floating-point comparison: |actual - expected| <= epsilon.
+fn assertApprox(actual, expected, epsilon = 0.000001, message = "") {
+    var diff = actual - expected;
+    if (diff < 0) { diff = -diff; }
+    if (diff > epsilon) {
+        _fail(message != "" ? message
+              : "expected about " + toString(expected) + ", got "
+                + toString(actual));
+    }
+    return true;
+}
+
+// needle inside haystack: substring, list element, or dict key.
+fn assertContains(haystack, needle, message = "") {
+    var found = false;
+    var kind = typeOf(haystack);
+    if (kind == "string") {
+        found = haystack.contains(needle);
+    } else if (kind == "list") {
+        for item in haystack {
+            if (_deepEqual(item, needle)) { found = true; }
+        }
+    } else if (kind == "map") {
+        found = haystack.has(needle);
+    }
+    if (!found) {
+        _fail(message != "" ? message
+              : toString(haystack) + " does not contain "
+                + toString(needle));
+    }
+    return true;
+}
+
+fn assertStartsWith(text, prefix, message = "") {
+    if (!text.startsWith(prefix)) {
+        _fail(message != "" ? message
+              : toString(text) + " does not start with "
+                + toString(prefix));
+    }
+    return true;
+}
+
+fn assertEndsWith(text, suffix, message = "") {
+    if (!text.endsWith(suffix)) {
+        _fail(message != "" ? message
+              : toString(text) + " does not end with "
+                + toString(suffix));
+    }
+    return true;
+}
+
+fn assertLength(value, expected, message = "") {
+    if (len(value) != expected) {
+        _fail(message != "" ? message
+              : "expected length " + toString(expected) + ", got "
+                + toString(len(value)));
+    }
+    return true;
+}
+
+// body must throw; if `part` is given, the error text must contain it.
+// Returns the error text so a test can check it further.
+fn assertThrows(body, part = "", message = "") {
+    var error = null;
+    try {
+        body();
+    } catch (e) {
+        error = toString(e);
+    }
+    if (error == null) {
+        _fail(message != "" ? message : "expected an error, none was thrown");
+    }
+    if (part != "" && !error.contains(part)) {
+        _fail(message != "" ? message
+              : "error " + error + " does not contain " + part);
+    }
+    return error;
+}
+
+// ---------- runner ----------
+
+// Runs every registered test. A failing test never stops the rest.
+// Prints:  PASS name / FAIL name: error / SKIP name, then a summary.
+// Returns {"passed", "failed", "skipped", "total", "failures"} where
+// failures is a list of {"name", "error"} maps.
+fn run() {
+    var passed = 0;
+    var failed = 0;
+    var skipped = 0;
+    var failures = [];
+    for entry in _tests {
+        if (entry["skip"]) {
+            skipped = skipped + 1;
+            print("SKIP " + entry["name"]);
+        } else {
+            try {
+                entry["fn"]();
+                passed = passed + 1;
+                print("PASS " + entry["name"]);
+            } catch (e) {
+                failed = failed + 1;
+                append(failures,
+                       {"name": entry["name"], "error": toString(e)});
+                print("FAIL " + entry["name"] + ": " + toString(e));
+            }
+        }
+    }
+    print(toString(passed) + " passed, " + toString(failed) + " failed, "
+          + toString(skipped) + " skipped, "
+          + toString(len(_tests)) + " total");
+    return {"passed": passed, "failed": failed, "skipped": skipped,
+            "total": len(_tests), "failures": failures};
+}
+
+// run() + throw when anything failed (non-zero exit for scripts/CI).
+fn runOrThrow() {
+    var result = run();
+    if (result["failed"] > 0) {
+        throw toString(result["failed"]) + " test(s) failed";
+    }
+    return result;
+}

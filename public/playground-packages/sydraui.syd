@@ -1,0 +1,339 @@
+// SydraUI 0.2.0 -- declarative UI for Sydra, in pure Sydra.
+// You describe the screen as a component tree (like Flutter / React),
+// and SydraUI renders it. Works interpreted and compiled:
+//   import sydraui as ui;
+//   fn inc(state) { state["count"] = state["count"] + 1; }
+//   ui.registerHandler("inc", inc);
+//   fn view(s) {
+//       return ui.columnPad([
+//           ui.heading("Assalamu Alaikum"),
+//           ui.text("Count: " + toString(s["count"])),
+//           ui.buttonOn("btn-inc", "+1", "inc")
+//       ], 16, 12);
+//   }
+//   var app = ui.createApp({"count": 0}, view);
+//   print(ui.appHtml(app));            // HTML target
+//   print(ui.layoutText(ui.appLayout(app, 360)));  // native-ish boxes
+//   print(ui.tapButton(app, "btn-inc"));  // simulated tap -> diff count
+//
+// What 0.2.0 adds over 0.1.0: padding/gap on containers, buttons with
+// id + onClick handler name, a handler registry (name -> Sydra function),
+// an app object (state + view + current tree) whose dispatch/tap updates
+// state, re-renders, and reports how many tree nodes changed (diff), and
+// a layout model that turns the tree into concrete x/y/w/h boxes at a
+// given screen width (flex column/row). That box list is the shape a
+// native host shell would consume; see docs/UI_GAME_V2.md.
+//
+// Honest limits (0.2.0): this is still NOT a native Android/iOS app.
+// There is no OS window, no real touch input, no text shaping/measuring
+// (leaf heights are fixed constants, text width is not measured), no
+// scrolling, images, or accessibility. Rendering targets are HTML and
+// the box list. A "tap" is tapButton()/dispatchApp() called from Sydra
+// code. The exported HTML page carries data-handler attributes and a
+// console-logging stub only -- button clicks in a browser do NOT reach
+// Sydra state, because no host bridge exists yet.
+
+var __version__ = "0.2.0";
+
+// ---- component builders (each returns a node dict) ----
+// Every node has the same fields so layout/diff code stays simple:
+// type, text, children, id, handler, padding, gap.
+
+fn _node(kind, text, children, id, handler, padding, gap) {
+    return {"type": kind, "text": text, "children": children,
+            "id": id, "handler": handler,
+            "padding": padding, "gap": gap};
+}
+
+fn column(children) { return _node("column", "", children, "", "", 0, 8); }
+fn row(children) { return _node("row", "", children, "", "", 0, 8); }
+fn card(children) { return _node("card", "", children, "", "", 16, 8); }
+fn columnPad(children, padding, gap) {
+    return _node("column", "", children, "", "", padding, gap);
+}
+fn rowPad(children, padding, gap) {
+    return _node("row", "", children, "", "", padding, gap);
+}
+fn heading(text) { return _node("heading", text, [], "", "", 0, 0); }
+fn text(s) { return _node("text", s, [], "", "", 0, 0); }
+fn button(label) { return _node("button", label, [], "", "", 0, 0); }
+// Button with identity + onClick handler name (see registerHandler).
+fn buttonOn(id, label, handler) {
+    return _node("button", label, [], id, handler, 0, 0);
+}
+fn input(placeholder) {
+    return _node("input", placeholder, [], "", "", 0, 0);
+}
+fn spacer() { return _node("spacer", "", [], "", "", 0, 0); }
+
+// ---- handler registry: name -> Sydra function(state) ----
+// Handlers are top-level functions passed as values (nested function
+// declarations do not compile yet, so closures are not used here).
+
+var _handlers = {};
+
+fn registerHandler(name, handlerFn) {
+    _handlers[name] = handlerFn;
+    return name;
+}
+fn hasHandler(name) { return _handlers.get(name, null) != null; }
+fn handlerCount() { return len(_handlers); }
+
+// Call the named handler with state. Returns true, or false if unknown.
+fn dispatch(name, state) {
+    var handlerFn = _handlers.get(name, null);
+    if (handlerFn == null) { return false; }
+    handlerFn(state);
+    return true;
+}
+
+// ---- tree utilities ----
+
+fn countNodes(node) {
+    var total = 1;
+    for child in node["children"] { total = total + countNodes(child); }
+    return total;
+}
+
+fn findById(node, id) {
+    if (node["id"] == id && id != "") { return node; }
+    for child in node["children"] {
+        var found = findById(child, id);
+        if (found != null) { return found; }
+    }
+    return null;
+}
+
+// How many nodes differ between two trees (type/text/id/handler, plus
+// added/removed children). 0 means the re-render changed nothing; a
+// counter tap should report exactly 1 (the count text node).
+fn diffCount(oldNode, newNode) {
+    var changed = 0;
+    if (oldNode["type"] != newNode["type"]
+            || oldNode["text"] != newNode["text"]
+            || oldNode["id"] != newNode["id"]
+            || oldNode["handler"] != newNode["handler"]) {
+        changed = 1;
+    }
+    var oldKids = oldNode["children"];
+    var newKids = newNode["children"];
+    var shared = len(oldKids);
+    if (len(newKids) < shared) { shared = len(newKids); }
+    var i = 0;
+    while (i < shared) {
+        changed = changed + diffCount(oldKids[i], newKids[i]);
+        i = i + 1;
+    }
+    var extra = len(oldKids) - len(newKids);
+    if (extra < 0) { extra = -extra; }
+    return changed + extra;
+}
+
+// ---- app object: state + view function + current tree ----
+
+fn createApp(state, viewFn) {
+    return {"state": state, "view": viewFn, "tree": viewFn(state),
+            "renders": 1, "lastDiff": 0};
+}
+
+fn appHtml(app) { return renderHtml(app["tree"]); }
+fn appLayout(app, width) { return layout(app["tree"], width); }
+
+// Run a handler, re-render from the new state, return the diff count.
+// Returns -1 (and changes nothing) for an unregistered handler name.
+fn dispatchApp(app, handlerName) {
+    if (!dispatch(handlerName, app["state"])) { return -1; }
+    var viewFn = app["view"];
+    var newTree = viewFn(app["state"]);
+    var changed = diffCount(app["tree"], newTree);
+    app["tree"] = newTree;
+    app["renders"] = app["renders"] + 1;
+    app["lastDiff"] = changed;
+    return changed;
+}
+
+// Simulated tap: find the button by id, run its onClick handler.
+// Returns the diff count, or -1 if the id/handler is unknown.
+fn tapButton(app, buttonId) {
+    var node = findById(app["tree"], buttonId);
+    if (node == null) { return -1; }
+    if (node["handler"] == "") { return -1; }
+    return dispatchApp(app, node["handler"]);
+}
+
+// ---- layout model: tree + screen width -> flat list of boxes ----
+// Fixed leaf heights (no font measuring yet): heading 32, text 20,
+// button 40, input 40, spacer 16. Column/card stack children vertically
+// inside padding with gap between them. Row splits the inner width
+// equally between children (floor; leftover pixels stay unused at the
+// right edge) and is as tall as its tallest child.
+
+fn _leafHeight(kind) {
+    if (kind == "heading") { return 32; }
+    if (kind == "text") { return 20; }
+    if (kind == "button") { return 40; }
+    if (kind == "input") { return 40; }
+    if (kind == "spacer") { return 16; }
+    return -1;
+}
+
+fn _layoutInto(node, x, y, w, boxes) {
+    var kind = node["type"];
+    var leafH = _leafHeight(kind);
+    if (leafH >= 0) {
+        append(boxes, {"type": kind, "x": x, "y": y, "w": w, "h": leafH,
+                       "text": node["text"], "id": node["id"],
+                       "handler": node["handler"]});
+        return leafH;
+    }
+    var pad = node["padding"];
+    var gap = node["gap"];
+    var kids = node["children"];
+    var innerW = w - 2 * pad;
+    if (innerW < 0) { innerW = 0; }
+    // Reserve this container's box first so boxes stay in tree order;
+    // its height is filled in once children are measured.
+    var boxIndex = len(boxes);
+    append(boxes, {"type": kind, "x": x, "y": y, "w": w, "h": 0,
+                   "text": node["text"], "id": node["id"],
+                   "handler": node["handler"]});
+    var height = 2 * pad;
+    if (kind == "row") {
+        var n = len(kids);
+        var childW = 0;
+        if (n > 0) { childW = toInt((innerW - gap * (n - 1)) / n); }
+        var tallest = 0;
+        var cx = x + pad;
+        for child in kids {
+            var childH = _layoutInto(child, cx, y + pad, childW, boxes);
+            if (childH > tallest) { tallest = childH; }
+            cx = cx + childW + gap;
+        }
+        height = height + tallest;
+    } else {
+        // column, card, and any unknown container stack vertically.
+        var cy = y + pad;
+        var first = true;
+        for child in kids {
+            if (!first) { cy = cy + gap; }
+            first = false;
+            cy = cy + _layoutInto(child, x + pad, cy, innerW, boxes);
+        }
+        height = cy - y + pad;
+        if (len(kids) == 0) { height = 2 * pad; }
+    }
+    boxes[boxIndex]["h"] = height;
+    return height;
+}
+
+// Lay out a tree at a screen width (e.g. 360 for a phone).
+// Returns boxes in tree order; boxes[0] is the root, its h is total height.
+fn layout(node, width) {
+    var boxes = [];
+    _layoutInto(node, 0, 0, width, boxes);
+    return boxes;
+}
+
+fn layoutText(boxes) {
+    var out = "";
+    for b in boxes {
+        out = out + b["type"]
+            + " x=" + toString(b["x"]) + " y=" + toString(b["y"])
+            + " w=" + toString(b["w"]) + " h=" + toString(b["h"]);
+        if (b["id"] != "") { out = out + " id=" + b["id"]; }
+        if (b["handler"] != "") { out = out + " onClick=" + b["handler"]; }
+        if (b["text"] != "") { out = out + " text=\"" + b["text"] + "\""; }
+        out = out + "\n";
+    }
+    return out;
+}
+
+// ---- HTML rendering ----
+
+fn escapeHtml(s) {
+    var out = s.replace("&", "&amp;");
+    out = out.replace("<", "&lt;");
+    out = out.replace(">", "&gt;");
+    out = out.replace("\"", "&quot;");
+    return out;
+}
+
+fn renderHtml(node) {
+    var kind = node["type"];
+    if (kind == "text") {
+        return "<p>" + escapeHtml(node["text"]) + "</p>";
+    }
+    if (kind == "heading") {
+        return "<h1>" + escapeHtml(node["text"]) + "</h1>";
+    }
+    if (kind == "button") {
+        if (node["id"] == "" && node["handler"] == "") {
+            return "<button>" + escapeHtml(node["text"]) + "</button>";
+        }
+        return "<button id=\"" + escapeHtml(node["id"])
+            + "\" data-handler=\"" + escapeHtml(node["handler"])
+            + "\" onclick=\"sydraDispatch('"
+            + escapeHtml(node["handler"]) + "')\">"
+            + escapeHtml(node["text"]) + "</button>";
+    }
+    if (kind == "input") {
+        return "<input placeholder=\"" + escapeHtml(node["text"]) + "\">";
+    }
+    if (kind == "spacer") {
+        return "<div style=\"height:16px\"></div>";
+    }
+    var inner = "";
+    for child in node["children"] {
+        inner = inner + renderHtml(child);
+    }
+    if (kind == "column" || kind == "row") {
+        var style = "display:flex;flex-direction:" + kind
+            + ";gap:" + toString(node["gap"]) + "px";
+        if (node["padding"] > 0) {
+            style = style + ";padding:" + toString(node["padding"]) + "px";
+        }
+        return "<div style=\"" + style + "\">" + inner + "</div>";
+    }
+    if (kind == "card") {
+        return "<div style=\"border:1px solid #ccc;border-radius:12px;"
+            + "padding:" + toString(node["padding"]) + "px\">"
+            + inner + "</div>";
+    }
+    return "<div>" + inner + "</div>";
+}
+
+// A complete HTML page around a component tree (phone-width column).
+// The sydraDispatch script is a stub: it only logs. Wiring browser
+// clicks back into Sydra state needs a host bridge that does not
+// exist yet (see docs/UI_GAME_V2.md) -- do not claim otherwise.
+fn renderPage(node, title) {
+    return "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">"
+        + "<meta name=\"viewport\" content=\"width=device-width,"
+        + "initial-scale=1\"><title>" + escapeHtml(title) + "</title>"
+        + "</head><body style=\"font-family:sans-serif;max-width:420px;"
+        + "margin:0 auto;padding:16px\">"
+        + renderHtml(node)
+        + "<script>function sydraDispatch(name){"
+        + "console.log('sydra handler (no bridge yet):',name);}</script>"
+        + "</body></html>";
+}
+
+// ---- text rendering (terminal / proof view of the tree) ----
+
+fn _renderTextInto(node, depth) {
+    var indent = "";
+    for i in range(depth) { indent = indent + "  "; }
+    var kind = node["type"];
+    var line = indent + kind;
+    if (kind == "text" || kind == "heading" || kind == "button"
+            || kind == "input") {
+        line = line + ": " + node["text"];
+    }
+    var out = line + "\n";
+    for child in node["children"] {
+        out = out + _renderTextInto(child, depth + 1);
+    }
+    return out;
+}
+
+fn renderText(node) { return _renderTextInto(node, 0); }

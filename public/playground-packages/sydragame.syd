@@ -1,0 +1,298 @@
+// SydraGame 0.1.0 -- software framebuffer renderer in pure Sydra.
+// Works interpreted and compiled:
+//   import sydragame as game;
+//   var fb = game.framebuffer(320, 240, game.color(16, 24, 48));
+//   game.fillRect(fb, 0, 200, 320, 40, game.color(40, 160, 60));
+//   game.fillCircle(fb, 260, 50, 24, game.color(255, 210, 60));
+//   game.drawText(fb, 8, 8, "SYDRA", game.color(255, 255, 255), 2);
+//   game.writePPM(fb, "scene.ppm");   // open the .ppm to see the frame
+//
+// A framebuffer is a dict {w, h, pixels} where pixels is a flat
+// row-major list of packed ints (r*65536 + g*256 + b). Flat storage
+// is deliberate: it is how real renderers store frames, and the inner
+// loops stay fast in compiled mode.
+//
+// Honest limits (0.1.0): this is a CPU software renderer writing PPM
+// image files. There is no window, no GPU, no vsync, no keyboard /
+// touch input, no sound, no image-file loading (sprites are defined
+// in code as character rows), and text is a tiny built-in 3x5 pixel
+// font (A-Z, 0-9, space and a few punctuation marks; lowercase is
+// shown as uppercase). It proves the rendering core a game needs;
+// a real game still needs a host shell that shows frames on screen
+// and feeds input back -- see docs/UI_GAME_V2.md.
+
+var __version__ = "0.1.0";
+
+// ---- colours + framebuffer ----
+
+fn color(r, g, b) { return r * 65536 + g * 256 + b; }
+
+fn framebuffer(w, h, bg) {
+    var pixels = [];
+    for i in range(w * h) { append(pixels, bg); }
+    return {"w": w, "h": h, "pixels": pixels};
+}
+
+fn clear(fb, bg) {
+    var pixels = fb["pixels"];
+    var i = 0;
+    var n = len(pixels);
+    while (i < n) { pixels[i] = bg; i = i + 1; }
+}
+
+// Out-of-bounds writes are clipped (ignored), like a real renderer.
+fn setPixel(fb, x, y, c) {
+    if (x < 0 || y < 0 || x >= fb["w"] || y >= fb["h"]) { return; }
+    fb["pixels"][y * fb["w"] + x] = c;
+}
+
+fn getPixel(fb, x, y) {
+    if (x < 0 || y < 0 || x >= fb["w"] || y >= fb["h"]) { return -1; }
+    return fb["pixels"][y * fb["w"] + x];
+}
+
+fn fillRect(fb, x, y, w, h, c) {
+    var x0 = x; var y0 = y;
+    var x1 = x + w; var y1 = y + h;
+    if (x0 < 0) { x0 = 0; }
+    if (y0 < 0) { y0 = 0; }
+    if (x1 > fb["w"]) { x1 = fb["w"]; }
+    if (y1 > fb["h"]) { y1 = fb["h"]; }
+    var pixels = fb["pixels"];
+    var stride = fb["w"];
+    var yy = y0;
+    while (yy < y1) {
+        var base = yy * stride;
+        var xx = x0;
+        while (xx < x1) { pixels[base + xx] = c; xx = xx + 1; }
+        yy = yy + 1;
+    }
+}
+
+fn rectOutline(fb, x, y, w, h, c) {
+    fillRect(fb, x, y, w, 1, c);
+    fillRect(fb, x, y + h - 1, w, 1, c);
+    fillRect(fb, x, y, 1, h, c);
+    fillRect(fb, x + w - 1, y, 1, h, c);
+}
+
+fn fillCircle(fb, cx, cy, radius, c) {
+    var r2 = radius * radius;
+    var yy = cy - radius;
+    while (yy <= cy + radius) {
+        var dy = yy - cy;
+        var xx = cx - radius;
+        while (xx <= cx + radius) {
+            var dx = xx - cx;
+            if (dx * dx + dy * dy <= r2) { setPixel(fb, xx, yy, c); }
+            xx = xx + 1;
+        }
+        yy = yy + 1;
+    }
+}
+
+// Bresenham line, clipped per pixel.
+fn drawLine(fb, x0, y0, x1, y1, c) {
+    var dx = x1 - x0; if (dx < 0) { dx = -dx; }
+    var dy = y1 - y0; if (dy < 0) { dy = -dy; }
+    var sx = 1; if (x0 > x1) { sx = -1; }
+    var sy = 1; if (y0 > y1) { sy = -1; }
+    var err = dx - dy;
+    var x = x0; var y = y0;
+    while (true) {
+        setPixel(fb, x, y, c);
+        if (x == x1 && y == y1) { return; }
+        var e2 = 2 * err;
+        if (e2 > -dy) { err = err - dy; x = x + sx; }
+        if (e2 < dx) { err = err + dx; y = y + sy; }
+    }
+}
+
+// ---- sprites: character rows + palette, "." means transparent ----
+//   var hero = game.sprite([".XX.", "XXXX", "X..X"],
+//                          {"X": game.color(255, 80, 80)});
+//   game.blit(fb, hero, 40, 100);        // 1x
+//   game.blitScaled(fb, hero, 40, 100, 4);
+
+fn sprite(rows, palette) {
+    var h = len(rows);
+    var w = 0;
+    if (h > 0) { w = len(rows[0]); }
+    var pixels = [];
+    for row in rows {
+        var i = 0;
+        while (i < w) {
+            var ch = ".";
+            if (i < len(row)) { ch = row[i]; }
+            if (ch == ".") { append(pixels, -1); }
+            else { append(pixels, palette.get(ch, -1)); }
+            i = i + 1;
+        }
+    }
+    return {"w": w, "h": h, "pixels": pixels};
+}
+
+fn blit(fb, spr, x, y) { blitScaled(fb, spr, x, y, 1); }
+
+fn blitScaled(fb, spr, x, y, scale) {
+    var sy = 0;
+    while (sy < spr["h"]) {
+        var sx = 0;
+        while (sx < spr["w"]) {
+            var c = spr["pixels"][sy * spr["w"] + sx];
+            if (c >= 0) {
+                fillRect(fb, x + sx * scale, y + sy * scale,
+                         scale, scale, c);
+            }
+            sx = sx + 1;
+        }
+        sy = sy + 1;
+    }
+}
+
+// ---- 3x5 pixel font (A-Z, 0-9, space, : - . ! / +) ----
+// Each glyph is 5 rows of 3 bits, "1" = lit pixel.
+
+var _glyphs = {
+    "A": ["010","101","111","101","101"], "B": ["110","101","110","101","110"],
+    "C": ["011","100","100","100","011"], "D": ["110","101","101","101","110"],
+    "E": ["111","100","110","100","111"], "F": ["111","100","110","100","100"],
+    "G": ["011","100","101","101","011"], "H": ["101","101","111","101","101"],
+    "I": ["111","010","010","010","111"], "J": ["001","001","001","101","010"],
+    "K": ["101","101","110","101","101"], "L": ["100","100","100","100","111"],
+    "M": ["101","111","111","101","101"], "N": ["101","111","111","111","101"],
+    "O": ["010","101","101","101","010"], "P": ["110","101","110","100","100"],
+    "Q": ["010","101","101","110","011"], "R": ["110","101","110","101","101"],
+    "S": ["011","100","010","001","110"], "T": ["111","010","010","010","010"],
+    "U": ["101","101","101","101","111"], "V": ["101","101","101","101","010"],
+    "W": ["101","101","111","111","101"], "X": ["101","101","010","101","101"],
+    "Y": ["101","101","010","010","010"], "Z": ["111","001","010","100","111"],
+    "0": ["111","101","101","101","111"], "1": ["010","110","010","010","111"],
+    "2": ["110","001","010","100","111"], "3": ["110","001","010","001","110"],
+    "4": ["101","101","111","001","001"], "5": ["111","100","110","001","110"],
+    "6": ["011","100","110","101","010"], "7": ["111","001","010","010","010"],
+    "8": ["010","101","010","101","010"], "9": ["010","101","011","001","110"],
+    " ": ["000","000","000","000","000"], ":": ["000","010","000","010","000"],
+    "-": ["000","000","111","000","000"], ".": ["000","000","000","000","010"],
+    "!": ["010","010","010","000","010"], "/": ["001","001","010","100","100"],
+    "+": ["000","010","111","010","000"]
+};
+
+fn textWidth(s, scale) {
+    if (len(s) == 0) { return 0; }
+    return len(s) * 4 * scale - scale;
+}
+
+// Draw text with its top-left at (x, y). Unknown chars draw as space.
+// Lowercase letters are shown as uppercase (the font has one case).
+fn drawText(fb, x, y, s, c, scale) {
+    var upper = s.upper();
+    var i = 0;
+    while (i < len(upper)) {
+        var glyph = _glyphs.get(upper[i], _glyphs[" "]);
+        var gy = 0;
+        while (gy < 5) {
+            var gx = 0;
+            while (gx < 3) {
+                if (glyph[gy][gx] == "1") {
+                    fillRect(fb, x + (i * 4 + gx) * scale,
+                             y + gy * scale, scale, scale, c);
+                }
+                gx = gx + 1;
+            }
+            gy = gy + 1;
+        }
+        i = i + 1;
+    }
+}
+
+// ---- output: PPM (P3, plain text) + checksum ----
+
+fn toPPM(fb) {
+    var rows = [];
+    append(rows, "P3");
+    append(rows, toString(fb["w"]) + " " + toString(fb["h"]));
+    append(rows, "255");
+    var pixels = fb["pixels"];
+    var y = 0;
+    while (y < fb["h"]) {
+        var parts = [];
+        var base = y * fb["w"];
+        var x = 0;
+        while (x < fb["w"]) {
+            var p = pixels[base + x];
+            var r = toInt(p / 65536);
+            var g = toInt((p - r * 65536) / 256);
+            var b = p - r * 65536 - g * 256;
+            append(parts, toString(r) + " " + toString(g)
+                          + " " + toString(b));
+            x = x + 1;
+        }
+        append(rows, " ".join(parts));
+        y = y + 1;
+    }
+    return "\n".join(rows) + "\n";
+}
+
+fn writePPM(fb, path) { return writeFile(path, toPPM(fb)); }
+
+// Deterministic frame fingerprint: same scene -> same number in
+// interpreted and compiled mode (used by tests/benchmarks).
+fn checksum(fb) {
+    var total = 0;
+    for p in fb["pixels"] { total = (total + p) % 1000000007; }
+    return total;
+}
+
+fn countColor(fb, c) {
+    var n = 0;
+    for p in fb["pixels"] { if (p == c) { n = n + 1; } }
+    return n;
+}
+
+// ---- entities: flat structure-of-arrays physics (gravity + bounce) ----
+// Same model as examples/ml_game_ui/game_loop.syd, packaged.
+
+fn spawnEntities(n, worldW, worldH, seed) {
+    var xs = []; var ys = []; var vxs = []; var vys = [];
+    var s = seed;
+    var i = 0;
+    while (i < n) {
+        s = (s * 1103515245 + 12345) % 2147483648;
+        append(xs, s / 2147483648.0 * worldW);
+        s = (s * 1103515245 + 12345) % 2147483648;
+        append(ys, s / 2147483648.0 * worldH);
+        s = (s * 1103515245 + 12345) % 2147483648;
+        append(vxs, s / 2147483648.0 * 400.0 - 200.0);
+        s = (s * 1103515245 + 12345) % 2147483648;
+        append(vys, s / 2147483648.0 * 400.0 - 200.0);
+        i = i + 1;
+    }
+    return {"n": n, "xs": xs, "ys": ys, "vxs": vxs, "vys": vys};
+}
+
+// Advance every entity one step of dt seconds inside the world box.
+fn updateEntities(e, dt, worldW, worldH, gravity) {
+    var xs = e["xs"]; var ys = e["ys"];
+    var vxs = e["vxs"]; var vys = e["vys"];
+    var i = 0;
+    while (i < e["n"]) {
+        var vy = vys[i] + gravity * dt;
+        var x = xs[i] + vxs[i] * dt;
+        var y = ys[i] + vy * dt;
+        var vx = vxs[i];
+        if (x < 0.0) { x = -x; vx = -vx; }
+        if (x > worldW) { x = 2.0 * worldW - x; vx = -vx; }
+        if (y < 0.0) { y = -y; vy = -vy; }
+        if (y > worldH) { y = 2.0 * worldH - y; vy = -vy; }
+        xs[i] = x; ys[i] = y; vxs[i] = vx; vys[i] = vy;
+        i = i + 1;
+    }
+}
+
+fn entityChecksum(e) {
+    var sum = 0.0;
+    var i = 0;
+    while (i < e["n"]) { sum = sum + e["xs"][i] + e["ys"][i]; i = i + 1; }
+    return toInt(sum * 1000.0);
+}

@@ -1,0 +1,310 @@
+// SydraCache 0.1.0 -- an LRU cache with optional TTL, pure Sydra.
+// Works interpreted and compiled:
+//   import sydracache as cache;
+//   var c = cache.createCache(2);          // room for 2 entries
+//   cache.setValue(c, "a", 1);                  // no expiry
+//   cache.setValue(c, "b", 2, 10, 100);         // ttl 10s, set at now=100
+//   print(cache.getValue(c, "a", 105));         // 1 (and "a" is now newest)
+//   print(cache.getValue(c, "b", 111));         // null (expired at 110)
+//   print(cache.keys(c, 111));             // ["a"]  oldest -> newest
+//   print(cache.stats(c));                 // hits/misses/...
+//
+// Time is explicit: every call that cares about expiry takes a
+// `now` in seconds (any consistent clock you like -- seconds since
+// start, epoch seconds, a test counter). The core never reads the
+// wall clock, so tests are deterministic: same calls, same result.
+// An entry set with ttlSeconds > 0 at time `now` expires when a
+// later call passes now >= setTime + ttlSeconds. ttlSeconds 0 or
+// null means "never expires". Expiry is lazy: an expired entry is
+// dropped when a call notices it (getValue/has/peek/getOrSetValue, or
+// size/keys/prune/setValue given a `now`), not by a background timer.
+//
+// LRU: when a new key would exceed capacity, the least recently
+// used entry (not read or written for the longest) is evicted.
+// getValue/getOrSetValue hits and setValue count as "use";
+// has/peek do not. (Plain get/set cannot be function names in
+// Sydra -- they are accessor keywords -- hence getValue/setValue.)
+//
+// Plain meaning (সহজ মানে):
+//   cache মানে বারবার লাগে এমন জিনিস হাতের কাছে রেখে দেওয়া,
+//   যাতে প্রতিবার নতুন করে বানাতে/আনতে না হয়।
+//   LRU মানে জায়গা ভরে গেলে যেটা সবচেয়ে অনেকক্ষণ ধরে
+//   ব্যবহার হয়নি, সেটাই আগে বাদ যাবে।
+//   TTL মানে একটা জিনিস কত সেকেন্ড বেঁচে থাকবে; সময় শেষ
+//   হলে সেটা আর পাওয়া যাবে না (expired)।
+//   hit মানে চাওয়া জিনিস cache-এ পাওয়া গেছে, miss মানে
+//   পাওয়া যায়নি, eviction মানে জায়গার অভাবে বাদ দেওয়া,
+//   expiration মানে সময় শেষ হয়ে বাদ যাওয়া।
+//   now মানে "এখন কয়টা বাজে" -- সেটা আপনি নিজে বলে দেন,
+//   তাই test-এ ঘড়ির উপর নির্ভর করতে হয় না।
+//
+// Honest limits (0.1.0): in-memory only (nothing saved to disk,
+// not shared between processes); string keys only; no background
+// expiry timer (lazy, see above); touch/drop/prune rebuild the
+// key list, so operations are O(n) in the number of entries --
+// fine for small/medium caches, not a Redis replacement. A stored
+// null value looks like a miss from getValue(); use has() to
+// tell them
+// apart. Registered in sydra.py's safe-mode bundled list.
+
+var __version__ = "0.1.0";
+
+// ---------- internals ----------
+
+fn _checkCache(c) {
+    if (typeOf(c) != "map" || !c.has("entries") || !c.has("order")) {
+        throw "sydracache: not a cache (use createCache)";
+    }
+    return true;
+}
+
+fn _checkKey(key) {
+    if (typeOf(key) != "string") {
+        throw "sydracache: key must be a string, got " + typeOf(key);
+    }
+    return true;
+}
+
+fn _isExpired(entry, now) {
+    return entry["expiresAt"] != null && now >= entry["expiresAt"];
+}
+
+// Move key to the most-recent end of the order list.
+fn _touch(c, key) {
+    var kept = [];
+    for k in c["order"] {
+        if (k != key) { append(kept, k); }
+    }
+    append(kept, key);
+    c["order"] = kept;
+    return null;
+}
+
+// Remove key from order + entries. Returns true if it was present.
+fn _drop(c, key) {
+    if (!c["entries"].has(key)) { return false; }
+    var keptKeys = [];
+    for k in c["order"] {
+        if (k != key) { append(keptKeys, k); }
+    }
+    c["order"] = keptKeys;
+    var keptEntries = {};
+    for k in c["entries"].keys() {
+        if (k != key) { keptEntries[k] = c["entries"][k]; }
+    }
+    c["entries"] = keptEntries;
+    return true;
+}
+
+// Drop every entry expired at `now`; returns how many were dropped.
+fn _purgeExpired(c, now) {
+    var dead = [];
+    for k in c["order"] {
+        if (_isExpired(c["entries"][k], now)) { append(dead, k); }
+    }
+    for k in dead { _drop(c, k); }
+    if (len(dead) > 0) {
+        c["expirations"] = c["expirations"] + len(dead);
+    }
+    return len(dead);
+}
+
+// Shared lookup for getValue/getOrSetValue: counts hit/miss, drops an expired
+// entry (counting an expiration and a miss), touches on a hit.
+// Returns the entry map, or null on miss/expired.
+fn _fetch(c, key, now) {
+    if (!c["entries"].has(key)) {
+        c["misses"] = c["misses"] + 1;
+        return null;
+    }
+    var entry = c["entries"][key];
+    if (_isExpired(entry, now)) {
+        _drop(c, key);
+        c["expirations"] = c["expirations"] + 1;
+        c["misses"] = c["misses"] + 1;
+        return null;
+    }
+    c["hits"] = c["hits"] + 1;
+    _touch(c, key);
+    return entry;
+}
+
+// ---------- create ----------
+
+// capacity = maximum number of entries kept (positive integer).
+fn createCache(capacity) {
+    if (typeOf(capacity) != "int" || capacity < 1) {
+        throw "sydracache: capacity must be a positive integer";
+    }
+    return {"capacity": capacity, "order": [], "entries": {},
+            "hits": 0, "misses": 0, "evictions": 0, "expirations": 0};
+}
+
+fn capacity(c) {
+    _checkCache(c);
+    return c["capacity"];
+}
+
+// ---------- write ----------
+
+// Store value under key and return value. ttlSeconds 0/null =
+// never expires; ttlSeconds > 0 expires at now + ttlSeconds.
+// Writing an existing key replaces it and makes it most-recent
+// (no eviction). Writing a new key first drops entries expired
+// at `now`, then evicts least-recently-used entries until the
+// cache fits capacity again.
+fn setValue(c, key, value, ttlSeconds = 0, now = 0) {
+    _checkCache(c);
+    _checkKey(key);
+    if (ttlSeconds != null
+            && typeOf(ttlSeconds) != "int"
+            && typeOf(ttlSeconds) != "double") {
+        throw "sydracache: ttlSeconds must be a number or null";
+    }
+    if (ttlSeconds != null && ttlSeconds < 0) {
+        throw "sydracache: ttlSeconds must not be negative";
+    }
+    var expiresAt = null;
+    if (ttlSeconds != null && ttlSeconds > 0) {
+        expiresAt = now + ttlSeconds;
+    }
+    if (c["entries"].has(key)) {
+        c["entries"][key] = {"value": value, "expiresAt": expiresAt};
+        _touch(c, key);
+        return value;
+    }
+    _purgeExpired(c, now);
+    c["entries"][key] = {"value": value, "expiresAt": expiresAt};
+    append(c["order"], key);
+    while (len(c["order"]) > c["capacity"]) {
+        _drop(c, c["order"][0]);
+        c["evictions"] = c["evictions"] + 1;
+    }
+    return value;
+}
+
+// ---------- read ----------
+
+// Value for key, or null on miss/expired. A hit makes the key
+// most-recently-used. Counts hits/misses (expired = miss).
+fn getValue(c, key, now = 0) {
+    _checkCache(c);
+    _checkKey(key);
+    var entry = _fetch(c, key, now);
+    if (entry == null) { return null; }
+    return entry["value"];
+}
+
+// Like getValue, but does not touch recency and does not count
+// hits/misses. An expired entry is still dropped and counted
+// as an expiration.
+fn peek(c, key, now = 0) {
+    _checkCache(c);
+    _checkKey(key);
+    if (!c["entries"].has(key)) { return null; }
+    var entry = c["entries"][key];
+    if (_isExpired(entry, now)) {
+        _drop(c, key);
+        c["expirations"] = c["expirations"] + 1;
+        return null;
+    }
+    return entry["value"];
+}
+
+// True if key is present and not expired at `now`. Does not
+// touch recency and does not count hits/misses; an expired
+// entry is dropped and counted as an expiration. Use this to
+// tell a stored null apart from a miss.
+fn has(c, key, now = 0) {
+    _checkCache(c);
+    _checkKey(key);
+    if (!c["entries"].has(key)) { return false; }
+    if (_isExpired(c["entries"][key], now)) {
+        _drop(c, key);
+        c["expirations"] = c["expirations"] + 1;
+        return false;
+    }
+    return true;
+}
+
+// getValue, or compute + store + return producer() on miss/expired.
+// producer takes no arguments: fn() { return expensive(); }.
+// Counts exactly one hit or one miss, like getValue.
+fn getOrSetValue(c, key, producer, ttlSeconds = 0, now = 0) {
+    _checkCache(c);
+    _checkKey(key);
+    var entry = _fetch(c, key, now);
+    if (entry != null) { return entry["value"]; }
+    var value = producer();
+    setValue(c, key, value, ttlSeconds, now);
+    return value;
+}
+
+// ---------- remove / inspect ----------
+
+// Remove key; true if it was present (expired or not -- remove
+// takes no `now`, so it does not count an expiration).
+fn remove(c, key) {
+    _checkCache(c);
+    _checkKey(key);
+    return _drop(c, key);
+}
+
+// Drop all entries. Statistics are kept (see resetStats).
+fn clear(c) {
+    _checkCache(c);
+    c["order"] = [];
+    c["entries"] = {};
+    return null;
+}
+
+// Drop every entry expired at `now`; returns how many.
+fn prune(c, now = 0) {
+    _checkCache(c);
+    return _purgeExpired(c, now);
+}
+
+// Number of live entries; entries expired at `now` are dropped
+// first (counted as expirations). Pass the same `now` clock you
+// use for setValue/getValue, or expired entries may still be counted.
+fn size(c, now = 0) {
+    _checkCache(c);
+    _purgeExpired(c, now);
+    return len(c["order"]);
+}
+
+// Live keys, least-recently-used first, most-recent last.
+// A copy: changing it does not change the cache. Entries expired
+// at `now` are dropped first (counted as expirations).
+fn keys(c, now = 0) {
+    _checkCache(c);
+    _purgeExpired(c, now);
+    var out = [];
+    for k in c["order"] { append(out, k); }
+    return out;
+}
+
+// {"hits","misses","evictions","expirations","size","capacity",
+//  "hitRate"} -- hitRate is hits/(hits+misses), 0.0 before any
+// getValue/getOrSetValue. size here does not purge (no `now`); use
+// size(c, now) for a live count. A copy, safe to change.
+fn stats(c) {
+    _checkCache(c);
+    var requests = c["hits"] + c["misses"];
+    var hitRate = 0.0;
+    if (requests > 0) { hitRate = c["hits"] / requests; }
+    return {"hits": c["hits"], "misses": c["misses"],
+            "evictions": c["evictions"],
+            "expirations": c["expirations"],
+            "size": len(c["order"]), "capacity": c["capacity"],
+            "hitRate": hitRate};
+}
+
+fn resetStats(c) {
+    _checkCache(c);
+    c["hits"] = 0;
+    c["misses"] = 0;
+    c["evictions"] = 0;
+    c["expirations"] = 0;
+    return null;
+}

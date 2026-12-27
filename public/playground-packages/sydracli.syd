@@ -1,0 +1,329 @@
+// SydraCLI 0.1.0 -- a small CLI framework in pure Sydra
+// (Commander/Click style). Works interpreted and compiled:
+//
+//   import sydracli as cli;
+//   var app = cli.createCli("mytool", "1.0.0", "Does useful things");
+//   cli.command(app, "greet", "Greet someone", fn(opts, args) {
+//       print("Hello, " + opts["name"] + "!");
+//       return 0;
+//   });
+//   cli.option(app, "greet", "name", "n", "world", "Who to greet");
+//   cli.flag(app, "greet", "loud", "l", "Shout it");
+//   var code = cli.run(app, args());   // args() = program arguments
+//
+// parse(app, argv) is the pure core (no printing), so parsing is
+// unit-testable; run() prints help/version/errors and returns an
+// exit code (0 ok, 1 handler error, 2 usage error).
+//
+// Plain meaning: command মানে tool-এর একটা কাজ (greet, build...),
+// option মানে --name Sajid জাতীয় সেটিং, flag মানে --loud জাতীয়
+// হ্যাঁ/না সুইচ। --help দিলে সব নিজে নিজে দেখিয়ে দেয়।
+//
+// Honest limits (0.1.0): option values stay strings (optInt /
+// optFloat convert), no sub-sub-commands, no shell completion,
+// no colour output. Handler receives (options map, positionals).
+
+var __version__ = "0.1.0";
+
+fn createCli(name, version = "0.1.0", about = "") {
+    return {"name": name, "version": version, "about": about,
+            "commands": {}, "order": [], "globalOptions": []};
+}
+
+// handler: fn(opts, positionals) -> exit code int / null (=0) /
+// string (printed, code 0).
+fn command(app, name, about, handler) {
+    if (!app["commands"].has(name)) { append(app["order"], name); }
+    app["commands"][name] = {"name": name, "about": about,
+                             "handler": handler, "options": []};
+    return app;
+}
+fn addCommand(app, name, about, handler) {
+    return command(app, name, about, handler);
+}
+
+fn _findCommand(app, name) {
+    if (app["commands"].has(name)) { return app["commands"][name]; }
+    return null;
+}
+
+// Value option: --name value | --name=value | -n value
+fn option(app, cmdName, long, short, defaultValue, help) {
+    var cmd = _findCommand(app, cmdName);
+    append(cmd["options"], {"long": long, "short": short,
+                            "default": defaultValue, "help": help,
+                            "isFlag": false, "required": false});
+    return app;
+}
+fn requiredOption(app, cmdName, long, short, help) {
+    var cmd = _findCommand(app, cmdName);
+    append(cmd["options"], {"long": long, "short": short,
+                            "default": null, "help": help,
+                            "isFlag": false, "required": true});
+    return app;
+}
+// Boolean flag: --loud | -l | combined shorts -al
+fn flag(app, cmdName, long, short, help) {
+    var cmd = _findCommand(app, cmdName);
+    append(cmd["options"], {"long": long, "short": short,
+                            "default": false, "help": help,
+                            "isFlag": true, "required": false});
+    return app;
+}
+// Option accepted by every command (parsed after the command name,
+// or before it).
+fn globalOption(app, long, short, defaultValue, help) {
+    append(app["globalOptions"],
+           {"long": long, "short": short, "default": defaultValue,
+            "help": help, "isFlag": typeOf(defaultValue) == "bool",
+            "required": false});
+    return app;
+}
+
+fn _allOptions(app, cmd) {
+    var out = [];
+    for o in app["globalOptions"] { append(out, o); }
+    if (cmd != null) {
+        for o in cmd["options"] { append(out, o); }
+    }
+    return out;
+}
+
+fn _matchOption(options, key, isShort) {
+    for o in options {
+        if (isShort && o["short"] == key) { return o; }
+        if (!isShort && o["long"] == key) { return o; }
+    }
+    return null;
+}
+
+// Pure parse. Returns {command, options, positionals, error, help,
+// version}. error/help/version are null/false when not triggered.
+fn parse(app, argv) {
+    var result = {"command": null, "options": {},
+                  "positionals": [], "error": null,
+                  "help": false, "version": false};
+    var cmd = null;
+    var i = 0;
+    var onlyPositional = false;
+    while (i < len(argv)) {
+        var arg = toString(argv[i]);
+        if (onlyPositional) {
+            append(result["positionals"], arg);
+            i = i + 1;
+            continue;
+        }
+        if (arg == "--") { onlyPositional = true; i = i + 1; continue; }
+        if (cmd == null && !arg.startsWith("-")) {
+            cmd = _findCommand(app, arg);
+            if (cmd == null) {
+                result["error"] = "unknown command '" + arg + "'";
+                return result;
+            }
+            result["command"] = arg;
+            i = i + 1;
+            continue;
+        }
+        if (arg == "--help" || arg == "-h") {
+            result["help"] = true;
+            i = i + 1;
+            continue;
+        }
+        if (arg == "--version" || arg == "-V") {
+            result["version"] = true;
+            i = i + 1;
+            continue;
+        }
+        if (arg.startsWith("--")) {
+            var body = arg.slice(2, len(arg));
+            var eq = body.indexOf("=");
+            var key = body;
+            var inline = null;
+            if (eq >= 0) {
+                key = body.slice(0, eq);
+                inline = body.slice(eq + 1, len(body));
+            }
+            var opt = _matchOption(_allOptions(app, cmd), key, false);
+            if (opt == null) {
+                result["error"] = "unknown option '--" + key + "'";
+                return result;
+            }
+            if (opt["isFlag"]) {
+                result["options"][opt["long"]] = true;
+            } else if (inline != null) {
+                result["options"][opt["long"]] = inline;
+            } else if (i + 1 < len(argv)) {
+                i = i + 1;
+                result["options"][opt["long"]] = toString(argv[i]);
+            } else {
+                result["error"] = "option '--" + key + "' needs a value";
+                return result;
+            }
+            i = i + 1;
+            continue;
+        }
+        if (arg.startsWith("-") && len(arg) > 1) {
+            // short(s): -n value, -n=value, combined flags -al
+            var chars = arg.slice(1, len(arg));
+            var j = 0;
+            var consumedNext = false;
+            while (j < len(chars)) {
+                var ch = chars[j];
+                if (ch == "=") { break; }
+                var opt2 = _matchOption(_allOptions(app, cmd), ch, true);
+                if (opt2 == null) {
+                    result["error"] = "unknown option '-" + ch + "'";
+                    return result;
+                }
+                if (opt2["isFlag"]) {
+                    result["options"][opt2["long"]] = true;
+                    j = j + 1;
+                    continue;
+                }
+                var rest = chars.slice(j + 1, len(chars));
+                if (rest.startsWith("=")) {
+                    result["options"][opt2["long"]] =
+                        rest.slice(1, len(rest));
+                } else if (len(rest) > 0) {
+                    result["options"][opt2["long"]] = rest;
+                } else if (i + 1 < len(argv)) {
+                    consumedNext = true;
+                    result["options"][opt2["long"]] =
+                        toString(argv[i + 1]);
+                } else {
+                    result["error"] =
+                        "option '-" + ch + "' needs a value";
+                    return result;
+                }
+                j = len(chars);
+            }
+            if (consumedNext) { i = i + 1; }
+            i = i + 1;
+            continue;
+        }
+        append(result["positionals"], arg);
+        i = i + 1;
+    }
+    // defaults + required
+    for o in _allOptions(app, cmd) {
+        if (!result["options"].has(o["long"])) {
+            if (o["required"]) {
+                result["error"] =
+                    "missing required option '--" + o["long"] + "'";
+                return result;
+            }
+            result["options"][o["long"]] = o["default"];
+        }
+    }
+    return result;
+}
+
+fn _optionLine(o) {
+    var left = "  --" + o["long"];
+    if (o["short"] != null && o["short"] != "") {
+        left = left + ", -" + o["short"];
+    }
+    if (!o["isFlag"]) { left = left + " <value>"; }
+    var line = left + "  " + o["help"];
+    if (o["required"]) { line = line + " (required)"; }
+    else if (!o["isFlag"] && o["default"] != null) {
+        line = line + " (default: " + toString(o["default"]) + ")";
+    }
+    return line;
+}
+
+fn helpText(app) {
+    var lines = [];
+    append(lines, app["name"] + " " + app["version"]);
+    if (app["about"] != "") { append(lines, app["about"]); }
+    append(lines, "");
+    append(lines, "Usage: " + app["name"] + " <command> [options]");
+    append(lines, "");
+    append(lines, "Commands:");
+    for name in app["order"] {
+        var cmd = app["commands"][name];
+        append(lines, "  " + name + "  " + cmd["about"]);
+    }
+    if (len(app["globalOptions"]) > 0) {
+        append(lines, "");
+        append(lines, "Global options:");
+        for o in app["globalOptions"] { append(lines, _optionLine(o)); }
+    }
+    append(lines, "");
+    append(lines, "  --help, -h     Show this help");
+    append(lines, "  --version, -V  Show version");
+    return lines.join("\n");
+}
+
+fn commandHelp(app, name) {
+    var cmd = _findCommand(app, name);
+    if (cmd == null) { return helpText(app); }
+    var lines = [];
+    append(lines, app["name"] + " " + name + " - " + cmd["about"]);
+    append(lines, "");
+    append(lines, "Usage: " + app["name"] + " " + name +
+                  " [options] [args...]");
+    var opts = _allOptions(app, cmd);
+    if (len(opts) > 0) {
+        append(lines, "");
+        append(lines, "Options:");
+        for o in opts { append(lines, _optionLine(o)); }
+    }
+    return lines.join("\n");
+}
+
+// Run and return an exit code. Prints help/version/usage errors.
+fn run(app, argv) {
+    var parsed = parse(app, argv);
+    if (parsed["version"]) {
+        print(app["name"] + " " + app["version"]);
+        return 0;
+    }
+    if (parsed["help"]) {
+        if (parsed["command"] != null) {
+            print(commandHelp(app, parsed["command"]));
+        } else {
+            print(helpText(app));
+        }
+        return 0;
+    }
+    if (parsed["error"] != null) {
+        print("Error: " + parsed["error"]);
+        print(helpText(app));
+        return 2;
+    }
+    if (parsed["command"] == null) {
+        print(helpText(app));
+        return 2;
+    }
+    var cmd = _findCommand(app, parsed["command"]);
+    try {
+        var handler = cmd["handler"];
+        var out = handler(parsed["options"], parsed["positionals"]);
+        if (out == null) { return 0; }
+        if (typeOf(out) == "int") { return out; }
+        print(toString(out));
+        return 0;
+    } catch (e) {
+        print("Error: " + toString(e));
+        return 1;
+    }
+}
+
+// Typed option readers (values are strings from the shell).
+fn optInt(opts, name, fallback = 0) {
+    if (!opts.has(name) || opts[name] == null) { return fallback; }
+    if (typeOf(opts[name]) == "int") { return opts[name]; }
+    return int(toString(opts[name]));
+}
+fn optFloat(opts, name, fallback = 0.0) {
+    if (!opts.has(name) || opts[name] == null) { return fallback; }
+    if (typeOf(opts[name]) == "double") { return opts[name]; }
+    return float(toString(opts[name]));
+}
+fn optBool(opts, name) {
+    if (!opts.has(name)) { return false; }
+    var v = opts[name];
+    if (typeOf(v) == "bool") { return v; }
+    return v == "true" || v == "1" || v == "yes";
+}

@@ -1,0 +1,703 @@
+// SydraRegex 0.1.0 -- regular expressions (lite) in pure Sydra.
+// Works interpreted and compiled:
+//   import sydraregex as re;
+//   var m = re.search("(\\d+)-(\\d+)", "range 10-20 done");
+//   print(m["match"], m["groups"]);     // 10-20 [10, 20]
+//   print(re.findAll("\\d+", "a1 b22 c333"));   // [1, 22, 333]
+//   print(re.replaceAll("\\s+", "a  b   c", " "));
+//   print(re.splitText(",\\s*", "a, b,c"));     // [a, b, c]
+//
+// Supported: literals, . (any except newline), ^ $ anchors,
+// [a-z] [^a-z] classes, \d \D \w \W \s \S, escapes (\. \\ \n ...),
+// quantifiers * + ? {m} {m,} {m,n} (greedy and lazy *? +? ??),
+// alternation |, capturing groups ( ) and non-capturing (?: ).
+// \w is ASCII [A-Za-z0-9_] only. $ also matches before a final
+// newline (Python-style). Repeat counts are capped at 1000.
+//
+// NOT supported (clear error, never silent wrong answer):
+// lookahead/lookbehind (?= (?! (?<, backreferences \1, named
+// groups, flags like (?i), word boundaries \b, Unicode classes.
+// Matching is backtracking with a step limit: a catastrophic
+// pattern like (a+)+$ on a long non-matching string throws
+// "regex step limit exceeded" instead of hanging forever.
+
+var __version__ = "0.1.0";
+
+var _stepLimit = 10000;
+
+// ---------- parser ----------
+// Node maps: {"kind": "char"|"any"|"class"|"bol"|"eol"|"end"|
+//   "alt"|"group"|"rep"|"capture"|"repMore", ...}
+// A sequence is a plain list of nodes.
+
+fn _peek(st) {
+    if (st["i"] >= len(st["p"])) { return ""; }
+    return st["p"][st["i"]];
+}
+
+fn _parseAlt(st) {
+    var options = [_parseSeq(st)];
+    while (st["error"] == "" && _peek(st) == "|") {
+        st["i"] = st["i"] + 1;
+        append(options, _parseSeq(st));
+    }
+    return {"kind": "alt", "options": options};
+}
+
+fn _parseSeq(st) {
+    var items = [];
+    while (st["error"] == "" && st["i"] < len(st["p"])) {
+        var c = _peek(st);
+        if (c == "|" || c == ")") { break; }
+        var atom = _parseAtom(st);
+        if (st["error"] != "") { break; }
+        atom = _parseQuantifier(st, atom);
+        append(items, atom);
+    }
+    return items;
+}
+
+fn _parseQuantifier(st, atom) {
+    var c = _peek(st);
+    var min = -1;
+    var max = -1;
+    if (c == "*") { min = 0; max = -1; st["i"] = st["i"] + 1; }
+    else if (c == "+") { min = 1; max = -1; st["i"] = st["i"] + 1; }
+    else if (c == "?") { min = 0; max = 1; st["i"] = st["i"] + 1; }
+    else if (c == "{" && st["i"] + 1 < len(st["p"])
+            && _isDigit(st["p"][st["i"] + 1])) {
+        var parsed = _parseBraces(st);
+        if (st["error"] != "") { return atom; }
+        min = parsed[0];
+        max = parsed[1];
+    } else {
+        return atom;
+    }
+    var greedy = true;
+    if (_peek(st) == "?") {
+        greedy = false;
+        st["i"] = st["i"] + 1;
+    }
+    var next = _peek(st);
+    if (next == "*" || next == "+" || next == "?") {
+        st["error"] = "nothing to repeat at position "
+                      + toString(st["i"]);
+        return atom;
+    }
+    return {"kind": "rep", "node": atom, "min": min, "max": max,
+            "greedy": greedy};
+}
+
+fn _parseBraces(st) {
+    // st at "{" followed by a digit: {m} {m,} {m,n}
+    st["i"] = st["i"] + 1;
+    var min = _parseCount(st);
+    var max = min;
+    if (_peek(st) == ",") {
+        st["i"] = st["i"] + 1;
+        if (_peek(st) == "}") {
+            max = -1;
+        } else {
+            max = _parseCount(st);
+        }
+    }
+    if (_peek(st) != "}") {
+        st["error"] = "bad repeat {..} at position " + toString(st["i"]);
+        return [0, 0];
+    }
+    st["i"] = st["i"] + 1;
+    if (min > 1000 || max > 1000) {
+        st["error"] = "repeat count too large (max 1000)";
+        return [0, 0];
+    }
+    if (max >= 0 && min > max) {
+        st["error"] = "repeat min greater than max";
+        return [0, 0];
+    }
+    return [min, max];
+}
+
+fn _parseCount(st) {
+    var value = 0;
+    while (_isDigit(_peek(st))) {
+        value = value * 10 + (ord(_peek(st)) - 48);
+        st["i"] = st["i"] + 1;
+        if (value > 100000) { break; }
+    }
+    return value;
+}
+
+fn _isDigit(c) {
+    if (c == "") { return false; }
+    var code = ord(c);
+    return code >= 48 && code <= 57;
+}
+
+fn _parseAtom(st) {
+    var c = _peek(st);
+    if (c == "*" || c == "+" || c == "?") {
+        st["error"] = "nothing to repeat at position "
+                      + toString(st["i"]);
+        return {"kind": "any"};
+    }
+    if (c == "(") {
+        st["i"] = st["i"] + 1;
+        var index = 0;
+        if (_peek(st) == "?") {
+            if (st["i"] + 1 < len(st["p"]) && st["p"][st["i"] + 1] == ":") {
+                st["i"] = st["i"] + 2;
+            } else {
+                st["error"] = "unsupported group (?..) -- lookahead, "
+                              + "named groups and flags are not "
+                              + "supported in SydraRegex 0.1.0";
+                return {"kind": "any"};
+            }
+        } else {
+            st["groups"] = st["groups"] + 1;
+            index = st["groups"];
+        }
+        var inner = _parseAlt(st);
+        if (st["error"] != "") { return {"kind": "any"}; }
+        if (_peek(st) != ")") {
+            st["error"] = "missing closing ) in pattern";
+            return {"kind": "any"};
+        }
+        st["i"] = st["i"] + 1;
+        return {"kind": "group", "index": index, "node": inner};
+    }
+    if (c == "[") { return _parseClass(st); }
+    if (c == ".") { st["i"] = st["i"] + 1; return {"kind": "any"}; }
+    if (c == "^") { st["i"] = st["i"] + 1; return {"kind": "bol"}; }
+    if (c == "$") { st["i"] = st["i"] + 1; return {"kind": "eol"}; }
+    if (c == "\\") {
+        st["i"] = st["i"] + 1;
+        return _parseEscape(st, false);
+    }
+    st["i"] = st["i"] + 1;
+    return {"kind": "char", "code": ord(c)};
+}
+
+// After a backslash. Returns a node, or inside a class a map
+// {"set": "d"} / {"code": n} when inClass is true.
+fn _parseEscape(st, inClass) {
+    if (st["i"] >= len(st["p"])) {
+        st["error"] = "pattern ends with a backslash";
+        return {"kind": "any"};
+    }
+    var c = st["p"][st["i"]];
+    st["i"] = st["i"] + 1;
+    if (c == "d" || c == "D" || c == "w" || c == "W"
+            || c == "s" || c == "S") {
+        if (inClass) { return {"set": c}; }
+        return {"kind": "class", "negate": false, "ranges": [],
+                "sets": [c]};
+    }
+    if (c == "b" || c == "B") {
+        st["error"] = "word boundary \\" + c
+                      + " is not supported in SydraRegex 0.1.0";
+        return {"kind": "any"};
+    }
+    var code = ord(c);
+    if (code >= 49 && code <= 57) {
+        st["error"] = "backreference \\" + c
+                      + " is not supported in SydraRegex 0.1.0";
+        return {"kind": "any"};
+    }
+    if (c == "n") { code = 10; }
+    else if (c == "t") { code = 9; }
+    else if (c == "r") { code = 13; }
+    else if (c == "f") { code = 12; }
+    else if (c == "v") { code = 11; }
+    else if (c == "0") { code = 0; }
+    if (inClass) { return {"code": code}; }
+    return {"kind": "char", "code": code};
+}
+
+fn _parseClass(st) {
+    st["i"] = st["i"] + 1;   // past [
+    var negate = false;
+    if (_peek(st) == "^") {
+        negate = true;
+        st["i"] = st["i"] + 1;
+    }
+    var ranges = [];
+    var sets = [];
+    var first = true;
+    while (true) {
+        if (st["i"] >= len(st["p"])) {
+            st["error"] = "missing closing ] in pattern";
+            return {"kind": "any"};
+        }
+        var c = _peek(st);
+        if (c == "]" && !first) {
+            st["i"] = st["i"] + 1;
+            break;
+        }
+        first = false;
+        var lo = null;
+        if (c == "\\") {
+            st["i"] = st["i"] + 1;
+            var esc = _parseEscape(st, true);
+            if (st["error"] != "") { return {"kind": "any"}; }
+            if (esc.has("set")) {
+                append(sets, esc["set"]);
+                continue;
+            }
+            lo = esc["code"];
+        } else {
+            lo = ord(c);
+            st["i"] = st["i"] + 1;
+        }
+        // Range?  a-z  (a trailing - before ] is a literal)
+        if (_peek(st) == "-" && st["i"] + 1 < len(st["p"])
+                && st["p"][st["i"] + 1] != "]") {
+            st["i"] = st["i"] + 1;
+            var hi = null;
+            if (_peek(st) == "\\") {
+                st["i"] = st["i"] + 1;
+                var esc2 = _parseEscape(st, true);
+                if (st["error"] != "") { return {"kind": "any"}; }
+                if (esc2.has("set")) {
+                    st["error"] = "bad character range in pattern";
+                    return {"kind": "any"};
+                }
+                hi = esc2["code"];
+            } else {
+                hi = ord(_peek(st));
+                st["i"] = st["i"] + 1;
+            }
+            if (lo > hi) {
+                st["error"] = "bad character range (start after end)";
+                return {"kind": "any"};
+            }
+            append(ranges, [lo, hi]);
+        } else {
+            append(ranges, [lo, lo]);
+        }
+    }
+    return {"kind": "class", "negate": negate, "ranges": ranges,
+            "sets": sets};
+}
+
+// ---------- compile ----------
+
+fn _compile(pattern) {
+    var st = {"p": pattern, "i": 0, "groups": 0, "error": ""};
+    var node = _parseAlt(st);
+    if (st["error"] == "" && st["i"] < len(pattern)) {
+        st["error"] = "unexpected " + pattern[st["i"]]
+                      + " at position " + toString(st["i"]);
+    }
+    return {"pattern": pattern, "groups": st["groups"], "node": node,
+            "error": st["error"]};
+}
+
+fn isValid(pattern) { return _compile(pattern)["error"] == ""; }
+
+// Compiled pattern map (usable in search/findAll/...), throws on a
+// bad pattern. Compiling once and reusing is faster.
+fn compile(pattern) {
+    var compiled = _compile(pattern);
+    if (compiled["error"] != "") {
+        throw "bad regex: " + compiled["error"];
+    }
+    return compiled;
+}
+
+fn tryCompile(pattern) {
+    var compiled = _compile(pattern);
+    if (compiled["error"] != "") { return Err(compiled["error"]); }
+    return Ok(compiled);
+}
+
+fn groupCount(pattern) { return compile(pattern)["groups"]; }
+
+fn _asCompiled(pattern) {
+    if (typeOf(pattern) == "map") { return pattern; }
+    return compile(pattern);
+}
+
+// Escape text so it matches literally inside a pattern.
+fn escape(text) {
+    var specials = "\\.^$|?*+()[]{}";
+    var out = "";
+    for i in range(len(text)) {
+        var c = text[i];
+        if (specials.contains(c)) { out = out + "\\"; }
+        out = out + c;
+    }
+    return out;
+}
+
+// ---------- matcher ----------
+// Every match function returns [endPos, caps] or null (no match).
+// caps[i] is [start, end] of group i, or null. Capture sets copy
+// the caps list, so backtracking never corrupts an earlier branch.
+
+fn _concat(a, b) {
+    var out = [];
+    for item in a { append(out, item); }
+    for item in b { append(out, item); }
+    return out;
+}
+
+fn _copyCaps(caps) {
+    var out = [];
+    for cap in caps { append(out, cap); }
+    return out;
+}
+
+fn _inSet(setName, code) {
+    var digit = code >= 48 && code <= 57;
+    var word = digit || (code >= 65 && code <= 90)
+               || (code >= 97 && code <= 122) || code == 95;
+    var space = code == 32 || code == 9 || code == 10 || code == 13
+                || code == 12 || code == 11;
+    if (setName == "d") { return digit; }
+    if (setName == "D") { return !digit; }
+    if (setName == "w") { return word; }
+    if (setName == "W") { return !word; }
+    if (setName == "s") { return space; }
+    return !space;
+}
+
+fn _classMatches(node, code) {
+    var inside = false;
+    for rangePair in node["ranges"] {
+        if (code >= rangePair[0] && code <= rangePair[1]) {
+            inside = true;
+        }
+    }
+    for setName in node["sets"] {
+        if (_inSet(setName, code)) { inside = true; }
+    }
+    if (node["negate"]) { return !inside; }
+    return inside;
+}
+
+fn _atomMatches(node, code) {
+    var kind = node["kind"];
+    if (kind == "char") { return code == node["code"]; }
+    if (kind == "any") { return code != 10; }
+    if (kind == "class") { return _classMatches(node, code); }
+    return false;
+}
+
+// Steps count backtracking work (extra alternation options,
+// group repetitions, run-length backtracks), not plain scanning,
+// so searching a long text stays cheap while a catastrophic
+// pattern still hits the limit instead of hanging.
+fn _step(st) {
+    st["steps"] = st["steps"] + 1;
+    if (st["steps"] > _stepLimit) {
+        throw "regex step limit exceeded (pattern too complex)";
+    }
+}
+
+fn _matchSeq(items, text, pos, caps, st) {
+    if (len(items) == 0) { return [pos, caps]; }
+    var node = items[0];
+    var rest = items.slice(1, len(items));
+    var kind = node["kind"];
+    if (kind == "rep") {
+        return _matchRep(node, 0, text, pos, caps, rest, st);
+    }
+    if (kind == "repMore") {
+        _step(st);
+        // One repetition just finished at pos.
+        if (pos == node["startPos"]) {
+            // Empty iteration: more repetitions cannot progress.
+            return _matchSeq(rest, text, pos, caps, st);
+        }
+        return _matchRep(node["rep"], node["count"], text, pos, caps,
+                         rest, st);
+    }
+    if (kind == "capture") {
+        var nextCaps = _copyCaps(caps);
+        nextCaps[node["index"]] = [node["start"], pos];
+        return _matchSeq(rest, text, pos, nextCaps, st);
+    }
+    if (kind == "alt") {
+        var optionIndex = 0;
+        for option in node["options"] {
+            if (optionIndex > 0) { _step(st); }
+            optionIndex = optionIndex + 1;
+            var result = _matchSeq(_concat(option, rest), text, pos,
+                                   caps, st);
+            if (result != null) { return result; }
+        }
+        return null;
+    }
+    if (kind == "group") {
+        var inner = node["node"];
+        var groupOptionIndex = 0;
+        for option in inner["options"] {
+            if (groupOptionIndex > 0) { _step(st); }
+            groupOptionIndex = groupOptionIndex + 1;
+            var tail = rest;
+            if (node["index"] > 0) {
+                tail = _concat(
+                    [{"kind": "capture", "index": node["index"],
+                      "start": pos}], rest);
+            }
+            var result = _matchSeq(_concat(option, tail), text, pos,
+                                   caps, st);
+            if (result != null) { return result; }
+        }
+        return null;
+    }
+    if (kind == "bol") {
+        if (pos != 0) { return null; }
+        return _matchSeq(rest, text, pos, caps, st);
+    }
+    if (kind == "eol") {
+        var atEnd = pos == len(text)
+                    || (pos == len(text) - 1 && text[pos] == "\n");
+        if (!atEnd) { return null; }
+        return _matchSeq(rest, text, pos, caps, st);
+    }
+    if (kind == "end") {
+        if (pos != len(text)) { return null; }
+        return _matchSeq(rest, text, pos, caps, st);
+    }
+    // char / any / class
+    if (pos >= len(text)) { return null; }
+    if (!_atomMatches(node, ord(text[pos]))) { return null; }
+    return _matchSeq(rest, text, pos + 1, caps, st);
+}
+
+fn _matchRep(rep, count, text, pos, caps, rest, st) {
+    var inner = rep["node"];
+    var kind = inner["kind"];
+    // Fast path: repeating one simple character test is a run scan
+    // with backtracking over run length -- no deep recursion.
+    if (kind == "char" || kind == "any" || kind == "class") {
+        var runEnd = pos;
+        var limit = rep["max"] < 0 ? len(text) : pos + rep["max"];
+        while (runEnd < len(text) && runEnd < limit
+                && _atomMatches(inner, ord(text[runEnd]))) {
+            runEnd = runEnd + 1;
+        }
+        if (rep["greedy"]) {
+            var take = runEnd;
+            var tried = 0;
+            while (take >= pos) {
+                if (tried > 0) { _step(st); }
+                tried = tried + 1;
+                if (count + (take - pos) >= rep["min"]) {
+                    var result = _matchSeq(rest, text, take, caps, st);
+                    if (result != null) { return result; }
+                }
+                take = take - 1;
+            }
+            return null;
+        }
+        var takeLazy = pos;
+        var triedLazy = 0;
+        while (takeLazy <= runEnd) {
+            if (triedLazy > 0) { _step(st); }
+            triedLazy = triedLazy + 1;
+            if (count + (takeLazy - pos) >= rep["min"]) {
+                var result2 = _matchSeq(rest, text, takeLazy, caps, st);
+                if (result2 != null) { return result2; }
+            }
+            takeLazy = takeLazy + 1;
+        }
+        return null;
+    }
+    _step(st);
+    var canMore = rep["max"] < 0 || count < rep["max"];
+    if (rep["greedy"]) {
+        if (canMore) {
+            var more = _matchSeq(
+                _concat([inner,
+                         {"kind": "repMore", "rep": rep,
+                          "count": count + 1, "startPos": pos}], rest),
+                text, pos, caps, st);
+            if (more != null) { return more; }
+        }
+        if (count >= rep["min"]) {
+            return _matchSeq(rest, text, pos, caps, st);
+        }
+        return null;
+    }
+    if (count >= rep["min"]) {
+        var done = _matchSeq(rest, text, pos, caps, st);
+        if (done != null) { return done; }
+    }
+    if (canMore) {
+        return _matchSeq(
+            _concat([inner,
+                     {"kind": "repMore", "rep": rep,
+                      "count": count + 1, "startPos": pos}], rest),
+            text, pos, caps, st);
+    }
+    return null;
+}
+
+// ---------- public matching ----------
+
+fn _resultMap(text, start, matched, groupTotal) {
+    var caps = matched[1];
+    var groups = [];
+    for i in range(1, groupTotal + 1) {
+        var cap = caps[i];
+        if (cap == null) {
+            append(groups, null);
+        } else {
+            append(groups, text.slice(cap[0], cap[1]));
+        }
+    }
+    return {"match": text.slice(start, matched[0]), "start": start,
+            "end": matched[0], "groups": groups};
+}
+
+fn _searchFrom(compiled, text, fromPos) {
+    var start = fromPos;
+    var st = {"steps": 0};
+    while (start <= len(text)) {
+        var caps = [];
+        for i in range(compiled["groups"] + 1) { append(caps, null); }
+        var matched = _matchSeq([compiled["node"]], text, start, caps,
+                                st);
+        if (matched != null) {
+            return _resultMap(text, start, matched, compiled["groups"]);
+        }
+        start = start + 1;
+    }
+    return null;
+}
+
+// First match anywhere, or null:
+// {"match", "start", "end", "groups": [group1, group2, ...]}
+fn search(pattern, text) {
+    return _searchFrom(_asCompiled(pattern), text, 0);
+}
+
+// Match anchored at the start of the text (Python re.match).
+fn matchStart(pattern, text) {
+    var compiled = _asCompiled(pattern);
+    var caps = [];
+    for i in range(compiled["groups"] + 1) { append(caps, null); }
+    var matched = _matchSeq([compiled["node"]], text, 0, caps,
+                            {"steps": 0});
+    if (matched == null) { return null; }
+    return _resultMap(text, 0, matched, compiled["groups"]);
+}
+
+// The whole text must match.
+fn fullMatch(pattern, text) {
+    var compiled = _asCompiled(pattern);
+    var caps = [];
+    for i in range(compiled["groups"] + 1) { append(caps, null); }
+    var matched = _matchSeq([compiled["node"], {"kind": "end"}], text,
+                            0, caps, {"steps": 0});
+    if (matched == null) { return null; }
+    return _resultMap(text, 0, matched, compiled["groups"]);
+}
+
+fn test(pattern, text) { return search(pattern, text) != null; }
+
+// All non-overlapping match strings.
+fn findAll(pattern, text) {
+    var compiled = _asCompiled(pattern);
+    var out = [];
+    var pos = 0;
+    while (pos <= len(text)) {
+        var found = _searchFrom(compiled, text, pos);
+        if (found == null) { break; }
+        append(out, found["match"]);
+        if (found["end"] > found["start"]) {
+            pos = found["end"];
+        } else {
+            pos = found["end"] + 1;
+        }
+    }
+    return out;
+}
+
+fn _expandReplacement(replacement, found) {
+    var out = "";
+    var i = 0;
+    while (i < len(replacement)) {
+        var c = replacement[i];
+        if (c == "\\" && i + 1 < len(replacement)) {
+            var next = replacement[i + 1];
+            if (next == "\\") {
+                out = out + "\\";
+                i = i + 2;
+                continue;
+            }
+            var code = ord(next);
+            if (code >= 48 && code <= 57) {
+                if (code == 48) {
+                    out = out + found["match"];
+                } else {
+                    var groupIndex = code - 49;
+                    if (groupIndex < len(found["groups"])
+                            && found["groups"][groupIndex] != null) {
+                        out = out + found["groups"][groupIndex];
+                    }
+                }
+                i = i + 2;
+                continue;
+            }
+        }
+        out = out + c;
+        i = i + 1;
+    }
+    return out;
+}
+
+// Replace every match. Replacement may use \1..\9 for groups
+// (write "\\1" in Sydra source), \0 for the whole match and
+// \\ for a literal backslash. (Dollar-style $1 would collide
+// with Sydra string interpolation, so it is not used.)
+fn replaceAll(pattern, text, replacement) {
+    var compiled = _asCompiled(pattern);
+    var out = "";
+    var pos = 0;
+    while (pos <= len(text)) {
+        var found = _searchFrom(compiled, text, pos);
+        if (found == null) { break; }
+        out = out + text.slice(pos, found["start"])
+              + _expandReplacement(replacement, found);
+        if (found["end"] > found["start"]) {
+            pos = found["end"];
+        } else {
+            // Empty match: copy one character and move past it.
+            if (found["end"] < len(text)) {
+                out = out + text[found["end"]];
+            }
+            pos = found["end"] + 1;
+        }
+    }
+    if (pos <= len(text)) {
+        out = out + text.slice(pos, len(text));
+    }
+    return out;
+}
+
+// Split on every match. Capture groups are included in the result
+// (like Python re.split / JS String.split); unmatched groups are
+// null. Empty matches do not split.
+fn splitText(pattern, text) {
+    var compiled = _asCompiled(pattern);
+    var out = [];
+    var pos = 0;
+    var searchFrom = 0;
+    while (searchFrom <= len(text)) {
+        var found = _searchFrom(compiled, text, searchFrom);
+        if (found == null) { break; }
+        if (found["end"] == found["start"]) {
+            searchFrom = found["end"] + 1;
+            continue;
+        }
+        append(out, text.slice(pos, found["start"]));
+        for grp in found["groups"] { append(out, grp); }
+        pos = found["end"];
+        searchFrom = pos;
+    }
+    append(out, text.slice(pos, len(text)));
+    return out;
+}

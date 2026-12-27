@@ -1,0 +1,441 @@
+// SydraHTTP 0.1.0 -- HTTP helpers in pure Sydra, on top of the
+// fetch() and server() builtins. Works interpreted and compiled:
+//   import sydrahttp as http;
+//   var res = http.getJson("http://127.0.0.1:8080/api");
+//   print(res["status"], res["data"]);
+//   var url = http.buildUrl("http://x.test/search",
+//                           {"q": "sydra lang", "page": 2});
+//   // http://x.test/search?q=sydra%20lang&page=2
+//
+// Server side, the response builders return the map server()
+// understands:
+//   server(8080, {"GET /": fn(req) { return http.json({"ok": true}); },
+//                 "GET /old": fn(req) { return http.redirect("/"); }});
+//
+// Honest limits (0.1.0): this package adds no transport of its own.
+// fetch() in compiled mode is http-only today (https is a clear
+// error there; interpreted mode supports https). No websockets,
+// no streaming, no cookie jar -- parseCookies/setCookie only build
+// and read the header text.
+
+var __version__ = "0.1.0";
+
+var _hexDigits = "0123456789ABCDEF";
+
+// ---------- URL encoding ----------
+
+fn _utf8Bytes(text) {
+    var out = [];
+    for i in range(len(text)) {
+        var code = ord(text[i]);
+        if (code < 128) {
+            append(out, code);
+        } else if (code < 2048) {
+            append(out, 192 + toInt(code / 64));
+            append(out, 128 + code % 64);
+        } else if (code < 65536) {
+            append(out, 224 + toInt(code / 4096));
+            append(out, 128 + toInt(code / 64) % 64);
+            append(out, 128 + code % 64);
+        } else {
+            append(out, 240 + toInt(code / 262144));
+            append(out, 128 + toInt(code / 4096) % 64);
+            append(out, 128 + toInt(code / 64) % 64);
+            append(out, 128 + code % 64);
+        }
+    }
+    return out;
+}
+
+fn _bytesToText(bytes) {
+    var out = "";
+    var i = 0;
+    while (i < len(bytes)) {
+        var b = bytes[i];
+        var code = -1;
+        var width = 1;
+        if (b < 128) {
+            code = b;
+        } else if (b >= 194 && b <= 223 && i + 1 < len(bytes)
+                && bytes[i + 1] >= 128 && bytes[i + 1] <= 191) {
+            code = (b - 192) * 64 + (bytes[i + 1] - 128);
+            width = 2;
+        } else if (b >= 224 && b <= 239 && i + 2 < len(bytes)
+                && bytes[i + 1] >= 128 && bytes[i + 1] <= 191
+                && bytes[i + 2] >= 128 && bytes[i + 2] <= 191) {
+            code = (b - 224) * 4096 + (bytes[i + 1] - 128) * 64
+                   + (bytes[i + 2] - 128);
+            width = 3;
+        } else if (b >= 240 && b <= 244 && i + 3 < len(bytes)
+                && bytes[i + 1] >= 128 && bytes[i + 1] <= 191
+                && bytes[i + 2] >= 128 && bytes[i + 2] <= 191
+                && bytes[i + 3] >= 128 && bytes[i + 3] <= 191) {
+            code = (b - 240) * 262144 + (bytes[i + 1] - 128) * 4096
+                   + (bytes[i + 2] - 128) * 64 + (bytes[i + 3] - 128);
+            width = 4;
+        }
+        if (code < 0 || code > 1114111
+                || (code >= 55296 && code <= 57343)) {
+            out = out + chr(65533);
+            i = i + 1;
+        } else {
+            out = out + chr(code);
+            i = i + width;
+        }
+    }
+    return out;
+}
+
+// Percent-encode one URL component (UTF-8). Unreserved characters
+// A-Z a-z 0-9 - _ . ~ stay as they are; space becomes %20.
+fn urlEncode(text) {
+    var out = "";
+    for b in _utf8Bytes(toString(text)) {
+        var unreserved = (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+                         || (b >= 48 && b <= 57)
+                         || b == 45 || b == 95 || b == 46 || b == 126;
+        if (unreserved) {
+            out = out + chr(b);
+        } else {
+            out = out + "%" + _hexDigits[toInt(b / 16)]
+                  + _hexDigits[b % 16];
+        }
+    }
+    return out;
+}
+
+fn _hexValue(c) {
+    var code = ord(c);
+    if (code >= 48 && code <= 57) { return code - 48; }
+    if (code >= 97 && code <= 102) { return code - 87; }
+    if (code >= 65 && code <= 70) { return code - 55; }
+    return -1;
+}
+
+// Decode %XX sequences. plusAsSpace=true also turns + into space
+// (query-string style; in a path, + is a literal plus).
+fn urlDecode(text, plusAsSpace = false) {
+    var bytes = [];
+    var i = 0;
+    while (i < len(text)) {
+        var c = text[i];
+        if (c == "%" && i + 2 < len(text)
+                && _hexValue(text[i + 1]) >= 0
+                && _hexValue(text[i + 2]) >= 0) {
+            append(bytes, _hexValue(text[i + 1]) * 16
+                          + _hexValue(text[i + 2]));
+            i = i + 3;
+        } else if (c == "+" && plusAsSpace) {
+            append(bytes, 32);
+            i = i + 1;
+        } else {
+            for b in _utf8Bytes(c) { append(bytes, b); }
+            i = i + 1;
+        }
+    }
+    return _bytesToText(bytes);
+}
+
+// ---------- query strings ----------
+
+// {"q": "a b", "page": 2} -> "q=a%20b&page=2"
+// List values repeat the key; null values are skipped.
+fn queryString(params) {
+    var parts = [];
+    for key in params.keys() {
+        var value = params[key];
+        if (value == null) { continue; }
+        if (typeOf(value) == "list") {
+            for item in value {
+                append(parts, urlEncode(key) + "="
+                              + urlEncode(toString(item)));
+            }
+        } else if (typeOf(value) == "bool") {
+            append(parts, urlEncode(key) + "="
+                          + (value ? "true" : "false"));
+        } else {
+            append(parts, urlEncode(key) + "="
+                          + urlEncode(toString(value)));
+        }
+    }
+    return parts.join("&");
+}
+
+// "q=a+b&page=2" -> {"q": "a b", "page": "2"} (values stay text;
+// a repeated key becomes a list).
+fn parseQuery(text) {
+    var out = {};
+    if (text == null || text == "") { return out; }
+    var query = text;
+    if (query.startsWith("?")) {
+        query = query.slice(1, len(query));
+    }
+    for pair in query.split("&") {
+        if (pair == "") { continue; }
+        var eq = pair.indexOf("=");
+        var key = "";
+        var value = "";
+        if (eq < 0) {
+            key = urlDecode(pair, true);
+        } else {
+            key = urlDecode(pair.slice(0, eq), true);
+            value = urlDecode(pair.slice(eq + 1, len(pair)), true);
+        }
+        if (out.has(key)) {
+            if (typeOf(out[key]) == "list") {
+                append(out[key], value);
+            } else {
+                out[key] = [out[key], value];
+            }
+        } else {
+            out[key] = value;
+        }
+    }
+    return out;
+}
+
+fn buildUrl(base, params) {
+    var qs = queryString(params);
+    if (qs == "") { return base; }
+    var joiner = base.contains("?") ? "&" : "?";
+    return base + joiner + qs;
+}
+
+// Split a URL into parts, or null when it has no scheme://host.
+// {"scheme","host","port" (null if absent),"path","query" (map),
+//  "queryString","fragment","origin"}
+fn parseUrl(url) {
+    var schemeEnd = url.indexOf("://");
+    if (schemeEnd <= 0) { return null; }
+    var scheme = url.slice(0, schemeEnd).lower();
+    var rest = url.slice(schemeEnd + 3, len(url));
+    var fragment = "";
+    var hashAt = rest.indexOf("#");
+    if (hashAt >= 0) {
+        fragment = rest.slice(hashAt + 1, len(rest));
+        rest = rest.slice(0, hashAt);
+    }
+    var queryText = "";
+    var queryAt = rest.indexOf("?");
+    if (queryAt >= 0) {
+        queryText = rest.slice(queryAt + 1, len(rest));
+        rest = rest.slice(0, queryAt);
+    }
+    var path = "/";
+    var slashAt = rest.indexOf("/");
+    var authority = rest;
+    if (slashAt >= 0) {
+        authority = rest.slice(0, slashAt);
+        path = rest.slice(slashAt, len(rest));
+    }
+    var atSign = authority.indexOf("@");
+    if (atSign >= 0) {
+        authority = authority.slice(atSign + 1, len(authority));
+    }
+    var host = authority;
+    var port = null;
+    var colonAt = authority.indexOf(":");
+    if (colonAt >= 0) {
+        host = authority.slice(0, colonAt);
+        var portText = authority.slice(colonAt + 1, len(authority));
+        port = parseInt(portText);
+        if (port == null) { return null; }
+    }
+    if (host == "") { return null; }
+    return {"scheme": scheme, "host": host.lower(), "port": port,
+            "path": path, "query": parseQuery(queryText),
+            "queryString": queryText, "fragment": fragment,
+            "origin": scheme + "://" + authority.lower()};
+}
+
+// ---------- status codes ----------
+
+fn statusText(code) {
+    var known = {
+        "100": "Continue", "101": "Switching Protocols",
+        "200": "OK", "201": "Created", "202": "Accepted",
+        "204": "No Content", "301": "Moved Permanently",
+        "302": "Found", "303": "See Other", "304": "Not Modified",
+        "307": "Temporary Redirect", "308": "Permanent Redirect",
+        "400": "Bad Request", "401": "Unauthorized",
+        "403": "Forbidden", "404": "Not Found",
+        "405": "Method Not Allowed", "408": "Request Timeout",
+        "409": "Conflict", "410": "Gone",
+        "413": "Payload Too Large", "415": "Unsupported Media Type",
+        "422": "Unprocessable Entity", "429": "Too Many Requests",
+        "500": "Internal Server Error", "501": "Not Implemented",
+        "502": "Bad Gateway", "503": "Service Unavailable",
+        "504": "Gateway Timeout"
+    };
+    var text = known.get(toString(code), null);
+    return text == null ? "Unknown" : text;
+}
+
+fn isInformational(code) { return code >= 100 && code < 200; }
+fn isSuccess(code) { return code >= 200 && code < 300; }
+fn isRedirect(code) { return code >= 300 && code < 400; }
+fn isClientError(code) { return code >= 400 && code < 500; }
+fn isServerError(code) { return code >= 500 && code < 600; }
+
+// ---------- headers / cookies ----------
+
+// Case-insensitive header lookup on a fetch()/server() header map.
+fn headerValue(headers, name) {
+    if (headers == null) { return null; }
+    var wanted = name.lower();
+    for key in headers.keys() {
+        if (key.lower() == wanted) { return headers[key]; }
+    }
+    return null;
+}
+
+fn hasHeader(headers, name) {
+    return headerValue(headers, name) != null;
+}
+
+fn isJsonResponse(response) {
+    var contentType = headerValue(response["headers"], "content-type");
+    if (contentType == null) { return false; }
+    return contentType.lower().contains("json");
+}
+
+// "a=1; b=two" -> {"a": "1", "b": "two"}
+fn parseCookies(header) {
+    var out = {};
+    if (header == null || header == "") { return out; }
+    for part in header.split(";") {
+        var piece = part.trim();
+        var eq = piece.indexOf("=");
+        if (eq > 0) {
+            out[piece.slice(0, eq).trim()] =
+                piece.slice(eq + 1, len(piece)).trim();
+        }
+    }
+    return out;
+}
+
+fn cookieHeader(cookies) {
+    var parts = [];
+    for key in cookies.keys() {
+        append(parts, key + "=" + toString(cookies[key]));
+    }
+    return parts.join("; ");
+}
+
+// Build a Set-Cookie header value. Options: {"path", "maxAge",
+// "httpOnly", "secure", "sameSite"} -- all optional.
+fn setCookie(name, value, options = null) {
+    var out = name + "=" + urlEncode(toString(value));
+    if (options != null) {
+        if (options.has("path")) {
+            out = out + "; Path=" + toString(options["path"]);
+        }
+        if (options.has("maxAge")) {
+            out = out + "; Max-Age=" + toString(options["maxAge"]);
+        }
+        if (options.has("sameSite")) {
+            out = out + "; SameSite=" + toString(options["sameSite"]);
+        }
+        if (options.get("httpOnly", false)) { out = out + "; HttpOnly"; }
+        if (options.get("secure", false)) { out = out + "; Secure"; }
+    }
+    return out;
+}
+
+// ---------- client (over fetch) ----------
+
+fn request(method, url, body = null, headers = null, timeout = null) {
+    var options = {"method": method};
+    if (body != null) { options["body"] = body; }
+    if (headers != null) { options["headers"] = headers; }
+    if (timeout != null) { options["timeout"] = timeout; }
+    return fetch(url, options);
+}
+
+fn getRequest(url, headers = null) {
+    return request("GET", url, null, headers);
+}
+fn postRequest(url, body = null, headers = null) {
+    return request("POST", url, body, headers);
+}
+fn putRequest(url, body = null, headers = null) {
+    return request("PUT", url, body, headers);
+}
+fn patchRequest(url, body = null, headers = null) {
+    return request("PATCH", url, body, headers);
+}
+fn headRequest(url, headers = null) {
+    return request("HEAD", url, null, headers);
+}
+fn deleteRequest(url, headers = null) {
+    return request("DELETE", url, null, headers);
+}
+// Verb helpers carry a Request suffix because `get` and `delete`
+// are Sydra keywords and cannot be function names.
+
+// Parsed JSON body of a fetch() response, or null if it is not JSON.
+fn jsonBody(response) {
+    try {
+        return JSON.parse(response["body"]);
+    } catch (e) {
+        return null;
+    }
+}
+
+// Return the response when 2xx, otherwise throw "HTTP 404 Not Found".
+fn ensureOk(response) {
+    if (!response["ok"]) {
+        throw "HTTP " + toString(response["status"]) + " "
+              + statusText(response["status"]);
+    }
+    return response;
+}
+
+// GET and parse JSON: the fetch() response plus a "data" field.
+// Does not throw on HTTP error status -- check res["ok"] / res["data"].
+fn getJson(url, headers = null) {
+    var response = getRequest(url, headers);
+    response["data"] = jsonBody(response);
+    return response;
+}
+
+// POST a value as JSON (fetch encodes maps/lists as JSON already).
+fn postJson(url, data, headers = null) {
+    var response = postRequest(url, data, headers);
+    response["data"] = jsonBody(response);
+    return response;
+}
+
+// application/x-www-form-urlencoded body <-> map.
+fn formEncode(params) { return queryString(params); }
+fn parseForm(body) { return parseQuery(body); }
+
+// ---------- server response builders ----------
+// Each returns the map server() turns into an HTTP response.
+
+fn ok(body) { return {"status": 200, "body": body}; }
+fn created(body) { return {"status": 201, "body": body}; }
+fn noContent() { return {"status": 204, "body": ""}; }
+fn badRequest(message) { return {"status": 400, "body": message}; }
+fn notFound(message = "Not Found") {
+    return {"status": 404, "body": message};
+}
+
+fn json(data, status = 200) {
+    return {"status": status, "json": data};
+}
+
+fn text(body, status = 200) {
+    return {"status": status, "body": body,
+            "contentType": "text/plain; charset=utf-8"};
+}
+
+fn html(body, status = 200) {
+    return {"status": status, "body": body,
+            "contentType": "text/html; charset=utf-8"};
+}
+
+fn redirect(location, status = 302) {
+    return {"status": status, "body": "",
+            "headers": {"Location": location}};
+}

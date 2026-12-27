@@ -1,4 +1,4 @@
-// SydraNumPy 0.1.0 -- a small NumPy-like array library in pure Sydra.
+// SydraNumPy 0.2.0 -- a small NumPy-like array library in pure Sydra.
 // Works in both interpreter and compiled mode:
 //   import sydranumpy as np
 //   var a = np.array([1, 2, 3]);
@@ -10,8 +10,15 @@
 // therefore carries a tiny factory function used to spawn result arrays.
 // Always create arrays with np.array(...) / np.zeros(...) etc., not by
 // calling np.NDArray(...) directly.
+//
+// New in 0.2.0, native Sydra style (old API unchanged): human words
+// average/total/smallest/largest (methods and module functions),
+// Result variants dotResult/reshapeResult/arrayResult returning
+// Ok(...)/Err(message) instead of a silent null, and size guards so
+// zeros2d(huge, huge) fails cleanly in both modes instead of lying
+// about its shape when rows*cols overflows a compiled 64-bit int.
 
-var __version__ = "0.1.0";
+var __version__ = "0.2.0";
 
 class NDArray {
     List data;      // flat row-major elements
@@ -157,7 +164,7 @@ class NDArray {
 
     // reshape(rows, cols); reshape(n) makes it 1D. One dimension may be
     // -1 to be inferred. Returns null if the size does not match.
-    NDArray reshape(rows, cols) {
+    NDArray? reshape(rows, cols) {
         if (cols == null) {
             if (rows != len(data) && rows != -1) { return null; }
             return this._spawn(this.toListFlat(), [len(data)]);
@@ -273,6 +280,35 @@ class NDArray {
         for v in data { s = s + v; append(out, s); }
         return this._spawn(out, [len(data)]);
     }
+
+    // ---- 0.2.0 human words (same numbers, plain names) ----
+    double average() { return this.mean(); }
+    double total() { return this.sum(); }
+    double smallest() { return this.min(); }
+    double largest() { return this.max(); }
+    bool isEmpty() { return len(data) == 0; }
+    dynamic firstValue() { return len(data) == 0 ? null : first(data); }
+    dynamic lastValue() { return len(data) == 0 ? null : last(data); }
+    NDArray reversed() { return this._spawn(reverse(data), [len(data)]); }
+
+    // ---- 0.2.0 Result variants: Err with a reason, never silent null ----
+    dynamic dotResult(other) {
+        var r = this.dot(other);
+        if (typeOf(r) == "null") {
+            return Err("dot: shapes do not fit together "
+                + toString(shape_) + " and the other array");
+        }
+        return Ok(r);
+    }
+    dynamic reshapeResult(rows, cols) {
+        var r = this.reshape(rows, cols);
+        if (typeOf(r) == "null") {
+            return Err("reshape: " + toString(len(data))
+                + " values do not fit shape [" + toString(rows)
+                + ", " + toString(cols) + "]");
+        }
+        return Ok(r);
+    }
 }
 
 // ---- module-level API ----
@@ -302,7 +338,18 @@ NDArray array(xs) {
     return _new(flat[0], flat[1]);
 }
 
+// One guard for every creator: negative or absurd sizes are a clean,
+// identical error in both modes (compiled ints wrap, so check with
+// division BEFORE multiplying rows*cols).
+void _checkSize(n, what) {
+    if (n == null || n < 0 || n > 100000000) {
+        throw "sydranumpy: " + what + " size must be 0..100000000, got "
+            + toString(n);
+    }
+}
+
 NDArray _filled(n, value) {
+    _checkSize(n, "array");
     var out = [];
     for i in range(n) { append(out, value); }
     return _new(out, [n]);
@@ -312,6 +359,12 @@ NDArray ones(n) { return _filled(n, 1); }
 NDArray full(n, value) { return _filled(n, value); }
 
 NDArray _filled2d(rows, cols, value) {
+    _checkSize(rows, "rows");
+    _checkSize(cols, "cols");
+    if (rows > 0 && cols > 100000000 / rows) {
+        throw "sydranumpy: array too large: " + toString(rows) + " x "
+            + toString(cols) + " values (max 100000000)";
+    }
     var out = [];
     for i in range(rows * cols) { append(out, value); }
     return _new(out, [rows, cols]);
@@ -321,6 +374,11 @@ NDArray ones2d(rows, cols) { return _filled2d(rows, cols, 1); }
 NDArray full2d(rows, cols, value) { return _filled2d(rows, cols, value); }
 
 NDArray eye(n) {
+    _checkSize(n, "eye");
+    if (n > 0 && n > 100000000 / n) {
+        throw "sydranumpy: eye too large: " + toString(n) + " x "
+            + toString(n) + " values (max 100000000)";
+    }
     var out = [];
     for r in range(n) {
         for c in range(n) { append(out, r == c ? 1 : 0); }
@@ -338,9 +396,15 @@ NDArray arange(a, b, step) {
     var out = [];
     var x = start;
     if (st > 0) {
-        while (x < stop) { append(out, x); x = x + st; }
+        while (x < stop) {
+            append(out, x); x = x + st;
+            if (len(out) > 100000000) { throw "sydranumpy: arange too large (max 100000000 values)"; }
+        }
     } else if (st < 0) {
-        while (x > stop) { append(out, x); x = x + st; }
+        while (x > stop) {
+            append(out, x); x = x + st;
+            if (len(out) > 100000000) { throw "sydranumpy: arange too large (max 100000000 values)"; }
+        }
     }
     return _new(out, [len(out)]);
 }
@@ -351,6 +415,7 @@ NDArray linspace(start, stop, num) {
     if (n == null) { n = 50; }
     var out = [];
     if (n == 1) { return _new([start], [1]); }
+    _checkSize(n, "linspace");
     var step = (stop - start) / (n - 1);
     for i in range(n) { append(out, start + step * i); }
     return _new(out, [n]);
@@ -368,7 +433,7 @@ double max(xs) { return array(xs).max(); }
 dynamic dot(a, b) { return array(a).dot(array(b)); }
 dynamic matmul(a, b) { return array(a).dot(array(b)); }
 NDArray transpose(a) { return array(a).transpose(); }
-NDArray reshape(a, rows, cols) { return array(a).reshape(rows, cols); }
+NDArray? reshape(a, rows, cols) { return array(a).reshape(rows, cols); }
 
 // Elementwise ufuncs: NDArray/list in -> NDArray out, number in -> number out
 dynamic sqrt(x) {
@@ -382,4 +447,16 @@ dynamic exp(x) {
 dynamic abs(x) {
     if (_isArr(x) || typeOf(x) == "list") { return array(x).abs(); }
     return x < 0 ? -x : x;
+}
+
+// ---- 0.2.0 human words + Result variants (old API above unchanged) ----
+double average(xs) { return array(xs).average(); }
+double total(xs) { return array(xs).total(); }
+double smallest(xs) { return array(xs).smallest(); }
+double largest(xs) { return array(xs).largest(); }
+
+dynamic arrayResult(xs) { return attempt(array, xs); }
+dynamic dotResult(a, b) { return array(a).dotResult(array(b)); }
+dynamic reshapeResult(a, rows, cols) {
+    return array(a).reshapeResult(rows, cols);
 }

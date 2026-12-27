@@ -1,0 +1,274 @@
+// SydraVector 0.1.0 -- a small Chroma-like vector store, pure Sydra.
+// Works interpreted and compiled:
+//   import sydravector as vec;
+//   var db = vec.create();
+//   vec.add(db, "mango", [1.0, 0.0], {"kind": "fruit"}, "Mango is sweet");
+//   vec.add(db, "rice",  [0.0, 1.0], {"kind": "grain"}, "Rice is staple");
+//   print(vec.search(db, [0.9, 0.1], 1));
+//   // [{"id": "mango", "score": 0.99..., "metadata": {...},
+//   //   "text": "Mango is sweet"}]
+//
+// Long text: split it into chunks first, embed each chunk with
+// your own embedding model, then store chunks with metadata.
+// Search returns the matching chunks (the piece of text), which
+// is what a RAG / question-answer app feeds to the AI:
+//   var chunks = vec.split(longText, 500, 50);
+//   vec.addDocument(db, "doc1", longText, embeddings,
+//                   {"source": "book"}, 500, 50);
+//   var hits = vec.search(db, queryVector, 3, {"source": "book"});
+//   print(hits[0]["text"]);
+//
+// Plain meaning (সহজ মানে):
+//   embedding মানে লেখাকে সংখ্যার list বানানো -- কাছাকাছি
+//   অর্থের লেখার সংখ্যাগুলোও কাছাকাছি হয়। এই সংখ্যা বানায়
+//   একটা AI embedding model; SydraVector সেই সংখ্যা জমা রাখে
+//   আর খুঁজে দেয়, নিজে embedding বানায় না।
+//   cosine similarity মানে দুইটা সংখ্যার list কতটা একই
+//   দিকে -- 1 মানে একই অর্থের দিকে, 0 মানে সম্পর্ক নেই,
+//   -1 মানে উল্টো দিক।
+//   top-k মানে সবচেয়ে কাছের k-টা ফলাফল।
+//   metadata মানে বাড়তি তথ্য (kind, source...) -- filter
+//   দিলে শুধু মিলে যাওয়া তথ্যের জিনিসই খুঁজবে।
+//   chunk মানে বড় লেখাকে ছোট ছোট টুকরা করা। overlap মানে
+//   পাশের টুকরার সাথে কিছু অংশ মিলিয়ে রাখা, যাতে মাঝখানের
+//   কথা হারিয়ে না যায়।
+//
+// Honest limits (0.1.0): in-memory only; search checks every
+// stored vector one by one (exact, but O(n) -- fine for small /
+// medium collections, not a million-vector ANN index like real
+// Chroma/HNSW). No embedding model inside: you bring vectors.
+// Save/load is exportDb/importDb plain maps for sydrajson
+// stringify/parse; writing the file is your code's job.
+
+var __version__ = "0.1.0";
+
+fn _checkDb(db) {
+    if (typeOf(db) != "map" || !db.has("items")) {
+        throw "sydravector: not a vector store (use create)";
+    }
+    return true;
+}
+
+fn _checkVector(vector, what) {
+    if (typeOf(vector) != "list" || len(vector) == 0) {
+        throw "sydravector: " + what
+            + " must be a non-empty list of numbers";
+    }
+    for value in vector {
+        if (typeOf(value) != "int" && typeOf(value) != "double") {
+            throw "sydravector: " + what
+                + " must contain only numbers";
+        }
+    }
+    return true;
+}
+
+fn create() {
+    return {"items": [], "dim": null};
+}
+
+fn count(db) {
+    _checkDb(db);
+    return len(db["items"]);
+}
+
+// Cosine similarity of two equal-length vectors: 1 = same
+// direction, 0 = unrelated, -1 = opposite. A zero vector has
+// no direction, so its similarity is defined as 0.
+fn cosine(a, b) {
+    _checkVector(a, "vector a");
+    _checkVector(b, "vector b");
+    if (len(a) != len(b)) {
+        throw "sydravector: vector lengths differ ("
+            + str(len(a)) + " vs " + str(len(b)) + ")";
+    }
+    var dot = 0.0;
+    var normA = 0.0;
+    var normB = 0.0;
+    for i in range(len(a)) {
+        dot = dot + a[i] * b[i];
+        normA = normA + a[i] * a[i];
+        normB = normB + b[i] * b[i];
+    }
+    if (normA == 0.0 || normB == 0.0) { return 0.0; }
+    return dot / (sqrt(normA) * sqrt(normB));
+}
+
+// Store one embedding. id must be unique (adding the same id
+// again replaces the old item). Every vector in one store must
+// have the same length. metadata/text are optional.
+fn add(db, id, vector, metadata = null, text = null) {
+    _checkDb(db);
+    _checkVector(vector, "embedding");
+    if (db["dim"] == null) {
+        db["dim"] = len(vector);
+    } else if (len(vector) != db["dim"]) {
+        throw "sydravector: embedding length " + str(len(vector))
+            + " does not match store dimension "
+            + str(db["dim"]);
+    }
+    if (metadata == null) { metadata = {}; }
+    if (typeOf(metadata) != "map") {
+        throw "sydravector: metadata must be a map";
+    }
+    var item = {"id": str(id), "vector": vector,
+                "metadata": metadata, "text": text};
+    var kept = [];
+    for old in db["items"] {
+        if (old["id"] != item["id"]) { append(kept, old); }
+    }
+    append(kept, item);
+    db["items"] = kept;
+    return item;
+}
+
+fn remove(db, id) {
+    _checkDb(db);
+    var kept = [];
+    var found = false;
+    for old in db["items"] {
+        if (old["id"] == str(id)) {
+            found = true;
+        } else {
+            append(kept, old);
+        }
+    }
+    db["items"] = kept;
+    if (len(kept) == 0) { db["dim"] = null; }
+    return found;
+}
+
+fn _matchesFilter(metadata, filter) {
+    if (filter == null) { return true; }
+    for key in filter.keys() {
+        if (!metadata.has(key)
+                || metadata[key] != filter[key]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Top-k nearest items to queryVector, best score first.
+// filter (optional map) keeps only items whose metadata matches
+// every key=value in it. Each hit: {"id", "score", "metadata",
+// "text"} -- for chunked documents, "text" is the chunk.
+fn search(db, queryVector, k = 5, filter = null) {
+    _checkDb(db);
+    _checkVector(queryVector, "query vector");
+    if (db["dim"] != null && len(queryVector) != db["dim"]) {
+        throw "sydravector: query length "
+            + str(len(queryVector))
+            + " does not match store dimension "
+            + str(db["dim"]);
+    }
+    if (filter != null && typeOf(filter) != "map") {
+        throw "sydravector: filter must be a map";
+    }
+    var hits = [];
+    for item in db["items"] {
+        if (!_matchesFilter(item["metadata"], filter)) {
+            continue;
+        }
+        append(hits, {"id": item["id"],
+                      "score": cosine(queryVector,
+                                      item["vector"]),
+                      "metadata": item["metadata"],
+                      "text": item["text"]});
+    }
+    // Best first. Simple insertion sort: collections here are
+    // small/medium and k is usually tiny.
+    for i in range(1, len(hits)) {
+        var cur = hits[i];
+        var j = i - 1;
+        while j >= 0 && hits[j]["score"] < cur["score"] {
+            hits[j + 1] = hits[j];
+            j = j - 1;
+        }
+        hits[j + 1] = cur;
+    }
+    if (k == null || k >= len(hits)) { return hits; }
+    if (k < 0) { throw "sydravector: k must not be negative"; }
+    var top = [];
+    for i in range(k) { append(top, hits[i]); }
+    return top;
+}
+
+// ---------- chunking ----------
+
+// Split text into chunks of at most `size` characters, each
+// chunk sharing `overlap` characters with the previous one, so
+// meaning at a boundary is not lost. Character = Unicode code
+// point, so Bengali text chunks safely. Empty text -> [].
+fn split(text, size = 500, overlap = 50) {
+    if (typeOf(size) != "int" || size < 1) {
+        throw "sydravector: chunk size must be a positive integer";
+    }
+    if (typeOf(overlap) != "int" || overlap < 0
+            || overlap >= size) {
+        throw "sydravector: overlap must be 0 or more and "
+            + "smaller than size";
+    }
+    var total = len(text);
+    if (total == 0) { return []; }
+    var chunks = [];
+    var start = 0;
+    while start < total {
+        var end = start + size;
+        if (end > total) { end = total; }
+        append(chunks, text[start:end]);
+        if (end >= total) { break; }
+        start = end - overlap;
+    }
+    return chunks;
+}
+
+// Chunk a document and store every chunk with its embedding.
+// embeddings[i] must be the embedding of chunk i (from your
+// embedding model); the count must match the chunk count.
+// Chunk ids are "docId#0", "docId#1", ... and each chunk's
+// metadata gains docId + chunk index, so search hits can be
+// traced back to their document and position.
+// Returns the list of chunk texts that were stored.
+fn addDocument(db, docId, text, embeddings, metadata = null,
+               size = 500, overlap = 50) {
+    _checkDb(db);
+    var chunks = split(text, size, overlap);
+    if (typeOf(embeddings) != "list"
+            || len(embeddings) != len(chunks)) {
+        throw "sydravector: need one embedding per chunk ("
+            + str(len(chunks)) + " chunks, got "
+            + str(len(embeddings)) + " embeddings)";
+    }
+    if (metadata == null) { metadata = {}; }
+    for i in range(len(chunks)) {
+        var meta = {};
+        for key in metadata.keys() { meta[key] = metadata[key]; }
+        meta["docId"] = str(docId);
+        meta["chunk"] = i;
+        add(db, str(docId) + "#" + str(i), embeddings[i],
+            meta, chunks[i]);
+    }
+    return chunks;
+}
+
+// ---------- save / load ----------
+
+// Plain map ready for sydrajson.stringify. Load it back with
+// sydrajson.parse + importDb.
+fn exportDb(db) {
+    _checkDb(db);
+    return {"dim": db["dim"], "items": db["items"]};
+}
+
+fn importDb(data) {
+    if (typeOf(data) != "map" || !data.has("items")) {
+        throw "sydravector: importDb needs exportDb data";
+    }
+    var db = create();
+    for item in data["items"] {
+        add(db, item["id"], item["vector"],
+            item["metadata"], item["text"]);
+    }
+    return db;
+}

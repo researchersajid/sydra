@@ -1,4 +1,4 @@
-// SydraJSON 0.1.0 -- pure-Sydra JSON encode/decode.
+// SydraJSON 0.2.0 -- pure-Sydra JSON encode/decode.
 // Works in both interpreter and compiled mode:
 //   import sydrajson;
 //   var text = sydrajson.stringify({"name": "Sajid", "scores": [9, 8]});
@@ -8,11 +8,16 @@
 // Mapping: dict <-> object, list <-> array, string, int/double, bool,
 // null. Object keys keep insertion order. Non-ASCII text is written as
 // raw UTF-8. parse() returns null on invalid input (use isValid() to
-// tell "null" apart from a parse error). \uXXXX escapes are decoded for
+// tell "null" apart from a parse error). New in 0.2.0, native Sydra
+// style: parseResult(text) -> Ok(value) / Err(message), parseOr(text,
+// fallback), toText(value) / fromText(text) human-word aliases, and a
+// nesting cap (512) so hostile/deep JSON fails cleanly in BOTH modes
+// instead of overflowing the interpreter or looping on a cycle.
+// \uXXXX escapes are decoded for
 // ASCII, Latin-1 and the Bengali block; other code points become the
 // replacement character (Sydra has no chr() builtin to build them).
 
-var __version__ = "0.1.0";
+var __version__ = "0.2.0";
 
 // Character tables used instead of chr()/ord(), which Sydra does not have.
 // _ctrl holds code points 1..31 plus DEL (127) as literal characters.
@@ -56,6 +61,10 @@ String _escapeString(s) {
 
 // indentStr == null -> compact; otherwise pretty-print with that indent.
 String _write(value, indentStr, level) {
+    if (level > 512) {
+        throw "sydrajson: value nested too deeply (max 512) -- "
+            + "a cycle or hostile structure cannot be written as JSON";
+    }
     var t = typeOf(value);
     if (t == "null") { return "null"; }
     if (t == "bool") { return value ? "true" : "false"; }
@@ -245,6 +254,16 @@ dynamic _parseNumber(st) {
 }
 
 dynamic _parseValue(st) {
+    // Depth cap: deep input is invalid here, cleanly, in both modes
+    // (interpreted recursion would otherwise overflow first).
+    st["depth"] = st["depth"] + 1;
+    if (st["depth"] > 512) { st["ok"] = false; return null; }
+    var result = _parseValueInner(st);
+    st["depth"] = st["depth"] - 1;
+    return result;
+}
+
+dynamic _parseValueInner(st) {
     _skipWs(st);
     var c = _peek(st);
     if (c == "{") {
@@ -308,7 +327,7 @@ dynamic _parseValue(st) {
 }
 
 List _parseFull(text) {
-    var st = {"text": text, "pos": 0, "len": len(text), "ok": true};
+    var st = {"text": text, "pos": 0, "len": len(text), "ok": true, "depth": 0};
     var value = _parseValue(st);
     _skipWs(st);
     if (st["pos"] != st["len"]) { st["ok"] = false; }
@@ -325,3 +344,31 @@ dynamic parse(text) {
 bool isValid(text) { return _parseFull(text)[0]; }
 
 dynamic loads(text) { return parse(text); }
+
+// ---- 0.2.0: native Sydra style (Ok/Err + human words) ----
+// parseResult never throws and never confuses JSON null with an error:
+//   var r = sydrajson.parseResult(text);
+//   if (r.isOk) { use(r.unwrap()); } else { print(r.unwrapOr("bad")); }
+//   var name = sydrajson.parseResult(text).map(d => d["name"]).unwrapOr("?");
+dynamic parseResult(text) {
+    if (typeOf(text) != "string") {
+        return Err("sydrajson.parseResult() needs JSON text, "
+            + "e.g. parseResult(text)");
+    }
+    var result = _parseFull(text);
+    if (!result[0]) {
+        return Err("invalid JSON (or nested deeper than 512)");
+    }
+    return Ok(result[1]);
+}
+
+// Human words: fromText = parseResult, toText = stringify.
+dynamic fromText(text) { return parseResult(text); }
+String toText(value) { return stringify(value); }
+
+// Parsed value, or your fallback when the text is not valid JSON.
+dynamic parseOr(text, fallback) { return parseResult(text).unwrapOr(fallback); }
+
+// stringify as a Result: Err instead of a throw on cycles/deep values.
+// attempt(fn, arg) form: a capturing lambda would not compile.
+dynamic stringifyResult(value) { return attempt(stringify, value); }

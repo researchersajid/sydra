@@ -1,0 +1,153 @@
+// SydraLog 0.1.0 -- structured logging, pure Sydra.
+// Works interpreted and compiled:
+//   import sydralog as log;
+//   var logger = log.createLogger("info");
+//   log.info(logger, "server started", {"port": 8080});
+//   log.error(logger, "payment failed", {"user": "rahim"});
+//   print(log.lines(logger));
+//   // [INFO] server started port=8080
+//   // [ERROR] payment failed user=rahim
+//
+// Levels, weakest to strongest: debug < info < warn < error.
+// The logger keeps only messages at or above its minimum level:
+// createLogger("warn") drops debug and info. setLevel changes it.
+//
+// Time is explicit and optional: pass `now` (any string or number
+// you like -- "2026-12-27 15:00", epoch seconds, a test counter)
+// and it is printed first:  2026-12-27 15:00 [INFO] ...
+// The core never reads the wall clock, so tests are deterministic.
+//
+// Plain meaning (সহজ মানে):
+//   log মানে প্রোগ্রাম চলার সময় কী ঘটলো তার লেখা রেকর্ড --
+//   পরে সমস্যা হলে এই রেকর্ড দেখে বোঝা যায় কোথায় ভুল হলো।
+//   level মানে গুরুত্ব: debug সবচেয়ে ছোট খবর, error সবচেয়ে
+//   বড় সমস্যা। minimum level দিলে ছোট খবর বাদ যাবে,
+//   শুধু গুরুত্বপূর্ণগুলো থাকবে।
+//   fields মানে বার্তার সাথে বাড়তি তথ্য, যেমন port=8080।
+//
+// Honest limits (0.1.0): entries live in memory only (nothing is
+// written to a file or sent anywhere); printSink=true also prints
+// each line as it happens. No colours, no rotation, no async
+// shipping -- a small, honest logger for apps and tests.
+
+var __version__ = "0.1.0";
+
+fn _levelRank(level) {
+    if (level == "debug") { return 0; }
+    if (level == "info") { return 1; }
+    if (level == "warn") { return 2; }
+    if (level == "error") { return 3; }
+    throw "sydralog: level must be debug/info/warn/error, got "
+        + str(level);
+}
+
+fn _checkLogger(logger) {
+    if (typeOf(logger) != "map" || !logger.has("entries")
+            || !logger.has("minLevel")) {
+        throw "sydralog: not a logger (use createLogger)";
+    }
+    return true;
+}
+
+// minLevel: weakest level kept. printSink: also print each line.
+fn createLogger(minLevel = "info", printSink = false) {
+    _levelRank(minLevel);
+    return {"minLevel": minLevel, "printSink": printSink,
+            "entries": []};
+}
+
+fn setLevel(logger, minLevel) {
+    _checkLogger(logger);
+    _levelRank(minLevel);
+    logger["minLevel"] = minLevel;
+    return null;
+}
+
+fn level(logger) {
+    _checkLogger(logger);
+    return logger["minLevel"];
+}
+
+// One formatted line: [LEVEL] message key=value key=value
+// With `now`:  now [LEVEL] message ...
+fn formatEntry(entry) {
+    var line = "[" + upper(entry["level"]) + "] "
+        + entry["message"];
+    for key in entry["fields"].keys() {
+        line = line + " " + key + "=" + str(entry["fields"][key]);
+    }
+    if (entry["now"] != null) {
+        line = str(entry["now"]) + " " + line;
+    }
+    return line;
+}
+
+fn _write(logger, levelName, message, fields, now) {
+    _checkLogger(logger);
+    if (_levelRank(levelName) < _levelRank(logger["minLevel"])) {
+        return null;
+    }
+    if (fields == null) { fields = {}; }
+    if (typeOf(fields) != "map") {
+        throw "sydralog: fields must be a map, got "
+            + typeOf(fields);
+    }
+    var entry = {"level": levelName, "message": str(message),
+                 "fields": fields, "now": now};
+    append(logger["entries"], entry);
+    if (logger["printSink"]) { print(formatEntry(entry)); }
+    return entry;
+}
+
+fn debug(logger, message, fields = null, now = null) {
+    return _write(logger, "debug", message, fields, now);
+}
+
+fn info(logger, message, fields = null, now = null) {
+    return _write(logger, "info", message, fields, now);
+}
+
+fn warn(logger, message, fields = null, now = null) {
+    return _write(logger, "warn", message, fields, now);
+}
+
+fn error(logger, message, fields = null, now = null) {
+    return _write(logger, "error", message, fields, now);
+}
+
+// Stored entries, oldest first. A copy of the list (entries
+// themselves are shared maps).
+fn entries(logger) {
+    _checkLogger(logger);
+    var out = [];
+    for entry in logger["entries"] { append(out, entry); }
+    return out;
+}
+
+// Every stored entry as one formatted line, oldest first.
+fn lines(logger) {
+    _checkLogger(logger);
+    var out = [];
+    for entry in logger["entries"] {
+        append(out, formatEntry(entry));
+    }
+    return out;
+}
+
+// {"debug": n, "info": n, "warn": n, "error": n, "total": n}
+fn countByLevel(logger) {
+    _checkLogger(logger);
+    var counts = {"debug": 0, "info": 0, "warn": 0,
+                  "error": 0, "total": 0};
+    for entry in logger["entries"] {
+        counts[entry["level"]] = counts[entry["level"]] + 1;
+        counts["total"] = counts["total"] + 1;
+    }
+    return counts;
+}
+
+fn clear(logger) {
+    _checkLogger(logger);
+    logger["entries"] = [];
+    return null;
+}

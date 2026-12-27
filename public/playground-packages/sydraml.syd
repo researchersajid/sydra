@@ -1,0 +1,181 @@
+// SydraML 0.1.0 -- first real ML step for Sydra, in pure Sydra.
+// Works interpreted and compiled:
+//   import sydraml as ml;
+//   var a = ml.tensor([1, 2, 3, 4, 5, 6], 2, 3);
+//   var b = ml.tensor([7, 8, 9, 10, 11, 12], 3, 2);
+//   print(ml.toList(ml.matmul(a, b)));   // [[58, 64], [139, 154]]
+//
+// A tensor is a dict {"data": flat row-major list, "rows": r, "cols": c}.
+// Flat layout is deliberate: it is how real ML libraries store tensors,
+// and it keeps the training inner loop fast in compiled mode.
+//
+// Honest limits (0.1.0): CPU only, no GPU, no autograd, no neural-net
+// layers yet. What IS real: matrix/tensor ops and full-batch gradient
+// descent training of linear regression, with MSE + R2 reported.
+
+var __version__ = "0.1.0";
+
+fn tensor(data, rows, cols) {
+    return {"data": data, "rows": rows, "cols": cols};
+}
+
+fn zeros(rows, cols) {
+    var data = [];
+    for i in range(rows * cols) { append(data, 0.0); }
+    return tensor(data, rows, cols);
+}
+
+fn toList(t) {
+    var rows = [];
+    for r in range(t["rows"]) {
+        var row = [];
+        for c in range(t["cols"]) {
+            append(row, t["data"][r * t["cols"] + c]);
+        }
+        append(rows, row);
+    }
+    return rows;
+}
+
+fn transpose(t) {
+    var out = [];
+    for c in range(t["cols"]) {
+        for r in range(t["rows"]) {
+            append(out, t["data"][r * t["cols"] + c]);
+        }
+    }
+    return tensor(out, t["cols"], t["rows"]);
+}
+
+// Elementwise a + b (same shape).
+fn add(a, b) {
+    var out = [];
+    for i in range(len(a["data"])) {
+        append(out, a["data"][i] + b["data"][i]);
+    }
+    return tensor(out, a["rows"], a["cols"]);
+}
+
+// Every element times a scalar.
+fn scale(t, s) {
+    var out = [];
+    for v in t["data"] { append(out, v * s); }
+    return tensor(out, t["rows"], t["cols"]);
+}
+
+// Matrix multiply: (rows x inner) * (inner x cols) -> rows x cols.
+// Returns null on shape mismatch.
+fn matmul(a, b) {
+    if (a["cols"] != b["rows"]) { return null; }
+    var rows = a["rows"];
+    var inner = a["cols"];
+    var cols = b["cols"];
+    var out = [];
+    for r in range(rows) {
+        for c in range(cols) {
+            var s = 0.0;
+            for k in range(inner) {
+                s = s + a["data"][r * inner + k] * b["data"][k * cols + c];
+            }
+            append(out, s);
+        }
+    }
+    return tensor(out, rows, cols);
+}
+
+fn dot(xs, ys) {
+    var s = 0.0;
+    for i in range(len(xs)) { s = s + xs[i] * ys[i]; }
+    return s;
+}
+
+fn mean(xs) {
+    var s = 0.0;
+    for v in xs { s = s + v; }
+    return s / len(xs);
+}
+
+// Mean squared error between predictions and targets.
+fn mse(pred, target) {
+    var s = 0.0;
+    for i in range(len(pred)) {
+        var e = pred[i] - target[i];
+        s = s + e * e;
+    }
+    return s / len(pred);
+}
+
+// R2 score: 1.0 is a perfect fit, 0.0 is "always predict the mean".
+fn r2Score(pred, target) {
+    var m = mean(target);
+    var ssRes = 0.0;
+    var ssTot = 0.0;
+    for i in range(len(pred)) {
+        var e = target[i] - pred[i];
+        ssRes = ssRes + e * e;
+        var d = target[i] - m;
+        ssTot = ssTot + d * d;
+    }
+    return 1.0 - ssRes / ssTot;
+}
+
+// Train linear regression by full-batch gradient descent.
+//   X: flat row-major list, n samples x d features
+//   y: list of n targets
+//   lr: learning rate, epochs: full passes over the data
+// Returns {"weights": [...], "bias": b, "mse": ..., "r2": ...}.
+// This is real training: weights start at zero and are updated from the
+// gradient of the MSE loss every epoch. Nothing is precomputed.
+fn trainLinearRegression(X, y, n, d, lr, epochs) {
+    var w = [];
+    for j in range(d) { append(w, 0.0); }
+    var bias = 0.0;
+    var epoch = 0;
+    while (epoch < epochs) {
+        var gradW = [];
+        for j in range(d) { append(gradW, 0.0); }
+        var gradB = 0.0;
+        var i = 0;
+        while (i < n) {
+            var pred = bias;
+            var base = i * d;
+            var j = 0;
+            while (j < d) {
+                pred = pred + X[base + j] * w[j];
+                j = j + 1;
+            }
+            var err = pred - y[i];
+            j = 0;
+            while (j < d) {
+                gradW[j] = gradW[j] + err * X[base + j];
+                j = j + 1;
+            }
+            gradB = gradB + err;
+            i = i + 1;
+        }
+        var step = 2.0 * lr / n;
+        var j2 = 0;
+        while (j2 < d) {
+            w[j2] = w[j2] - step * gradW[j2];
+            j2 = j2 + 1;
+        }
+        bias = bias - step * gradB;
+        epoch = epoch + 1;
+    }
+    // Final predictions for honest MSE / R2.
+    var preds = [];
+    var i2 = 0;
+    while (i2 < n) {
+        var p = bias;
+        var base2 = i2 * d;
+        var j3 = 0;
+        while (j3 < d) {
+            p = p + X[base2 + j3] * w[j3];
+            j3 = j3 + 1;
+        }
+        append(preds, p);
+        i2 = i2 + 1;
+    }
+    return {"weights": w, "bias": bias,
+            "mse": mse(preds, y), "r2": r2Score(preds, y)};
+}
