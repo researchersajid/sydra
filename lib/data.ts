@@ -16,6 +16,10 @@ export const heroDemos: Record<string, Demo> = {
   }
 };
 export const styleDemos: Record<string, Demo> = {
+  "native": {
+    "code": "data class Student { name; int score = 0; }\nfn grade(score) {\n    match score {\n        case 90..100 => return \"A\";\n        case 80..89 => return \"B\";\n        case _ => return \"keep learning\";\n    }\n}\nvar students = [Student(\"Rahim\", 92), Student(\"Karim\", 67)];\nprint(\"${students[0].name}: ${grade(students[0].score)}\");\nprint(\"Top: ${max([92, 67, 88])}\");\nprint(reverse(\"Sydra\"));",
+    "out": "Rahim: A\nTop: 92\nardyS"
+  },
   "python": {
     "code": "students = [\n    {\"name\": \"Rahim\", \"score\": 92},\n    {\"name\": \"Karim\", \"score\": 67},\n    {\"name\": \"Fatema\", \"score\": 88},\n    {\"name\": \"Nusrat\", \"score\": 45},\n]\npassed = [s[\"name\"] for s in students if s[\"score\"] >= 60]\ntop = max([s[\"score\"] for s in students])\nprint(\"Passed:\", passed)\nprint(\"Top score:\", top)",
     "out": "Passed: [Rahim, Karim, Fatema]\nTop score: 92"
@@ -27,6 +31,14 @@ export const styleDemos: Record<string, Demo> = {
   "dart": {
     "code": "class Student {\n    String name;\n    int score;\n    String grade() {\n        if (score >= 80) { return \"A\"; }\n        if (score >= 60) { return \"B\"; }\n        return \"C\";\n    }\n    String describe() {\n        var g = grade();\n        return \"${name}: ${score} (${g})\";\n    }\n}\nvar cls = [Student(\"Rahim\", 92), Student(\"Fatema\", 88), Student(\"Nusrat\", 45)];\nfor (var s in cls) {\n    print(s.describe());\n}\nString? nickname;\nif (nickname == null) {\n    print(\"Nickname: not set (null-safe)\");\n}",
     "out": "Rahim: 92 (A)\nFatema: 88 (A)\nNusrat: 45 (C)\nNickname: not set (null-safe)"
+  },
+  "rust": {
+    "code": "fn divide(a, b) {\n    if (b == 0) { return Err(\"divide by zero\"); }\n    return Ok(a / b);\n}\nprint(divide(10, 2).map(x => x + 1).unwrap());\nprint(divide(10, 0).unwrapOr(-1));\nprint(Some(5).andThen(x => Some(x * 2)).unwrap());\nprint(None_().unwrapOr(0));",
+    "out": "6\n-1\n10\n0"
+  },
+  "go": {
+    "code": "let ch = Channel(2);\nfn worker(n) {\n    ch.send(n * n);\n}\nlet t1 = spawn(worker, 3);\nlet t2 = spawn(worker, 4);\nprint(ch.recv() + ch.recv());\nawait t1;\nawait t2;\nprint(\"jobs done together\");",
+    "out": "25\njobs done together"
   }
 };
 export type Chapter = { id: string; title: string; body: string; code: string; out: string };
@@ -34,7 +46,7 @@ export const chapters: Chapter[] = [
   {
     "id": "intro",
     "title": "Introduction",
-    "body": "Sydra combines the familiar parts of Python, JavaScript and Dart in one small language. If you know any of the three, you can already read Sydra.",
+    "body": "Sydra takes the best idea of five languages — Python ease, JavaScript flow, Dart structure, Rust visible errors, Go work-at-the-same-time — in one short, human-level language. Know any one of the five? You can already read Sydra.",
     "code": "print(\"Hello, Sydra!\")",
     "out": "Hello, Sydra!"
   },
@@ -111,7 +123,7 @@ export const chapters: Chapter[] = [
   {
     "id": "classes",
     "title": "Classes & OOP",
-    "body": "Classes, fields, methods, extends for inheritance — Dart style. Multiple inheritance does not work yet (honest limit).",
+    "body": "Classes, fields, methods, extends for inheritance — Dart style, and multiple inheritance works: class Duck extends Flyer, Swimmer gets both parents' methods.",
     "code": "class Animal {\n    String name;\n    String speak() { return \"${name} makes a sound\"; }\n}\nclass Dog extends Animal {\n    String speak() { return \"${name} says woof\"; }\n}\nvar dog = Dog(\"Rex\");\nprint(dog.speak());",
     "out": "Rex says woof"
   },
@@ -123,8 +135,43 @@ export const chapters: Chapter[] = [
     "out": "caught: division by zero\nfinally always runs\ntwo"
   },
   {
+    "id": "human",
+    "title": "Human-Level Words",
+    "body": "Say the word, the job is done: reverse, average, upper, first, last, clamp, words, join. One word instead of a loop — less writing, more output. Works interpreted and compiled.",
+    "code": "print(reverse(\"Sydra\"));\nprint(average([92, 88]));\nprint(upper(\"sydra\"));\nprint(first([92, 88]));",
+    "out": "ardyS\n90\nSYDRA\n92"
+  },
+  {
+    "id": "rust-go",
+    "title": "Rust Safety, Go Teamwork",
+    "body": "Rust power: attempt turns a crash into Err you can see and handle; Ok/Some carry success. Go power: spawn starts a job now, Channel is a pipe between jobs. Honest limit: jobs share one core today — waiting overlaps, heavy maths does not speed up yet.",
+    "code": "var r = attempt(() => 10 / 0);\nprint(r);\nprint(Ok(5).unwrapOr(0));\nprint(None_().unwrapOr(-1));",
+    "out": "Err(division by zero)\n5\n-1"
+  },
+  {
+    "id": "async",
+    "title": "Async: Jobs at the Same Time",
+    "body": "Calling an async function starts the job now; await waits for its result. delay(ms) waits without blocking other jobs, so two 300 ms waits started together finish in about 300 ms, not 600. waitAll collects many results at once. Honest limit: jobs share one core today — waiting overlaps, heavy maths does not speed up yet. Interpreted mode only; compiled mode says so clearly.",
+    "code": "async fn load(name, ms) {\n    await delay(ms);\n    return name + \" ready\";\n}\nvar t1 = load(\"Book\", 300);\nvar t2 = load(\"Tutorial\", 300);\nprint(await t1);\nprint(await t2);",
+    "out": "Book ready\nTutorial ready"
+  },
+  {
+    "id": "packages",
+    "title": "Packages: sydra add",
+    "body": "Install a package with one short command — sydra add sydrapandas — then import it by its real name: import sydrapandas as pd. SydraPandas is tables, SydraNumPy is arrays, SydraJSON is JSON tools. They are also on PyPI: pip install sydrapandas or uv add sydrapandas. Built-in libraries (math, json, statistics and more) need no install at all.",
+    "code": "import sydrapandas as pd;\nvar df = pd.DataFrame({\"name\": [\"Rahim\", \"Fatema\"], \"score\": [92, 88]});\nprint(df[\"score\"].mean());",
+    "out": "90"
+  },
+  {
+    "id": "compiler",
+    "title": "Compiler: One Native File",
+    "body": "sydra compile program.syd turns your program into a standalone native executable — no Python needed to run it, small enough for modest devices. Human-level words work compiled too. Honest limits: async, spawn, Channel and Ok/Err are interpreted-only today; the compiler rejects them with a clear message instead of guessing. Compiled Sydra is fast in our benchmarks; interpreted Sydra is not faster than Python, and Rust is not beaten — no claim without a real test.",
+    "code": "print(reverse(\"Sydra\"));\nprint(average([92, 88]));",
+    "out": "ardyS\n90"
+  },
+  {
     "id": "styles",
-    "title": "Three Styles, One Language",
+    "title": "Five Powers, One Language",
     "body": "The same idea written Python-style, JavaScript-style and Dart-style — all valid Sydra.",
     "code": "# Python style\ndef greet(name):\n    return f\"Hello, {name}\"\nprint(greet(\"Python\"))\n\n// JavaScript style\nconst square = x => x * x;\nconsole.log(`Square: ${square(9)}`);\n\n// Dart style\nint cube(int x) => x * x * x;\nprint(\"Cube: ${cube(3)}\");",
     "out": "Hello, Python\nSquare: 81\nCube: 27"
