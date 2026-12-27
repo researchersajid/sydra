@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { btnGhost, btnGhostHero, btnPrimary, chip, chipOn, codeBlock, wrap } from "@/lib/ui";
-import { heroDemos, styleDemos } from "@/lib/data";
+import { frameworks, heroDemos, styleDemos } from "@/lib/data";
 import { downloadFor, useVisitorSystem } from "@/lib/os";
 import { chrome, useLang } from "@/lib/i18n";
 
@@ -112,6 +112,7 @@ export default function HomeClient() {
   const [mergeKey, setMergeKey] = useState("python");
   const [styleKey, setStyleKey] = useState("native");
   const [openCard, setOpenCard] = useState<string | null>(null);
+  const [openFw, setOpenFw] = useState<string | null>("sydradb");
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.native.code);
   const [styleOut, setStyleOut] = useState(styleDemos.native.out);
@@ -427,6 +428,50 @@ export default function HomeClient() {
           })}
         </div></motion.section>
 
+
+        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
+          <p className="max-w-[84ch] text-muted">{L("A database, a web framework, a CLI builder, data validation and a cache — written in pure Sydra, running interpreted and compiled. Honest status: these are in development for the next release, not in today's 0.1.0 download yet. Every example below is real code with real output.", "Database, web framework, CLI builder, data validation আর cache — pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: এগুলো পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই। নিচের প্রতিটি উদাহরণ আসল code, আসল output।")}</p>
+          <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
+          {frameworks.map((fw, idx) => {
+            const open = openFw === fw.id;
+            return (
+            <motion.div key={fw.id} className={`card icard rounded-[22px] p-7 max-[700px]:p-5${open ? " open" : ""}`}
+              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; e.currentTarget.style.setProperty("--mx", `${x * 100}%`); e.currentTarget.style.setProperty("--my", `${y * 100}%`); e.currentTarget.style.setProperty("--rx", `${(0.5 - y) * 7}deg`); e.currentTarget.style.setProperty("--ry", `${(x - 0.5) * 9}deg`); }}
+              onMouseLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}
+              initial={{ opacity: 0.9, y: 38, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-60px" }} transition={{ type: "spring", stiffness: 170, damping: 20, delay: idx * 0.09 }}>
+              <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center min-h-11 gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
+                aria-controls={`fw-${fw.id}`} onClick={() => setOpenFw(open ? null : fw.id)}>
+                <span className="cardicon flex-none" aria-hidden="true">{fw.icon}</span>
+                <span className="relative z-[1] flex-1">
+                  <span className="block text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{fw.name}</span>
+                  <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 font-mono text-[0.72rem] font-bold text-muted">v{fw.version} · {L("in development", "তৈরি হচ্ছে")}</span>
+                </span>
+                <span className="cardchev grid h-[30px] w-[30px] flex-none place-items-center rounded-full font-black transition duration-300" aria-hidden="true">+</span>
+              </button>
+              <p className="relative z-[1] mt-4 text-[0.95rem] leading-relaxed text-muted">{bn ? fw.descBn : fw.descEn}</p>
+              <AnimatePresence initial={false}>
+              {open ? (
+                <motion.div key="ex" id={`fw-${fw.id}`} className="relative z-[1] mt-4 overflow-hidden"
+                  initial={{ height: 0, opacity: 0.9 }} animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0.9 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
+                  <ul className="mt-1 mb-0 list-none space-y-1.5 p-0">
+                    {(bn ? fw.pointsBn : fw.pointsEn).map((pt) => (
+                      <li key={pt} className="flex gap-2 text-[0.92rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
+                    ))}
+                  </ul>
+                  <pre className="mt-4 mb-0 overflow-x-auto rounded-xl bg-obsidian px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{fw.code}</code></pre>
+                  <p className="mx-0.5 mt-2 mb-0 font-mono text-[0.86rem] whitespace-pre-line text-muted"><b className="text-[#4c7a06] dark:text-lime">▶</b> {fw.out}</p>
+                  <p className="mt-3 mb-0 text-[0.88rem] leading-relaxed text-muted">{bn ? fw.limitBn : fw.limitEn}</p>
+                </motion.div>
+              ) : <p className="relative z-[1] mt-5 text-[0.88rem] font-semibold text-[var(--accent)]">{L("See example", "উদাহরণ দেখুন")} <span aria-hidden="true">→</span></p>}
+              </AnimatePresence>
+            </motion.div>
+            );
+          })}
+          </div>
+          <p className="text-muted">{L("More detail on the", "আরও বিস্তারিত")} <Link href="/packages"><strong>{L("Packages page →", "Packages page-এ →")}</strong></Link></p>
+        </motion.section>
 
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="install"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Install Sydra properly", "Sydra ঠিকমতো ইনস্টল করুন")}</h2>
           <p className="max-w-[80ch] text-muted">{L("Linux: the standalone executable, no Python setup. Everyone else: the 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; running from source needs Python 3). Compiled programs need no Python at all.", "Linux: standalone executable, Python setup লাগবে না। বাকি সবার জন্য 258 KB source zip (engine, REPL, examples, SydraPandas/NumPy/JSON, Windows build scripts; source থেকে চালাতে Python 3 লাগবে)। Compiled program-এর জন্য Python একদমই লাগে না।")}</p>

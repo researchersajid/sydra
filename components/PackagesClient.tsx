@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { codeBlock, outBlock, page } from "@/lib/ui";
+import { frameworks } from "@/lib/data";
 
 // pub.dev-style package index for Sydra. Data mirrors the live registry
 // (public/registry/index.json); examples below were run with the real
@@ -242,6 +243,46 @@ export default function PackagesClient() {
           </p>
         )}
       </div>
+
+      <section className="mt-12" id="frameworks">
+        <h2 className="text-[1.9rem] leading-tight font-extrabold tracking-[-0.02em]">
+          {L("Frameworks in development", "তৈরি হচ্ছে এমন framework")} <span className="text-lime">.</span>
+        </h2>
+        <p className="mt-2 max-w-[84ch] leading-[1.75] text-muted">
+          {L(
+            "A database, web framework, CLI builder, validation and cache — pure Sydra, interpreted and compiled. Honest status: built and tested locally for the next release; they are not in today's 0.1.0 download, registry or PyPI yet, so there is no install command for them today. Examples and outputs below are real, run on the current engine.",
+            "Database, web framework, CLI builder, validation আর cache — pure Sydra, interpreted ও compiled। সৎ অবস্থা: পরের release-এর জন্য local-এ তৈরি ও test করা; আজকের 0.1.0 download, registry বা PyPI-তে এখনো নেই, তাই আজ এগুলোর install command নেই। নিচের উদাহরণ ও output আসল, বর্তমান engine-এ চালানো।",
+          )}
+        </p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {frameworks.map((fw) => (
+            <article key={fw.id} className="card icard rounded-[22px] p-6 max-[700px]:p-5">
+              <div className="relative z-[1] flex flex-wrap items-center gap-3">
+                <span className="cardicon flex-none" aria-hidden="true">{fw.icon}</span>
+                <h3 className="m-0 text-[1.45rem] leading-tight font-extrabold tracking-[-0.02em]">{fw.name}<span className="text-lime">.</span></h3>
+                <span className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[0.82rem] font-bold text-muted">
+                  {fw.id} · v{fw.version} · {L("in development", "তৈরি হচ্ছে")}
+                </span>
+              </div>
+              <p className="relative z-[1] mt-3 leading-[1.75] text-muted">{bn ? fw.descBn : fw.descEn}</p>
+              <ul className="relative z-[1] mt-3 mb-0 list-none space-y-1.5 p-0">
+                {(bn ? fw.pointsBn : fw.pointsEn).map((pt) => (
+                  <li key={pt} className="flex gap-2 text-[0.94rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
+                ))}
+              </ul>
+              <p className="relative z-[1] mt-4 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">
+                {L("Import (next release)", "Import (পরের release-এ)")}
+              </p>
+              <code className="relative z-[1] block overflow-x-auto rounded-xl bg-obsidian px-4 py-3 font-mono text-[0.95rem] whitespace-nowrap text-[#e9e5ff]">{fw.importLine}</code>
+              <p className="relative z-[1] mt-4 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">{L("Example", "উদাহরণ")}</p>
+              <pre className={`${codeBlock} relative z-[1]`}><code>{fw.code}</code></pre>
+              <p className="relative z-[1] mt-3 mb-1.5 text-[0.82rem] font-extrabold tracking-[0.1em] text-muted uppercase">{L("Output (verified)", "Output (verified)")}</p>
+              <pre className={`${outBlock} relative z-[1]`}><code>{fw.out}</code></pre>
+              <p className="relative z-[1] mt-3 mb-0 text-[0.9rem] leading-relaxed text-muted">{bn ? fw.limitBn : fw.limitEn}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <section className="mt-12 rounded-2xl border border-line bg-card p-6 max-[700px]:p-5">
         <h2 className="text-[1.7rem] leading-tight font-extrabold tracking-[-0.02em]">
