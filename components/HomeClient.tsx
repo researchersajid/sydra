@@ -65,6 +65,28 @@ function WhyIcon({ k }: { k: string }) {
   return <svg {...c}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>;
 }
 
+// Stroke icons for the framework showcase (no emoji).
+function FwIcon({ k }: { k: string }) {
+  const c = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+  if (k === "sydraweb") return <svg {...c}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>;
+  if (k === "sydracli") return <svg {...c}><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></svg>;
+  if (k === "sydravalidate") return <svg {...c}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>;
+  if (k === "sydracache") return <svg {...c}><path d="M13 2.5 4.5 13.5H11L9.8 21.5 18.5 10H12z"/></svg>;
+  return <svg {...c}><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/><path d="M5 11.5v6c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-6"/></svg>;
+}
+const fwAccents: Record<string, [string, string]> = {
+  sydradb: ["#7c3aed", "#38bdf8"], sydraweb: ["#0284c7", "#2dd4bf"],
+  sydracli: ["#d97706", "#e11d63"], sydravalidate: ["#65a30d", "#14b8a6"],
+  sydracache: ["#db2777", "#f59e0b"],
+};
+const fwRoles: Record<string, [string, string]> = {
+  sydradb: ["Store & search data", "তথ্য রাখা ও খোঁজা"],
+  sydraweb: ["Websites & APIs", "Website ও API"],
+  sydracli: ["Command-line tools", "Command tool"],
+  sydravalidate: ["Check form/API data", "Form/API data যাচাই"],
+  sydracache: ["Fast memory", "দ্রুত memory"],
+};
+
 type CardDetail = { more: string; points: string[]; link: string; linkLabel: string };
 const cardDetails: Record<string, CardDetail> = {
   memorise: { more: "Sydra has its own native style — short human words, a plain class, match — taught first, and it is the default. Coming from Python, JavaScript, Dart, Rust or Go, your familiar style works too: comprehensions, braces and arrows, typed declarations, Ok/Err visible errors, spawn/Channel teamwork. One coherent language underneath, whichever way you write it.", points: ["Sydra native style first — the default identity", "Python · JavaScript · Dart · Rust · Go styles all run", "Typed or untyped, decided variable by variable", "Readable from day one — no new ceremony to learn"], link: "/tutorial", linkLabel: "Start the tutorial" },
@@ -125,7 +147,7 @@ export default function HomeClient() {
   const [styleKey, setStyleKey] = useState("native");
   const [openCard, setOpenCard] = useState<string | null>("memorise");
   const reduceMotion = useReducedMotion();
-  const [openFw, setOpenFw] = useState<string | null>("sydradb");
+  const [openFw, setOpenFw] = useState<string>("sydradb");
   const [installTab, setInstallTab] = useState("linux");
   const [typed, setTyped] = useState(styleDemos.native.code);
   const [styleOut, setStyleOut] = useState(styleDemos.native.out);
@@ -509,47 +531,85 @@ export default function HomeClient() {
           </div>
         </motion.section>
 
-        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks"><h2 className="text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
-          <p className="max-w-[84ch] text-muted">{L("A database, a web framework, a CLI builder, data validation and a cache — written in pure Sydra, running interpreted and compiled. Honest status: these are in development for the next release, not in today's 0.1.0 download yet. Every example below is real code with real output.", "Database, web framework, CLI builder, data validation আর cache — pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: এগুলো পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই। নিচের প্রতিটি উদাহরণ আসল code, আসল output।")}</p>
-          <div className="my-[30px] grid grid-cols-3 gap-5 max-[1150px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
-          {frameworks.map((fw, idx) => {
-            const open = openFw === fw.id;
+        <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks">
+          <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("One language · five building blocks", "এক ভাষা · পাঁচটি building block")}</p>
+          <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks for real apps", "আসল app-এর জন্য framework")}</h2>
+          <p className="max-w-[84ch] text-muted">{L("Pick one on the left — the real code and its real output appear on the right. Written in pure Sydra, running interpreted and compiled. Honest status: in development for the next release, not in today's 0.1.0 download yet.", "বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output দেখা যাবে। Pure Sydra-তে লেখা, interpreted ও compiled দুইভাবেই চলে। সৎ অবস্থা: পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই।")}</p>
+          {(() => {
+            const fw = frameworks.find((f) => f.id === openFw) ?? frameworks[0];
+            const [accent, accent2] = fwAccents[fw.id];
             return (
-            <motion.div key={fw.id} className={`card icard rounded-[22px] p-7 max-[700px]:p-5${open ? " open" : ""}`}
-              onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; e.currentTarget.style.setProperty("--mx", `${x * 100}%`); e.currentTarget.style.setProperty("--my", `${y * 100}%`); e.currentTarget.style.setProperty("--rx", `${(0.5 - y) * 7}deg`); e.currentTarget.style.setProperty("--ry", `${(x - 0.5) * 9}deg`); }}
-              onMouseLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}
-              initial={{ opacity: 0.9, y: 38, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, margin: "-60px" }} transition={{ type: "spring", stiffness: 170, damping: 20, delay: idx * 0.09 }}>
-              <button type="button" className="relative z-[1] flex w-full cursor-pointer items-center min-h-11 gap-3.5 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-xl focus-visible:outline-3 focus-visible:outline-iris/60 focus-visible:outline-offset-4" aria-expanded={open}
-                aria-controls={`fw-${fw.id}`} onClick={() => setOpenFw(open ? null : fw.id)}>
-                <span className="cardicon flex-none" aria-hidden="true">{fw.icon}</span>
-                <span className="relative z-[1] flex-1">
-                  <span className="block text-[1.05rem] leading-snug font-semibold tracking-[-0.01em]">{fw.name}</span>
-                  <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 font-mono text-[0.72rem] font-bold text-muted">v{fw.version} · {L("in development", "তৈরি হচ্ছে")}</span>
-                </span>
-                <span className="cardchev grid h-[30px] w-[30px] flex-none place-items-center rounded-full font-black transition duration-300" aria-hidden="true">+</span>
-              </button>
-              <p className="relative z-[1] mt-4 text-[0.95rem] leading-relaxed text-muted">{bn ? fw.descBn : fw.descEn}</p>
-              <AnimatePresence initial={false}>
-              {open ? (
-                <motion.div key="ex" id={`fw-${fw.id}`} className="relative z-[1] mt-4 overflow-hidden"
-                  initial={{ height: 0, opacity: 0.9 }} animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0.9 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}>
-                  <ul className="mt-1 mb-0 list-none space-y-1.5 p-0">
-                    {(bn ? fw.pointsBn : fw.pointsEn).map((pt) => (
-                      <li key={pt} className="flex gap-2 text-[0.92rem] font-medium"><span className="font-black text-[var(--accent)]" aria-hidden="true">✓</span>{pt}</li>
-                    ))}
-                  </ul>
-                  <pre className="mt-4 mb-0 overflow-x-auto rounded-xl bg-obsidian px-4 py-3.5 font-mono text-[0.86rem] leading-[1.55] text-[#e9e5ff]"><code>{fw.code}</code></pre>
-                  <p className="mx-0.5 mt-2 mb-0 font-mono text-[0.86rem] whitespace-pre-line text-muted"><b className="text-[#4c7a06] dark:text-lime">▶</b> {fw.out}</p>
-                  <p className="mt-3 mb-0 text-[0.88rem] leading-relaxed text-muted">{bn ? fw.limitBn : fw.limitEn}</p>
-                </motion.div>
-              ) : <p className="relative z-[1] mt-5 text-[0.88rem] font-semibold text-[var(--accent)]">{L("See example", "উদাহরণ দেখুন")} <span aria-hidden="true">→</span></p>}
+          <div className="fw-stage" style={{ "--accent": accent, "--accent2": accent2 } as React.CSSProperties}>
+            <div className="fw-glow" aria-hidden="true" />
+            <div className="fw-rail" role="tablist" aria-label={L("Frameworks", "Framework সমূহ")}>
+              {frameworks.map((f, idx) => {
+                const on = f.id === fw.id;
+                const [a] = fwAccents[f.id];
+                return (
+                <button key={f.id} type="button" role="tab" id={`fwtab-${f.id}`} aria-selected={on} aria-controls="fw-panel"
+                  className={`fw-item${on ? " on" : ""}`} style={{ "--accent": a } as React.CSSProperties}
+                  onClick={() => setOpenFw(f.id)} onMouseEnter={() => { if (window.matchMedia("(hover:hover)").matches) setOpenFw(f.id); }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                    e.preventDefault();
+                    const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+                    const next = frameworks[(idx + dir + frameworks.length) % frameworks.length];
+                    setOpenFw(next.id);
+                    document.getElementById(`fwtab-${next.id}`)?.focus();
+                  }}>
+                  {on && <motion.span layoutId="fw-pill" className="fw-pill" transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }} aria-hidden="true" />}
+                  <span className="fw-item-icon" aria-hidden="true"><FwIcon k={f.id} /></span>
+                  <span className="fw-item-text">
+                    <span className="fw-item-name">{f.name} <em>v{f.version}</em></span>
+                    <span className="fw-item-role">{bn ? fwRoles[f.id][1] : fwRoles[f.id][0]}</span>
+                  </span>
+                  <span className="fw-item-arrow" aria-hidden="true">→</span>
+                </button>
+                );
+              })}
+              <p className="fw-rail-note">{L("All five: pure Sydra · interpreted + compiled · in development", "পাঁচটিই: pure Sydra · interpreted + compiled · তৈরি হচ্ছে")}</p>
+            </div>
+            <div className="fw-panel" role="tabpanel" id="fw-panel" aria-labelledby={`fwtab-${fw.id}`}>
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={fw.id}
+                initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.992 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.996 }}
+                transition={{ duration: 0.28, ease: [0.22, 0.9, 0.28, 1] }}>
+                <div className="flex flex-wrap items-start gap-4">
+                  <span className="fw-panel-icon" aria-hidden="true"><FwIcon k={fw.id} /></span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="m-0 text-[1.55rem] leading-tight font-bold tracking-[-0.02em]">{fw.name}
+                      <span className="fw-badge">v{fw.version} · {L("in development", "তৈরি হচ্ছে")}</span></h3>
+                    <p className="mt-1.5 mb-0 max-w-[62ch] leading-relaxed text-muted">{bn ? fw.descBn : fw.descEn}</p>
+                  </div>
+                  <code className="fw-import">{fw.importLine}</code>
+                </div>
+                <ul className="mt-5 mb-0 grid list-none gap-2 p-0 sm:grid-cols-3">
+                  {(bn ? fw.pointsBn : fw.pointsEn).map((pt, i) => (
+                    <motion.li key={pt} className="fw-point"
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.06 + i * 0.06, duration: 0.3 }}>
+                      <span aria-hidden="true">✓</span>{pt}
+                    </motion.li>
+                  ))}
+                </ul>
+                <div className="fw-window">
+                  <div className="fw-window-head">
+                    <i className="bg-[#ff5f57]" /><i className="bg-[#febc2e]" /><i className="bg-[#28c840]" />
+                    <span className="ml-1 font-bold text-[#e9e5ff]">{fw.id}.syd</span>
+                    <span className="ml-auto text-lime">{L("real code · real output", "আসল code · আসল output")}</span>
+                  </div>
+                  <pre className="fw-code"><code>{fw.code}</code></pre>
+                  <div className="fw-out"><span className="fw-out-label">{L("OUTPUT", "OUTPUT")}</span><pre>{fw.out}</pre></div>
+                </div>
+                <p className="fw-limit">{bn ? fw.limitBn : fw.limitEn}</p>
+              </motion.div>
               </AnimatePresence>
-            </motion.div>
-            );
-          })}
+            </div>
           </div>
+            );
+          })()}
           <p className="text-muted">{L("More detail on the", "আরও বিস্তারিত")} <Link href="/packages"><strong>{L("Packages page →", "Packages page-এ →")}</strong></Link></p>
         </motion.section>
 
