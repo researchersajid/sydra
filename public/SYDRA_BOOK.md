@@ -1,6 +1,14 @@
 # Sydra প্রোগ্রামিং ভাষা — সম্পূর্ণ বই
 
-### Python + Dart + JavaScript-এর সেরা অংশ নিয়ে তৈরি একটি standard ভাষা
+### Python + Dart + JavaScript + Rust + Go-এর পরিচিত ধারণা নিয়ে তৈরি একটি ভাষা
+
+**সংস্করণ: Sydra v0.2.0** (২৯ ডিসেম্বর ২০২৬) — যাচাই: `sydra --version` দিলে `Sydra 0.2.0` দেখাবে।
+
+> **কোন স্টাইল আগে শিখবে?** Sydra-র নিজের native স্টাইলটাই মূল স্টাইল —
+> এই বইয়ে সেটাই আগে ও প্রধানভাবে শেখানো হয়েছে। Python/JavaScript/Dart/
+> Rust/Go স্টাইল হলো বাড়তি সুবিধা: ওই ভাষা জানা থাকলে পরিচিতভাবে লিখতে
+> পারবে, এমনকি এক ফাইলে মিশিয়েও (পরিশিষ্ট: v0.2.0)। নতুনদের native
+> স্টাইল দিয়েই শুরু করা ভালো।
 
 **স্রষ্টা:** Md. Sajedur Rahman (দিনাজপুর, বাংলাদেশ), ২০২৬
 **ভাষার ফাইল এক্সটেনশন:** `.syd`
@@ -40,6 +48,7 @@
 24. [সীমাবদ্ধতা ও Roadmap](#অধ্যায়-২৪-সীমাবদ্ধতা-ও-roadmap)
 25. [Changelog](#অধ্যায়-২৫-changelog)
 26. [পরিশিষ্ট: Built-in ফাংশনের তালিকা ও ব্যাকরণ সারসংক্ষেপ](#পরিশিষ্ট)
+27. [পরিশিষ্ট: v0.2.0 — পাঁচ স্টাইল, async/spawn, Ok/Err, generator, match, freeze](#পরিশিষ্ট-v020-২৯-ডিসেম্বর-২০২৬)
 
 ---
 
@@ -54,12 +63,20 @@ Sydra একটি programming language — এমন একটি ভাষা 
 ২০২৬ সালের ডিসেম্বরে যাচাই করে দেখা গেছে, এই নামে আগে কোনো programming
 language ছিল না।
 
-Sydra তিনটি বিখ্যাত ভাষার সেরা অংশগুলোকে এক জায়গায়, সুশৃঙ্খলভাবে
-(perfectly organized) সাজিয়েছে:
+Sydra-র নিজের native স্টাইল আছে — সেটাই ভাষার পরিচয় ও এই বইয়ের মূল
+স্টাইল। পাশাপাশি পাঁচটি বিখ্যাত ভাষার পরিচিত লেখার ধরনও Sydra বোঝে,
+যাতে ওই ভাষা জানা মানুষকে নতুন করে সব শিখতে না হয়:
 
-- **Python** — সহজ, পড়তে আরাম, AI/data science-এর রাজা
+- **Python** — সহজ, পড়তে আরাম, AI/data science-এর রাজা (`def`, comprehension)
 - **Dart** — Google-এর ভাষা (Flutter-এর ভাষা), পরিষ্কার typed syntax, null safety
-- **JavaScript** — ওয়েবের ভাষা, `var`/`let`/`const`, template string
+- **JavaScript** — ওয়েবের ভাষা, `var`/`let`/`const`, arrow function, template string
+- **Rust** — `Ok`/`Err` দিয়ে ভুল সামলানো, `match`, `.len()` জাতীয় method
+- **Go** — `spawn` + `Channel` দিয়ে একসঙ্গে কাজ, `append` নতুন list ফেরত দেয়
+
+সৎ কথা: পরিচিত স্টাইলে লেখা যায় মানেই Sydra ওই ভাষাগুলোর চেয়ে ভালো —
+এমন দাবি করা হচ্ছে না। ওদের ecosystem অনেক বড়। Sydra-র সুবিধা হলো
+শেখার খরচ কম: পরিচিত কোড, এক ফাইলে মেশানো যায়, শেষে একটাই native
+binary হয় যা Python ছাড়া চলে (বিস্তারিত পরিশিষ্ট: v0.2.0)।
 
 ### ১.২ প্রতিটি design সিদ্ধান্ত: কোথা থেকে এলো, কেন এলো
 
@@ -82,6 +99,10 @@ Sydra তিনটি বিখ্যাত ভাষার সেরা অং�
 | Template string | JavaScript | `print("Hello ${name}")` | string জোড়া দেওয়ার ঝামেলা নেই |
 | Case-insensitive type | **Sydra-র নিজের** | `string`, `String`, `STRING` — সব চলে | type-এর বড়-ছোট হাতের অক্ষর নিয়ে ভুল হবে না |
 | Optional type | **Sydra-র নিজের দর্শন** | typed / `var` / bare — তিনটাই চলে | তুমি যেভাবে স্বস্তি পাও, সেভাবেই লেখো |
+| Plain class | **Sydra native** | `class Student { name; age; }` | শুধু field লিখলেই constructor, সমান-যাচাই, সুন্দর print; `data class` optional |
+| `Ok`/`Err` + `?` | Rust | `return Ok(a / b);` | ভুল লুকিয়ে না রেখে মান হিসেবে ফেরত দেওয়া |
+| `spawn` + `Channel` | Go | `spawn(work, ch, 7); ch.recv();` | একসঙ্গে কাজ চালিয়ে channel দিয়ে ফল নেওয়া |
+| `match` | Rust | `match score { 85 => "B", _ => "onno" }` | মান অনুযায়ী পথ বাছাই, patternসহ |
 
 ### ১.৩ মূল দর্শন: Flexible — জোর করে কিছু চাপানো নয়
 
@@ -114,7 +135,7 @@ BUBT
 
 কেন এই flexibility? কারণ শিক্ষানবিশের জন্য type বাধ্যতামূলক করা কঠিন,
 আবার বড় প্রজেক্টে type লিখলে কোড নিরাপদ ও পড়তে সহজ হয়। Sydra বলে:
-**"তুমি সিদ্ধান্ত নাও।"** একই প্রোগ্রামে তিন style মিশিয়েও লেখা যায়।
+**"তুমি সিদ্ধান্ত নাও।"** একই প্রোগ্রামে পাঁচ style মিশিয়েও লেখা যায় (পরিশিষ্ট: v0.2.0)।
 
 ### ১.৪ দুটি গুরুত্বপূর্ণ নিয়ম
 
@@ -147,6 +168,37 @@ Onno Keu
 - **Native executable:** compiler দিয়ে `.exe` বানানো যায়, যা Python ছাড়াই চলে
   (অধ্যায় ১৮)
 - **নিরাপদে অপরিচিত কোড চালানো:** safe mode (অধ্যায় ১৭)
+- **পাঁচ স্টাইল এক ফাইলে:** Python/JS/Dart/Rust/Go পরিচিত অর্থসহ মিশিয়ে
+  লিখে একটাই native binary (পরিশিষ্ট: v0.2.0)। তবে mobile app, realtime
+  game বা nano-device-এ Sydra এখনো প্রমাণিত নয় — দিক ঠিক আছে, প্রমাণ বাকি।
+
+---
+
+### ১.৬ সবচেয়ে কম টাইপিং: native Sydra সবার আগে
+
+Native Sydra-র একটাই নিয়ম: **একই কাজ, Python-এর চেয়ে কম অক্ষর** —
+নাহলে Sydra-তে লেখার কারণ থাকে না। পাঁচটা পরিচিত স্টাইল থাকবে,
+কিন্তু native-ই সবচেয়ে ছোট: `say` print করে, `keep`/`each` list
+filter/map করে, `safe(fn, fallback)` একটা মানের জন্য try/except-এর
+বদলি, `read`/`write` ফাইল, `json(v)` encode/decode দুটোই,
+`serve(port, handler)` সার্ভার।
+
+```sydra
+say("Hello, Sajid!")
+xs = [80, 95, 60, 70]
+say(keep(xs, x => x >= 70))
+say(each(xs, x => x * 2))
+say(safe(() => int("x"), -1))
+class Student { name; score; }
+say(Student("Sajid", 92))
+```
+
+১৫টা সাধারণ কাজে মাপা হয়েছে (idiomatic code, অক্ষর গোনা,
+Sydra interpreted + compiled চালিয়ে যাচাই): মোট Sydra 533 অক্ষর,
+Python 933, JavaScript 894, Dart 1242, Rust 1188, Go 1602 —
+১৫টার প্রতিটিতেই native Sydra Python-এর চেয়ে কম টাইপিং।
+সৎ সীমা: এটা ১৫টা সাধারণ কাজ, সব প্রোগ্রাম নয়; Python-এর
+ecosystem এখনো অনেক বড়।
 
 ---
 
@@ -164,7 +216,13 @@ front-end (`sydra.py`) Python দিয়ে লেখা। আর **compile**
 2. `windows/` ফোল্ডারে তৈরি `.exe` দেওয়াই আছে — কিছু ইনস্টল না করেই চালানো যায়।
 
 ভবিষ্যতে standalone `sydra.exe` (Python ছাড়াই চলবে এমন একক ফাইল) বানানো
-roadmap-এ আছে (অধ্যায় ২৪)। এখনো সেটা তৈরি হয়নি — এটা লুকানোর কিছু নেই।
+roadmap-এ আছে (অধ্যায় ২৪)। এখনো সেটা তৈরি হয়নি — অর্থাৎ Sydra এখনো
+**self-hosted নয়**: native binary *বানাতে* Python লাগে, কিন্তু তৈরি
+binary *চালাতে* Python লাগে না।
+
+v0.2.0-এর আরও দুটি সৎ নোট: Windows installer এখনো **unsigned**, তাই
+SmartScreen সতর্কবার্তা দেখাতে পারে; আর আসল Windows laptop-এ v0.2.0-এর
+গতি এখনো মাপা হয়নি। macOS-ও আসল Mac-এ পরীক্ষা করা হয়নি।
 
 ### ২.২ Windows
 
@@ -208,6 +266,9 @@ python3 sydra.py run program.syd
 ```
 
 ### ২.৪ macOS
+
+> সৎ নোট: macOS আসল Mac-এ এখনো পরীক্ষা করা হয়নি (v0.2.0)। নিচের ধাপ
+> সাধারণ নিয়ম অনুযায়ী; সমস্যা হলে সেটা জানা সীমার মধ্যেই পড়ে।
 
 ```bash
 python3 --version              # না থাকলে python.org থেকে বা: brew install python
@@ -740,7 +801,7 @@ Dinajpur
 ### ৫.৮ মান বদলানো (Reassignment)
 
 ```sydra
-int score = 50;
+double score = 50;
 print(score);
 score = 75;
 print(score);
@@ -904,7 +965,7 @@ true
 ### ৬.৫ Compound assignment ও `i++` / `i--`
 
 ```sydra
-int score = 50;
+double score = 50;
 score += 10;
 print(score);
 score -= 5;
@@ -1449,8 +1510,8 @@ data esheche
 ```
 
 `await` মানে "ফল আসা পর্যন্ত অপেক্ষা করো, তারপর মানটা দাও"।
-Compiled mode-এ async/await এখনো নেই — compile করতে গেলে পরিষ্কার error
-আসবে: `async function 'fetchData' is not supported in compiled mode`।
+v0.2.0-তে async/await compiled mode-এও চলে। একসঙ্গে অনেক কাজের জন্য
+`spawn`/`Channel`-ও আছে — পরিশিষ্ট: v0.2.0 দেখো।
 
 ---
 
@@ -1529,9 +1590,9 @@ print(c.value());
 Method-এর ভেতরে field-এ assignment করলে (`n = n + 1`) সেটা object-এ
 স্থায়ীভাবে থেকে যায়।
 
-> **সীমাবদ্ধতা (সৎ নোট):** বাইরে থেকে সরাসরি `c.n = 10;` লেখা এখনো চলে না —
-> syntax error হবে। Field বদলাতে method ব্যবহার করো (উপরের মতো), অথবা
-> object নতুন করে বানাও। এটা roadmap-এ ঠিক করার তালিকায় আছে।
+> v0.2.0-তে বাইরে থেকে সরাসরি `c.n = 10;` লিখেও field বদলানো যায়
+> (চালিয়ে যাচাই করা)। তবু বড় প্রোগ্রামে method দিয়ে বদলানোই পরিষ্কার
+> অভ্যাস — নিয়মটা এক জায়গায় থাকে।
 
 ### ১০.৪ Inheritance — extends
 
@@ -2116,7 +2177,7 @@ print(m.sqrt(25));
 ### ১৬.২ NumPy — AI/data-র ভিত্তি
 
 ```sydra
-import numpy as np;
+import sydranumpy as np;
 print(np.mean(np.array([1, 2, 3, 4])));
 ```
 
@@ -2126,10 +2187,10 @@ print(np.mean(np.array([1, 2, 3, 4])));
 2.5
 ```
 
-(NumPy ইনস্টল থাকতে হবে: `pip install numpy`।) একইভাবে PyTorch,
-TensorFlow, pandas — Python-এ যা আছে, Sydra থেকে সবই ডাকা যায়।
-অর্থাৎ **Python যা পারে, Sydra-ও তা পারে** — শুধু syntax-টা আরও পরিষ্কার
-ও standard।
+(SydraNumPy হলো Sydra-র নিজের package — NumPy-র ছোট subset, পুরো NumPy নয়।)
+Python library ডাকার bridge interpreted mode-এ কিছু ক্ষেত্রে কাজ করে,
+কিন্তু **Python যা পারে সব Sydra পারে — এমন দাবি সত্য নয়**; package-গুলো
+subset, সীমা অধ্যায় ২৪-এ লেখা আছে।
 
 ### ১৬.৩ Import-এর সীমা
 
@@ -2137,7 +2198,7 @@ TensorFlow, pandas — Python-এ যা আছে, Sydra থেকে সবই
   warning দিয়ে বাদ যায় (অধ্যায় ১৮) — compiled `.exe`-তে Python থাকে না,
   তাই Python library-ও থাকতে পারে না।
 - Safe mode-এ শুধু allowlist-এর module import করা যায় (অধ্যায় ১৭)।
-- Module-এর নাম একটাই শব্দ হতে হয় (`import numpy as np;` ঠিক আছে;
+- Module-এর নাম একটাই শব্দ হতে হয় (`import sydranumpy as np;` ঠিক আছে;
   `import os.path` জাতীয় dotted import এখনো নেই)।
 
 ---
@@ -2251,10 +2312,11 @@ Sydra একই প্রোগ্রাম দুইভাবে চালা�
 | কী হয় | `sydra.py` লাইন ধরে ধরে প্রোগ্রাম চালায় | প্রোগ্রাম C-তে রূপান্তরিত হয়ে native machine code হয় |
 | চালাতে Python লাগে? | হ্যাঁ | **না** — তৈরি `.exe` একাই চলে |
 | Python import (NumPy ইত্যাদি) | ✅ চলে | ❌ warning দিয়ে বাদ |
-| async/await, server() | ✅ চলে | ❌ error |
-| Type/null-safety check | ✅ ঘোষণায় যাচাই হয় | ❌ যাচাই হয় না (dynamic) |
+| async/await, `spawn`/`Channel` | ✅ চলে | ✅ চলে (v0.2.0) |
+| server() | ✅ চলে | ❌ error |
+| Type check | ✅ যাচাই হয় (যেমন `List<int>`-এ ভুল মান) | ✅ ঘোষণায় যাচাই হয়; পরে `append` দিয়ে ভুল মান ঢোকালে এখনো ধরা পড়ে না |
 | গতি | Python-এর গতির কাছাকাছি | **অনেক দ্রুত** (অধ্যায় ১৯) |
-| Nested function | ✅ চলে | ❌ error |
+| Nested function / closure | ✅ চলে | ✅ চলে (v0.2.0) |
 | বড় পূর্ণসংখ্যা | ✅ Python big integer | 64-bit, overflow-এ wrap করে |
 
 **কোনটা কখন?** শেখা, পরীক্ষা, AI/import/server-এর কাজে interpreter।
@@ -2283,10 +2345,13 @@ python sydra.py compile hello.syd
 Hello Sajid, boyos 26
 ```
 
-ভেতরে যা ঘটে: Sydra প্রোগ্রামকে C কোডে রূপান্তর করে (`hello.exe.c` ফাইল
-তৈরি হয় — চাইলে খুলে দেখতে পারো!), তারপর gcc/zig সেই C-কে machine code-এ
-compile করে। এই কারণেই compiled প্রোগ্রাম এত দ্রুত — সেটা সত্যিকারের
-native প্রোগ্রাম।
+ভেতরে যা ঘটে: v0.2.0-তে default compiler LLVM পথ ব্যবহার করে, পাশে বড়
+C file থাকে না। `--direct-ir` পথে C ছাড়াই সরাসরি LLVM IR হয়, তবে সেটা
+একটি **subset** — সংখ্যা, লেখা, list, map, class, tuple চলে; এর বাইরের
+কিছু দিলে ভুল ফল না দিয়ে পরিষ্কার compile-limit error আসে। সব feature-এর
+জন্য default compiler-ই ব্যবহার করো। তৈরি binary সত্যিকারের native
+প্রোগ্রাম, Python ছাড়া চলে; কিন্তু binary *বানাতে* এখনো Python লাগে
+(compiler Python-এ লেখা, Sydra self-hosted নয়)।
 
 নিজের পছন্দের নাম দিতে: `python sydra.py compile hello.syd -o myapp`
 Linux/macOS থেকে Windows `.exe` বানাতে (zig লাগবে):
@@ -2338,11 +2403,15 @@ BUBT
 - **Import বাদ যায় warningসহ:** `import math;` compile করলে warning আসবে
   `warning: import 'math' skipped in compiled mode...` এবং সেই module ব্যবহার
   করা statement গুলো বাদ যাবে। প্রোগ্রামের বাকি অংশ ঠিকঠাক compile হবে।
-- **async/await ও server() নেই** — compile-time error পাবে।
-- **Type check নেই** — `int age = "26";` compiled mode-এ চলবে এবং `26`
-  ছাপাবে, কারণ মান dynamic। Type তখন শুধু documentation।
-- **Nested function/class নেই** — compile-time error।
-- **Dict key string literal হতে হবে** — variable key চলবে না।
+- **server() নেই** compiled mode-এ। তবে async/await, `spawn`/`Channel`,
+  `Ok`/`Err` + `?`, generator (`yield`), `match`, `Object.freeze` —
+  এগুলো v0.2.0-তে compiled mode-এও চলে (পরিশিষ্টে চালিয়ে দেখানো হয়েছে)।
+- **Dict key compiled mode-এ string-ই হতে হবে:** interpreter-এ
+  `{1: "one"}` চলে, কিন্তু compiled mode-এ পরিষ্কার error আসে —
+  `dict key must be a string in compiled mode`। Compile করার পরিকল্পনা
+  থাকলে string key ব্যবহার করো। এই সীমা ঠিক করা পরের কাজের তালিকায়।
+- **Direct-IR subset:** `--direct-ir` শুধু সংখ্যা/লেখা/list/map/class/
+  tuple সামলায়; বাইরে গেলে পরিষ্কার error, ভুল output কখনো না।
 - **64-bit integer** — `9223372036854775807 + 1` compiled mode-এ wrap করে
   `-9223372036854775808` হবে; interpreter-এ সঠিক বড় সংখ্যা `9223372036854775808`
   আসবে (Python big integer)।
@@ -2427,6 +2496,13 @@ Benchmark একটি নির্দিষ্ট মেশিনে, নির
 আলাদা হবে। Interpreter mode Python-এর গতির কাছাকাছি — গতির সুবিধা
 compiled mode-এর। আর NumPy-র মতো optimized library ব্যবহার করলে Python
 অনেক কাজে অত্যন্ত দ্রুত — সেখানে Sydra import দিয়ে একই library-ই ব্যবহার করে।
+
+**Rust-এর সঙ্গে তুলনা (v0.2.0, সৎভাবে):** shared-CPU Linux VM-এ 8-sector
+suite-এ (startupসহ) default compiled Sydra Rust `-O`-এর এগিয়ে ছিল
+**7/8 sector-এ**; **string building-এ সাধারণত Sydra হারে** (run-to-run
+noise-এ মাঝে মাঝে উল্টেও যায়, তাই string-জয়ের দাবি করা হয় না)। এটা
+সাধারণভাবে "Rust-এর চেয়ে দ্রুত" — এমন দাবি নয়। আসল Windows laptop-এ
+v0.2.0-এর গতি এখনো মাপা হয়নি, সেটাই আসল পরীক্ষা।
 
 ---
 
@@ -2585,7 +2661,7 @@ Sydra error: division by zero
    কোড মানুষের পড়ার জন্য, কম্পিউটার যেকোনো নামই বোঝে।
 2. **বড় প্রজেক্টে type লেখো:** `int age`, `String name` — ভুল আগেভাগে
    ধরা পড়ে, কোড পড়তে সহজ হয়। ছোট script-এ bare style ঠিক আছে।
-3. **এক style-এ স্থির থাকো:** এক প্রোগ্রামে এলোমেলো তিন style মেশালে
+3. **এক style-এ স্থির থাকো:** এক প্রোগ্রামে এলোমেলো পাঁচ style মেশালে
    পড়তে কষ্ট হয়। দলের নিয়ম ঠিক করে নাও।
 4. **Function ছোট রাখো:** এক function এক কাজ। বড় হলে ভাগ করো।
 5. **Template string ব্যবহার করো:** `"Hello " + name + "!"`-এর চেয়ে
@@ -2608,15 +2684,17 @@ Sydra error: division by zero
 
 ## অধ্যায় ২৩: FAQ
 
-**প্রশ্ন: Sydra শিখতে আগে Python/Dart/JavaScript জানতে হবে?**
+**প্রশ্ন: Sydra শিখতে আগে Python/Dart/JavaScript/Rust/Go জানতে হবে?**
 না। Sydra নিজেই শেখা যায় — এই বই শুরু থেকে শেখায়। তবে ওই ভাষাগুলোর
 যেকোনো একটি জানা থাকলে Sydra খুব পরিচিত লাগবে, কারণ প্রতিটি ধারণাই
 সেখান থেকে নেওয়া।
 
 **প্রশ্ন: Sydra কি Python-এর চেয়ে দ্রুত?**
-Compiled mode-এ হ্যাঁ — 12টি benchmark category-র সবকটিতে জিতেছে,
-সামগ্রিকভাবে প্রায় 5.6 গুণ দ্রুত (অধ্যায় ১৯)। Interpreter mode Python-এর
-গতির কাছাকাছি।
+ওই নির্দিষ্ট benchmark-এ compiled mode 12টি category-র সবকটিতে জিতেছিল,
+সামগ্রিকভাবে প্রায় 5.6 গুণ (অধ্যায় ১৯) — মেশিন ও কাজ বদলালে সংখ্যা বদলাবে।
+Interpreter mode Python-এর গতির কাছাকাছি। Rust-এর সঙ্গে: 8 sector-এর
+7টিতে এগিয়ে, string building-এ সাধারণত পিছিয়ে — সাধারণ "Rust-এর চেয়ে
+দ্রুত" দাবি করা হয় না। Windows laptop-এ v0.2.0 মাপা বাকি।
 
 **প্রশ্ন: Python ছাড়া Sydra চলবে?**
 Compile করা `.exe` চলবে Python ছাড়াই, যেকোনো Windows PC-তে। কিন্তু
@@ -2648,8 +2726,9 @@ interpreter mode-এ `import` দিয়ে NumPy/PyTorch/TensorFlow সবই
 হ্যাঁ, MIT লাইসেন্স — ব্যবহার, বদলানো, বিতরণ সব ফ্রি।
 
 **প্রশ্ন: মোবাইল অ্যাপ বানানো যাবে?**
-এখনো সরাসরি নয়। Sydra Dart-এর syntax নিয়েছে, কিন্তু Flutter-এর মতো
-framework এখনো নেই। এটা ভবিষ্যতের স্বপ্নের তালিকায় আছে।
+এখনো প্রমাণিত নয়। Mobile, realtime game আর nano-device-এ Sydra চলার
+দিক ঠিক আছে, কিন্তু v0.2.0-তে সেটা পরীক্ষা করে প্রমাণ করা হয়নি। Flutter-এর
+মতো mobile framework-ও এখনো নেই।
 
 **প্রশ্ন: Error পেলে কী করবো?**
 অধ্যায় ২১ দেখো — বার্তা পড়ো, ছোট করে পরীক্ষা করো, `print()` দিয়ে মান দেখো।
@@ -2658,59 +2737,83 @@ framework এখনো নেই। এটা ভবিষ্যতের স্
 
 ## অধ্যায় ২৪: সীমাবদ্ধতা ও Roadmap
 
-সৎ ভাষা তার সীমা লুকায় না। বর্তমান Sydra-র জানা সীমাবদ্ধতা:
+সৎ ভাষা তার সীমা লুকায় না। নিচের তালিকা **v0.2.0**-এর জানা সীমা —
+repository-র `docs/KNOWN_LIMITATIONS.md`-এর সঙ্গে মিলিয়ে লেখা। Sydra
+এখন মোটামুটি **~86%** সম্পূর্ণ — পাঁচ ভাষার মৌলিক feature-এর একটি
+মোটামুটি 120-feature তালিকার হিসেবে। এটা একটি অনুমান, কোনো standard
+নয়, আর 100% তো নয়ই।
 
-### ২৪.১ ভাষার সীমাবদ্ধতা
+### ২৪.১ জানা সীমাবদ্ধতা (v0.2.0)
 
-- `const`-এর অপরিবর্তনীয়তা এখনো enforce হয় না।
-- Type check শুধু ঘোষণার সময়, শুধু interpreter-এ; parameter/return type
-  ও reassignment যাচাই হয় না; compiled mode-এ type check নেই।
-- `implements` শুধু syntax; interface যাচাই হয় না।
-- বাইরে থেকে field assignment (`p.age = 27;`) চলে না — method লাগে।
-- Template string-এ শুধু `${variable}`, হিসাব (`${x + 1}`) চলে না।
-- `i++`/`i--` শুধু statement হিসেবে; expression-এ চলে না।
-- String শুধু double quote-এ; single quote চলে না।
-- Dotted import (`import os.path`) নেই; module-এর নাম এক শব্দ।
-- Class-এ আলাদা constructor, static method, getter/setter নেই;
-  field-এর প্রাথমিক মান class-এর ভেতরে দেওয়া যায় না।
-- Exception handling (`try/catch`) নেই — error হলে প্রোগ্রাম থেমে যায়।
-- List/dict-এর জন্য `for-in` ছাড়া আলাদা method (sort, map, filter) নেই;
-  প্রয়োজনে import ব্যবহার করতে হয়।
+1. **Compiled dict key শুধু string:** interpreter-এ `{1: "one"}` চলে
+   (int/bool/float/null key-ও), কিন্তু compiled mode-এ পরিষ্কার error:
+   `dict key must be a string in compiled mode`। Compile করলে string
+   key ব্যবহার করো। ঠিক করা পরের কাজের তালিকায়।
+2. **String building-এ সাধারণত Rust-এর কাছে হারে:** shared-CPU Linux
+   VM-এর 8-sector suite-এ default compiled Sydra Rust `-O`-এর এগিয়ে
+   7/8 sector-এ; string building-টাই সাধারণ হার। সাধারণ "Rust-এর চেয়ে
+   দ্রুত" দাবি করা হয় না।
+3. **Native binary বানাতে Python লাগে:** compiler Python-এ লেখা, Sydra
+   এখনো self-hosted নয়। তৈরি binary নিজে Python ছাড়া চলে।
+4. **Windows গতি মাপা হয়নি, installer unsigned:** আসল Windows
+   laptop-এ v0.2.0-এর গতি এখনো মাপা হয়নি; unsigned installer-এ
+   SmartScreen সতর্কবার্তা দেখাতে পারে। **macOS** আসল Mac-এ পরীক্ষা হয়নি।
+5. **Packageগুলো ছোট subset:** SydraPandas/SydraNumPy আসল pandas/NumPy-র
+   ছোট অংশ মাত্র, পূর্ণ বিকল্প নয়। Framework ঠিক **দুটি** — SydraWeb ও
+   SydraCLI; বাকি **দশটি** published library হলো package। যেখানে বলা
+   আছে সেখানে memory-তেই থাকে; SQL engine, websocket/TLS, HNSW index
+   এখনো নেই।
+6. **Direct-IR mode subset:** `--direct-ir` শুধু সংখ্যা/লেখা/list/map/
+   class/tuple সামলায়; বাইরে গেলে পরিষ্কার compile-limit error, ভুল
+   output কখনো না। সবকিছুর জন্য default compiler ব্যবহার করো।
+7. **Mobile / realtime game / nano-device প্রমাণিত নয়:** দিক ঠিক আছে,
+   কিন্তু v0.2.0-তে পরীক্ষা করে প্রমাণ করা হয়নি।
+8. **~86% সম্পূর্ণ:** উপরে বলা 120-feature তালিকার হিসেবে অনুমান।
 
-### ২৪.২ Compiled mode-এর সীমাবদ্ধতা
+### ২৪.২ আরও ছোট সীমা
 
-অধ্যায় ১৮.৪-এ বিস্তারিত: import/async/server নেই, nested function নেই,
-dict key string literal হতে হয়, 64-bit integer wrap করে, arena memory
-মুক্ত হয় না।
+- Type check ঘোষণার সময় হয় (দুই mode-এই); পরে `append` দিয়ে ভুল type-এর
+  মান ঢোকালে এখনো ধরা পড়ে না।
+- `interface`/`implements`/generics-এর syntax আছে, কিন্তু conformance
+  নিয়ম এখনো পুরোপুরি enforce হয় না।
+- Compiled integer 64-bit — overflow-এ wrap করে; interpreter-এ Python-এর
+  বড় integer চলে।
+- Infinite loop থেকে সুরক্ষা নেই (`while (true) { }` চলতেই থাকবে)।
+  তবে resource cap আছে: `range()`, string repeat/concat, ফাইলের আকার,
+  recursion গভীরতা — সীমা ছাড়ালে crash না করে পরিষ্কার error।
+- `Object.freeze` করা dict-এ index দিয়ে বদলানোর চেষ্টা নীরবে উপেক্ষা
+  হয় (মান বদলায় না); list-এ `add` করলে error আসে। দুটোই পরিশিষ্টে
+  চালিয়ে দেখানো হয়েছে।
 
-### ২৪.৩ সাধারণ সীমাবদ্ধতা
+### ২৪.৩ Roadmap
 
-- Infinite loop থেকে সুরক্ষা নেই (`while (true) { }` চিরকাল চলবে)।
-- Resource cap আছে: `range()`-এর আকার, string repeat/concat-এর আকার,
-  ফাইলের আকার, recursion গভীরতা — সীমা ছাড়ালে crash না করে পরিষ্কার error।
-- Standalone `sydra.exe` এখনো নেই — compiler চালাতে Python লাগে।
-- Standard library ছোট; package manager, VS Code extension, online
-  playground এখনো নেই।
-
-### ২৪.৪ Roadmap — বিশ্বজুড়ে পরিচিতির পথ
-
-1. **GitHub-এ প্রকাশ:** `researchersajid/sydra` — README, উদাহরণ, MIT লাইসেন্স।
-2. **Standalone `sydra.exe`:** Python ছাড়াই চলা একক executable — সবচেয়ে
-   গুরুত্বপূর্ণ পরের ধাপ।
-3. **Standard library ও package manager।**
-4. **VS Code extension** (syntax highlighting, run button) ও **online playground**।
-5. **ভাষার উন্নতি:** `const` enforcement, field assignment, template-এ
-   expression, `try/catch`, পূর্ণ type check।
-6. **প্রচার:** বাংলা ও ইংরেজিতে পোস্ট/ভিডিও — design ও benchmark দেখিয়ে।
-7. **Community:** release ধরে ধরে contributor বাড়ানো — Python, Dart, Rust
-   সবাই এভাবেই বড় হয়েছে।
+1. **Compiled dict-এ string ছাড়া key** — উপরের ১ নম্বর সীমা ঠিক করা।
+2. **Windows-এ আসল মাপ ও signed installer**, macOS-এ আসল পরীক্ষা।
+3. **Self-hosting-এর দিকে এগোনো** — binary বানাতে Python না লাগা।
+4. **String building দ্রুত করা** — Rust-এর কাছে হারার জায়গাটা কমানো।
+5. **Package গভীর করা** — subset থেকে আরও পূর্ণ করা; SQL/websocket/HNSW
+   যেখানে সত্যিই দরকার।
+6. **Mobile/game/nano প্রমাণ** — দাবির আগে পরীক্ষা।
+7. **Community ও প্রচার** — release ধরে ধরে, সৎ benchmark দেখিয়ে।
 
 কোনো ভাষাই একদিনে বিশ্বজুড়ে পরিচিত হয়নি। Sydra-র শক্তি তার পরিষ্কার
-design, সৎ benchmark, আর তিনটি মহান ভাষার সেরা ধারণার সংমিশ্রণ।
+native স্টাইল, পরিচিত পাঁচ স্টাইলে লেখার সুবিধা, আর সীমা লুকিয়ে না রাখা।
 
 ---
 
 ## অধ্যায় ২৫: Changelog
+
+### v0.2.0 (২৯ ডিসেম্বর ২০২৬)
+
+- পাঁচ স্টাইল (Python/JavaScript/Dart/Rust/Go) পরিচিত অর্থসহ এক ফাইলে
+  মিশিয়ে লেখা যায়; native স্টাইলই মূল। শেষে একটাই native binary।
+- Plain class-ই যথেষ্ট (`data class` optional), async/`spawn`/`Channel`,
+  `Ok`/`Err` + `?`, generator (`yield`), pattern matching (`match`),
+  `Object.freeze` — interpreter ও compiled দুই mode-এই।
+- Default compiler LLVM পথে; `--direct-ir` subset পথ।
+- দুটি framework (SydraWeb, SydraCLI) + দশটি package (সবই ছোট subset)।
+- জানা সীমা `docs/KNOWN_LIMITATIONS.md`-তে সৎভাবে লেখা (অধ্যায় ২৪)।
+  সম্পূর্ণতা ~86% (120-feature তালিকার অনুমান)।
 
 ### ২০২৬ — Sydra-র জন্ম ও প্রথম সংস্করণসমূহ
 
@@ -2805,12 +2908,15 @@ implements import as async await true false null new this break continue`
 
 ---
 
-*Sydra — Python, Dart ও JavaScript-এর সেরা অংশ, এক standard ভাষায়।*
+*Sydra v0.2.0 — native স্টাইল মূল, পাঁচ পরিচিত স্টাইল বাড়তি সুবিধা।*
 *স্রষ্টা: Md. Sajedur Rahman, দিনাজপুর, বাংলাদেশ, ২০২৬। MIT লাইসেন্স।*
 
 ---
 
 ## পরিশিষ্ট: প্যাকেজ ও তিন-স্টাইল লেখা (SydraPandas যুগ)
+
+> ঐতিহাসিক পরিশিষ্ট: তখন তিন স্টাইল ছিল। v0.2.0-তে পাঁচ স্টাইল —
+> সর্বশেষ পরিশিষ্টটাই বর্তমান অবস্থা।
 
 ### নিজের প্যাকেজ
 
@@ -2941,7 +3047,7 @@ class Counter {
     int value;
     Counter(this.value) { Counter.made += 1; }
     int get doubled { return value * 2; }
-    set doubled(int v) { value = v / 2; }
+    set doubled(int v) { value = int(v / 2); }
     String toString() { return "Counter(${value})"; }
 }
 
@@ -2971,17 +3077,303 @@ partial in the gap analysis, not hidden.
 
 ### Honest limits after this pass
 
-- `async/await` is still synchronous in the interpreter and rejected in
-  compiled mode; there is no event loop, Promise/Future, timer system, or
-  thread model yet.
-- Generators/`yield`, decorators, pattern matching, mixins, extensions,
-  sealed classes, records, and `#private` fields are still missing.
+- (v0.2.0-তে বদলেছে: async সত্যিই একসঙ্গে চলে, `spawn`/`Channel` আছে,
+  generator/`yield`, pattern matching ও sealed class এসেছে — পরের
+  পরিশিষ্ট দেখো। এই তালিকা 2026-12-14 অবস্থার।)
 - Compiled mode still cannot use Python packages, nested declarations, or
   closures capturing locals; compiled dict keys must be strings and
   compiled integers are 64-bit wrapping.
 - Enum values are string-backed unless explicit values are given. Set
   literals become deduplicated lists. `{name: "Sajid"}` has literal key
   `"name"`; use `{(key): value}` for a variable key.
-- `Object.freeze(x)` currently returns `x` without freezing it.
 
 The prioritized roadmap is in `docs/GAP_ANALYSIS.md`.
+
+## পরিশিষ্ট: v0.2.0 (২৯ ডিসেম্বর ২০২৬)
+
+> এই পরিশিষ্ট v0.2.0-এর নতুন জিনিস এক জায়গায় সাজানো। **Native Sydra
+> স্টাইলই মূল স্টাইল** — আগে সেটা শেখো। বাকি পাঁচ স্টাইল বাড়তি সুবিধা।
+> এখানের প্রতিটি কোড-উদাহরণ v0.2.0 engine-এ চালিয়ে যাচাই করা;
+> বেশিরভাগ compiled mode-এও চালানো হয়েছে। Speed নিয়ে প্রতিশ্রুতি
+> নেই — আসল পরীক্ষা Windows laptop-এ বাকি (অধ্যায় ২৪)।
+
+### ১. পাঁচ স্টাইল, এক ফাইল, এক native binary
+
+Python, JavaScript, Dart, Rust, Go — যার যেই স্টাইল জানা, সে সেইভাবে
+লিখতে পারে। অর্থও পরিচিতটাই থাকে: Go স্টাইলে `append` নতুন list ফেরত
+দেয় (তাই `goNums = append(...)` লিখতে হয়), Dart স্টাইলে `add` list-এর
+ভেতরেই যোগ করে, Python স্টাইলে `append` built-in `null` ফেরত দেয়।
+স্টাইলগুলো এক ফাইলে মেশানো যায়, মান এক স্টাইল থেকে আরেক স্টাইলে যায়,
+আর শেষে compile করে **একটাই native binary** হয় যা Python ছাড়া চলে।
+বড় উদাহরণ: `examples/one_file_five_styles.syd`।
+
+```sydra
+// Python style
+def py_total(scores):
+    return sum([s for s in scores if s >= 70])
+
+// JavaScript style
+const jsSquare = x => x * x;
+console.log(jsSquare(9));
+
+// Dart style
+int dartDouble(int x) => x * 2;
+
+// Rust style: Ok/Err
+fn divide(a, b) { if (b == 0) { return Err("zero"); } return Ok(a / b); }
+
+// Go style: append নতুন list ফেরত দেয়
+var goNums = [1];
+goNums = append(goNums, 2, 3);
+
+// Sydra native style (মূল স্টাইল): plain class
+class Student { name; age; }
+var s = Student("Rahim", 20);
+print(s);
+print(py_total([80, 95, 60, 70]));
+print(dartDouble(21));
+print(divide(10, 2).unwrapOr(-1), divide(1, 0).unwrapOr(-1));
+print(goNums);
+var dartNums = [1];
+dartNums.add(2);
+print(dartNums);
+```
+
+আউটপুট (interpreter ও compiled binary — দুটোতেই এক):
+
+```output
+81
+Student(name: Rahim, age: 20)
+245
+42
+5 -1
+[1, 2, 3]
+[1, 2]
+```
+
+সৎ সীমা: এতে শেখার খরচ কমে, কিন্তু Sydra Python/Rust/FastAPI-র চেয়ে
+ভালো হয়ে যায় না — ওদের ecosystem অনেক বড়।
+
+### ২. Plain class-ই যথেষ্ট, `data class` optional
+
+শুধু field লিখলেই constructor, সমান কিনা যাচাই আর সুন্দর print নিজে
+নিজে আসে। `data class` লিখলেও একই কাজ — বাধ্যতামূলক নয়, পছন্দ তোমার।
+
+```sydra
+class Student { name; age; }
+data class Point { x; y; }
+print(Student("Rahim", 20));
+print(Student("Rahim", 20) == Student("Rahim", 20));
+print(Point(3, 4));
+```
+
+আউটপুট:
+
+```output
+Student(name: Rahim, age: 20)
+true
+Point(x: 3, y: 4)
+```
+
+### ৩. async / spawn / Channel — একসঙ্গে কাজ
+
+`async` function ডাকলেই কাজ শুরু হয়ে যায়; `await` শুধু ফলের জন্য
+অপেক্ষা করে। তাই দুটি অপেক্ষা একসঙ্গে চলতে পারে। Go স্টাইলে `spawn`
+আলাদা কাজ চালায় আর `Channel` দিয়ে ফল পাঠায়।
+
+```sydra
+async String work(String name) {
+    sleep(100);
+    return name + " done";
+}
+var first = work("first");
+var second = work("second");
+print(await first);
+print(await second);
+var ch = Channel(1);
+fn square(ch, n) { ch.send(n * n); }
+var t = spawn(square, ch, 7);
+print(ch.recv());
+```
+
+আউটপুট:
+
+```output
+first done
+second done
+49
+```
+
+### ৪. Ok / Err + `?` — ভুল মান হিসেবে
+
+Rust স্টাইলে সফল হলে `Ok(মান)`, ব্যর্থ হলে `Err(কারণ)` ফেরত দাও।
+`?` লিখলে: `Ok` হলে ভেতরের মান বেরিয়ে আসে, `Err` হলে সঙ্গে সঙ্গে
+সেই `Err`-ই উপরে ফেরত যায় — বারবার if লিখতে হয় না।
+
+```sydra
+fn divide(a, b) {
+    if (b == 0) { return Err("zero diye vag"); }
+    return Ok(a / b);
+}
+fn half(a, b) {
+    var r = divide(a, b)?;
+    return Ok(r / 2);
+}
+print(half(20, 2).unwrapOr(-1));
+print(half(20, 0).unwrapOr(-1));
+```
+
+আউটপুট:
+
+```output
+5
+-1
+```
+
+### ৫. Generator — একটা একটা করে মান
+
+`yield` দিলে function একবারে সব না দিয়ে একটা একটা করে মান দেয়;
+`for` loop দিয়ে সেগুলো একে একে নেওয়া যায়। বড় তালিকা memory-তে না
+রেখে ধাপে ধাপে কাজ করতে সুবিধা।
+
+```sydra
+fn count_up(n) {
+    for i in range(n) {
+        yield i;
+    }
+}
+for x in count_up(4) {
+    print(x);
+}
+```
+
+আউটপুট:
+
+```output
+0
+1
+2
+3
+```
+
+### ৬. Pattern matching — `match`
+
+মান দেখে পথ বাছাই। `match` মান হিসেবেও ব্যবহার হয়, আর list-এর মতো
+pattern ভেঙে ভেতরের মান নামেও নেওয়া যায়। `_` মানে "বাকি সব"।
+Sealed class-এর ক্ষেত্রে একটা case বাদ গেলে Sydra বলে দেয় কোনটা বাদ।
+
+```sydra
+var score = 85;
+var grade = match score {
+    90 => "A",
+    85 => "B",
+    _ => "onno"
+};
+print(grade);
+var pair = [1, 2];
+match pair {
+    [a, b] => print(a + b),
+    _ => print("na")
+}
+```
+
+আউটপুট:
+
+```output
+B
+3
+```
+
+### ৭. Object.freeze — বদলানো বন্ধ
+
+`Object.freeze` করলে মান আর বদলানো যায় না। সৎ নোট: freeze করা
+dict-এ index দিয়ে বদলানোর চেষ্টা নীরবে উপেক্ষা হয় (মান আগেরটাই
+থাকে), কিন্তু list-এ `add` করলে পরিষ্কার error আসে।
+
+```sydra
+var user = {"name": "Sajid", "age": 26};
+Object.freeze(user);
+user["age"] = 27;
+print(user["age"]);
+var xs = [1, 2];
+Object.freeze(xs);
+try { xs.add(3); } catch (e) { print("list freeze error"); }
+print(xs);
+```
+
+আউটপুট:
+
+```output
+26
+list freeze error
+[1, 2]
+```
+
+### ৮. আরও যা এসেছে
+
+- **ছোট loop:** `for i, x in enumerate(xs)`, `for k, v in m.items()`,
+  নাম ধরে বাইরের loop থামানো: `continue outer;`
+- **Type সত্যিই check হয়:** `List<int> xs = [1, "hi"];` দুই mode-এই
+  error। সীমা: পরে `append` দিয়ে ভুল মান ঢোকালে এখনো ধরা পড়ে না।
+- **Closure ও Stream:** ভেতরের function বাইরের variable বদলালে বাইরেও
+  বদলায়; `Stream`/`Timer` সময় ধরে মান পাঠায়, stream সরাসরি `for`
+  loop-এ চলে।
+- **Tuple ও divmod:** tuple বদলানো যায় না এমন ছোট তালিকা, মিশ্র type
+  চলে, এক লাইনে নামে ভাগ হয়। `sorted()` এখন mergesort ব্যবহার করে।
+
+```sydra
+var person = ("Sajid", 92, true);
+name, score, passed = person;
+print(name, score, passed);
+print(divmod(7, 2));
+```
+
+আউটপুট:
+
+```output
+Sajid 92 true
+(3, 1)
+```
+
+- **Tool:** `sydra format` কোড সাজায়, `sydra test` test চালায়,
+  `sydra run --auto` ছোট কাজ interpreter-এ আর ভারী কাজ compiled-এ
+  নিজে বেছে নেয়।
+- **Compiler:** default পথ LLVM, পাশে বড় C file থাকে না। `--direct-ir`
+  subset পথ (সংখ্যা/লেখা/list/map/class/tuple); বাইরে গেলে পরিষ্কার
+  error। Compiler নিজে এখনো Python-এ চলে — self-hosted নয়।
+
+### ৯. দুটি framework + দশটি package
+
+Framework ঠিক **দুটি**: **SydraWeb** (API বানানো: route, middleware,
+JSON উত্তর) ও **SydraCLI** (নিজের command-line tool, help নিজে তৈরি)।
+বাকি **দশটি package**: SydraPandas, SydraNumPy, SydraJSON, SydraDB,
+SydraValidate, SydraCache, SydraVector, SydraQueue, SydraCSV, SydraLog।
+সব pure Sydra, কিন্তু সবই **ছোট subset** — আসল pandas/NumPy-র পূর্ণ
+বিকল্প নয়। যেখানে বলা আছে সেখানে memory-তেই থাকে; SQL engine,
+websocket/TLS, HNSW index এখনো নেই। যেমন SydraVector অর্থে কাছের লেখা
+খুঁজতে পারে, কিন্তু embedding model নিজের দিতে হবে:
+
+```sydra
+import sydravector as vec;
+var db = vec.create();
+vec.add(db, "mango", [1.0, 0.0], {"kind": "fruit"}, "Mango is sweet");
+var hits = vec.search(db, [0.9, 0.1], 1);
+print(hits[0]["id"], hits[0]["text"]);
+print(vec.split("abcdefghij", 4, 1));
+```
+
+আউটপুট:
+
+```output
+mango Mango is sweet
+[abcd, defg, ghij]
+```
+
+### ১০. সৎ সীমা — v0.2.0 আসলে যেখানে আছে
+
+পুরো তালিকা অধ্যায় ২৪ ও `docs/KNOWN_LIMITATIONS.md`-তে। সংক্ষেপে:
+compiled dict key শুধু string (পরিষ্কার error), string building-এ
+সাধারণত Rust-এর কাছে হার (7/8 sector-এ এগিয়ে, সাধারণ দাবি নয়),
+binary বানাতে Python লাগে (self-hosted নয়), Windows গতি মাপা হয়নি ও
+installer unsigned, macOS আসল Mac-এ পরীক্ষা হয়নি, packageগুলো subset,
+direct-IR subset, mobile/game/nano প্রমাণিত নয়, সম্পূর্ণতা ~86%।

@@ -19,11 +19,11 @@ ARCH=$(uname -m)
 case "$OS-$ARCH" in
   Linux-x86_64|Linux-amd64)
     FILE="sydra-linux-x86_64.tar.gz"
-    SHA256="5f4433640ce12cbb0a66c48e0ddc8569804cf8acb0822c390f06fa0d95e5d02e"
+    SHA256="b3c74a4b54883969a35b6b6383c3d36f817cd94466134858edd9322fc6d9878b"
     ;;
   Darwin-*)
     FILE="sydra-source.zip"
-    SHA256="8ed53c7bc40e0b6a15e8c76f9a859e38212e3d1a616d6a9298bea12448e6ce25"
+    SHA256="355a38019879b1760bdeee4a544be591bc12ed0be86801ce35ea57c1f45c99c6"
     if ! command -v python3 >/dev/null 2>&1; then
       echo "ERROR: Python 3 is required on macOS (no native Mac binary yet)." >&2
       echo "Install Python 3 from https://www.python.org/downloads/ and re-run." >&2
@@ -40,7 +40,7 @@ esac
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
-echo "Downloading Sydra 0.1.0 from sydra-lang.vercel.app ..."
+echo "Downloading Sydra 0.2.0 from sydra-lang.vercel.app ..."
 if command -v curl >/dev/null 2>&1; then
   curl -fL --progress-bar "$BASE/$FILE" -o "$TMP/$FILE"
 elif command -v wget >/dev/null 2>&1; then

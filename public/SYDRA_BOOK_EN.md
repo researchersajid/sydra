@@ -1,14 +1,23 @@
 ## How to use this book
 
-This is the complete reference and tutorial for Sydra 0.1.0. It is written
-for an international reader who may know Python, JavaScript, Dart, another
-language, or no language at all.
+This is the complete reference and tutorial for **Sydra v0.2.0**. It is
+written for an international reader who may know Python, JavaScript,
+Dart, Rust, Go, another language, or no language at all.
+
+**Native Sydra style comes first** in this book: short, human-level code,
+a plain `class` with no extra ceremony, and one-word helpers such as
+`average` and `reverse`. Alongside it, Sydra accepts five familiar
+alternative styles — Python, JavaScript, Dart, Rust and Go — with their
+familiar meanings preserved, mixed in one file if you wish, ending in one
+native binary. Appendix G is the v0.2.0 "what's new" tour; Chapter 41 is
+the honest-limits contract. Read those two if you read nothing else about
+this release.
 
 - **New to programming?** Read Chapters 1 to 15 in order, type every example,
   and do the exercises. Answers are given, but try first.
-- **Coming from Python, JavaScript or Dart?** Chapters 31 to 33 are migration
+- **Coming from Python, JavaScript, Dart, Rust or Go?** Chapters 31 to 35 are migration
   guides written for you. Then use Chapters 16 to 22 as a library reference.
-- **Already writing Sydra?** Chapters 34 to 38 are the grammar summary,
+- **Already writing Sydra?** Chapters 36 to 40 are the grammar summary,
   complete reference tables, cheat sheet, FAQ and glossary.
 
 Conventions used throughout:
@@ -19,26 +28,39 @@ Conventions used throughout:
 | Output block | The exact text the program printed |
 | **Common mistake** | A real trap, with the real error it produces |
 | **Exercise** | Something to write yourself; the answer follows |
-| **Honest limit** | Something Sydra 0.1.0 does not do yet, stated plainly |
+| **Honest limit** | Something Sydra v0.2.0 does not do yet, stated plainly |
 
 One warning before anything else, because this book refuses to hide it:
-Sydra is young. Version 0.1.0 is a real, working language with an
-interpreter, a native compiler, a REPL, a package system and three data
-libraries, and every claim in this book is tested. It is not yet a
-replacement for Python, Dart or JavaScript in production systems, and
-Chapter 39 lists exactly what is missing. Learn it, enjoy it, build with
-it, and know where the edges are.
+Sydra is young. Version 0.2.0 is a real, working language with an
+interpreter, a native compiler, a REPL, a package system, two frameworks
+(SydraWeb and SydraCLI) and ten packages, and the examples in this book
+are run against the engine. It is not yet a replacement for Python, Dart,
+JavaScript, Rust or Go in production systems: completeness is roughly
+86% of a coarse 120-feature five-language basics list, and Chapter 41
+lists exactly what is missing. Learn it, enjoy it, build with it, and
+know where the edges are.
 
 ## 1. What Sydra is
 
-Sydra is a small programming language that combines the familiar parts of
-**Python**, **JavaScript** and **Dart** in one place. If you know any one of
-the three, you can already read most Sydra code. That is the whole idea
-behind the tagline: *the language you already almost know*.
+Sydra is one programming language built from the best idea of five great
+languages: **Python**, **JavaScript**, **Dart**, **Rust** and **Go**.
+You do not write five languages. You write Sydra — short, human-level
+code — and the five powers come to you. If you know any one of the five,
+you can already read most Sydra code: *the language you already almost know*.
+
+Sydra's **native style is the main style**: plain `class` (a `data class`
+spelling exists but is optional, never required), human-level one-word
+helpers, and short readable code. The Python, JavaScript, Dart, Rust and
+Go spellings are alternatives alongside it, not replacements for it, and
+their familiar meanings are preserved — for example Go-style
+`append(xs, 2)` returns the updated list, Python-style `xs.append(2)`
+returns `null` and changes the list in place, and Dart-style `xs.add(2)`
+also changes it in place. Styles may mix in one file and still compile to
+one native binary (Appendix G).
 
 The name comes from **S**ajid + h**ydra**: one language with many heads,
-each head the best idea from a great language. The three heads are not a
-gimmick. Each one solves a real problem for a real group of learners:
+each head the best idea from a great language. The five heads are not a
+gimmick. Each one solves a real problem:
 
 - **Python** is how millions of people learn programming and how data
   science is written. Its `print()`, lists, dicts, comprehensions and
@@ -49,19 +71,40 @@ gimmick. Each one solves a real problem for a real group of learners:
 - **JavaScript** is the language of the web. Its `var`/`let`/`const`,
   brace blocks, template strings and arrow functions are what web
   developers type every day.
+- **Rust** makes errors visible instead of surprising: `Ok`/`Err` and
+  `Some`/`None` say, in the code itself, "this can fail — handle it."
+- **Go** makes many jobs run at the same time, simply: `spawn` starts a
+  job, `Channel` passes values between jobs like a pipe.
 
-A learner in Bangladesh, Brazil, Nigeria or Germany often meets all three
-in the same year: Python for a course, JavaScript for the web, Dart for a
-mobile app. Sydra's bet is that the *differences* between these languages
-are mostly spelling, and that one language can accept all three spellings
-while keeping one clear meaning.
+And one Sydra idea of its own: **human-level words**. Say `reverse`,
+`average`, `first`, `upper` — one word, the job is done. Less writing,
+more output. These run in both interpreted and compiled mode.
 
-### 1.1 One program, three spellings
+**Honest performance note.** Sydra has two ways to run: interpreted
+(instant, for learning and the playground) and compiled to a native
+program. Interpreted Sydra is not faster than Python today, and teamwork
+jobs share one core, so waiting overlaps but heavy maths does not speed
+up yet. On one shared-CPU Linux VM 8-sector suite (startup included),
+default compiled Sydra was ahead of Rust `-O` in 7 of 8 sectors, with
+string building the usual loss; that is not a general "faster than Rust"
+claim, and v0.2.0 Windows speed is unmeasured. This book never claims
+more than the tests prove — see Chapter 26 and Chapter 41.
 
-Here is the same small task written in each style. All three programs are
-valid Sydra, all three run, and all three print the same result. This is
-not three languages glued together; it is one language that accepts three
-familiar surface styles.
+A learner in Bangladesh, Brazil, Nigeria or Germany often meets several
+of these in the same year: Python for a course, JavaScript for the web,
+Dart for a mobile app. Sydra's bet is that many *differences* between
+these languages are mostly spelling, and that one language can accept the
+spellings while keeping each spelling's familiar meaning.
+
+### 1.1 One program, familiar spellings
+
+Here is the same small task in Python, JavaScript and Dart style. All
+three programs are valid Sydra, all three run, and all three print the
+same result. Rust style (`Ok`/`Err`, `match`, the `?` operator), Go style
+(`spawn`, `Channel`, `append` returning the list) and native Sydra style
+are shown in Chapters 34, 35 and Appendix G. This is not five languages
+glued together; it is one language with one native style and five
+familiar alternative styles.
 
 Python style first: `def`, f-strings, indentation, no semicolons.
 
@@ -126,8 +169,9 @@ Passed: [80, 95, 70], total 245
 
 You do not have to pick a style forever. Styles mix freely in one file, and
 Chapter 29 gives guidance on choosing a house style for a project so a team
-stays readable. The important point is that none of the three is a
-"compatibility mode" with reduced features: they are the same language.
+stays readable. The important point is that no style is a "compatibility
+mode" with reduced features: they are the same language, and a mixed file
+still compiles to one native binary.
 
 ### 1.2 Where each idea comes from
 
@@ -142,6 +186,9 @@ stays readable. The important point is that none of the three is a
 | Template strings | JavaScript and Dart | `print("Hello ${name}")` |
 | Spread and destructuring | JavaScript | `[...xs, 3]` and `var {name} = person;` |
 | `Math`, `JSON`, `Object`, `console` | JavaScript | `Math.sqrt(25)` |
+| `Ok`/`Err`, `Some`/`None_()`, `match`, `?` | Rust | `divide(10, 0).unwrapOr(-1)` |
+| `spawn`, `Channel`, `append` returns list | Go | `xs = append(xs, 2)` |
+| Plain `class`, human one-word helpers | Sydra itself | `class Student { name; score; }` `average(xs)` |
 | Case-insensitive type names | Sydra itself | `string`, `String`, `STRING` all work |
 | Optional types | Sydra itself | typed, `var`, or bare: you choose |
 
@@ -175,33 +222,39 @@ part of that promise.
 
 ### 1.4 What Sydra can do today
 
-Concretely, with Sydra 0.1.0 you can:
+Concretely, with Sydra v0.2.0 you can:
 
-- write scripts, algorithms, and object-oriented programs in any of the
-  three styles, interpreted with all features;
+- write scripts, algorithms, and object-oriented programs in native
+  Sydra style or any of the five alternative styles, mixed in one file,
+  interpreted with all features;
 - compile a program to a **native executable** that runs with no Python
   installed (Chapter 26);
 - use the Python ecosystem from interpreted Sydra when it is installed on
   the machine, for example PyTorch, with Sydra syntax
   (Chapter 18);
-- download Sydra's own packages with `sydra add`, verified by SHA-256,
-  including a pandas-style table library, a NumPy-style array library and
-  a JSON library, all written in pure Sydra and usable compiled as well as
-  interpreted (Chapters 19 to 22);
+- download Sydra's own libraries with `sydra add`, verified by SHA-256:
+  exactly **two frameworks** (SydraWeb, SydraCLI) and **ten packages**
+  (SydraPandas, SydraNumPy, SydraJSON, SydraDB, SydraValidate, SydraCache,
+  SydraVector, SydraQueue, SydraCSV, SydraLog), written in pure Sydra and
+  usable compiled as well as interpreted (Chapters 19 to 22, Appendix G).
+  They are small subsets, not full replacements for pandas/NumPy;
 - run untrusted snippets in a restricted **safe mode**, which is also how
   the browser playground runs your code (Chapter 27);
 - start a small local web server for experiments (Chapter 24);
 - explore interactively in a REPL with persistent definitions
   (Chapter 25).
 
-And, just as concretely, today you cannot: debug with a step debugger,
-publish your own package to the registry, or use threads. True async
-(Chapter 10) and multiple inheritance (Chapter 14) do work. Chapter 39
-is the full list.
+And, just as concretely, today you cannot: debug with a step debugger or
+publish your own package to the registry, and mobile / realtime-game /
+nano-device readiness is not proven yet. True async, `spawn`/`Channel`,
+`Ok`/`Err` with `?`, generators with `yield`, pattern matching with
+`match`, sealed classes, `Object.freeze`/`seal`, human helpers and
+multiple inheritance do work, interpreted and compiled. Chapter 41 is
+the full list.
 
 ### 1.5 How Sydra compares
 
-| | Python | JavaScript | Dart | Sydra 0.1.0 |
+| | Python | JavaScript | Dart | Sydra v0.2.0 |
 |---|---|---|---|---|
 | Main home | data, scripting, AI | web | Flutter apps | learning, scripting, data |
 | Types | optional hints | none (TypeScript adds) | required, null-safe | optional, checked when declared |
@@ -211,12 +264,14 @@ is the full list.
 | Speed today | fast interpreter | very fast JIT | fast | interpreted slower than Python; compiled is native |
 
 That last row matters. Interpreted Sydra is **not** faster than Python
-today; on the author's machine it is slower, and no benchmark crown is
-claimed anywhere in this book. Compiled Sydra is native machine code. If
-raw interpreted speed is your deciding factor, use Python or JavaScript.
-If learning one friendly syntax that grows from a first `print` to typed
-classes, data tables and a native executable sounds useful, Sydra is built
-for you.
+today, and no benchmark crown is claimed anywhere in this book. Compiled
+Sydra is native machine code; in the shared-CPU Linux VM 8-sector suite
+it was ahead of Rust `-O` in 7 of 8 sectors and usually lost string
+building, which is not a general "faster than Rust" claim (Chapter 41).
+If raw interpreted speed is your deciding factor, use Python or
+JavaScript. If learning one friendly syntax that grows from a first
+`print` to typed classes, data tables and a native executable sounds
+useful, Sydra is built for you.
 
 ### 1.6 Files and entry points
 
@@ -253,6 +308,65 @@ Output:
 Assalamu Alaikum, Ayesha from Dhaka!
 ```
 
+### 1.1 Least typing: native Sydra first
+
+Sydra's native style has one rule: **the same job, fewer characters
+than Python** — otherwise there is no reason to type it in Sydra.
+The five familiar styles stay for flexibility, but native Sydra is
+the shortest: `say` prints, `keep`/`each` filter and map a list,
+`safe(fn, fallback)` replaces try/except for one value, `read`/`write`
+do files, `json(v)` encodes a value or decodes text, and
+`serve(port, handler)` starts a server.
+
+```sydra
+say("Hello, Sajid!")
+xs = [80, 95, 60, 70]
+say(keep(xs, x => x >= 70))
+say(each(xs, x => x * 2))
+say(safe(() => int("x"), -1))
+class Student { name; score; }
+say(Student("Sajid", 92))
+```
+
+Output:
+
+```output
+Hello, Sajid!
+[80, 95, 70]
+[160, 190, 120, 140]
+-1
+Student(name: Sajid, score: 92)
+```
+
+Measured on 15 common tasks, idiomatic code in each language,
+characters counted (`tools/typing_scorecard.py` in the Sydra repo,
+Sydra and Python versions run and checked, Sydra interpreted and
+compiled):
+
+| Task | Python | JavaScript | Dart | Rust | Go | Sydra | Sydra vs Python |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Hello | 22 | 28 | 36 | 37 | 67 | 20 | win |
+| Filter list | 48 | 53 | 71 | 98 | 105 | 39 | win |
+| Map double | 41 | 48 | 67 | 91 | 97 | 37 | win |
+| Sum list | 25 | 45 | 53 | 60 | 98 | 23 | win |
+| Dict access | 57 | 57 | 83 | 107 | 117 | 51 | win |
+| Function | 41 | 42 | 58 | 67 | 95 | 34 | win |
+| Class + object | 107 | 108 | 137 | 126 | 114 | 53 | win |
+| File write+read | 57 | 98 | 109 | 106 | 133 | 40 | win |
+| JSON encode+decode | 69 | 71 | 94 | 53 | 119 | 45 | win |
+| HTTP server | 166 | 61 | 138 | 60 | 168 | 21 | win |
+| HTTP client | 78 | 76 | 146 | 90 | 109 | 42 | win |
+| Async tasks | 110 | 60 | 86 | 125 | 113 | 41 | win |
+| Error handling | 40 | 57 | 60 | 60 | 103 | 26 | win |
+| String format | 44 | 55 | 61 | 64 | 92 | 38 | win |
+| Loop 1 to 3 | 28 | 35 | 43 | 44 | 72 | 23 | win |
+| **Total chars** | **933** | **894** | **1242** | **1188** | **1602** | **533** | 15 win, 0 tie, 0 lose |
+
+Honest limit: this is 15 common tasks, not every program. Python's
+ecosystem is still far larger; least typing is Sydra's reason to
+start, not proof it replaces Python everywhere.
+
+
 ## 2. Install Sydra
 
 This chapter is exact about platform status, because "download and it
@@ -263,7 +377,7 @@ works" is only true where it has been tested. The short version:
 | Linux x86_64 | one-line install, standalone executable | No | Built and tested end to end |
 | Linux other arch | source zip | Yes, Python 3 | Works from source; no native build yet |
 | macOS | one-line install gives source install | Yes, Python 3 | Untested on a real Mac |
-| Windows | source route today; installer pending first release | Yes for source route | Installer built by CI, not yet released |
+| Windows | one-line PowerShell install / installer | No, to run programs | Installer is unsigned (SmartScreen may warn); v0.2.0 speed unmeasured on a real Windows laptop |
 | Browser | playground, nothing to install | No | Real engine in your browser, safe mode |
 
 ### 2.1 Linux and macOS: one line
@@ -282,7 +396,7 @@ Then open a **new** terminal (so the updated PATH is picked up) and verify,
 exactly as you would with Python:
 
 ```sh
-sydra --version     # prints: Sydra 0.1.0
+sydra --version     # prints: Sydra 0.2.0
 sydra repl          # interactive prompt; :exit to quit
 ```
 
@@ -293,26 +407,22 @@ problem, and it is a PATH problem, not a Sydra problem.
 
 ### 2.2 Windows: honest status
 
-The Windows installer (`SydraSetup.exe`) is built on a Windows machine by
-GitHub Actions, because a Windows executable cannot be built on the Linux
-machine Sydra is developed on. The packaging is ready: the installer puts
-Sydra in Program Files, adds it to PATH, creates a Start menu entry, and
-ships an uninstaller. At the time of writing, the **first release has not
-been published yet**, so the one-line PowerShell install below does not
-work until that release exists. This book will not pretend otherwise.
+On Windows, install from PowerShell:
 
 ```powershell
-# Works once the first Windows release is published:
 irm https://sydra-lang.vercel.app/install.ps1 | iex
 ```
 
-Until then, the Windows install is the **source route**: install Python 3
-from python.org (tick "Add python.exe to PATH"), download the source zip
-from the website, unzip it, and run programs with
-`python sydra.py run program.syd`, or use the included `sydra.bat`. The
-installer, when released, is unsigned, so Windows SmartScreen may show an
-"unknown publisher" notice; that is expected for a young open-source
-project without a code-signing certificate.
+Then open a **new** terminal and run `sydra --version`; it should print
+`Sydra 0.2.0`. Two honest limits, stated before you install: the Windows
+installer is **unsigned**, so Windows SmartScreen may show an "unknown
+publisher" notice — expected for a young open-source project without a
+code-signing certificate — and **v0.2.0 speed on a real Windows laptop is
+unmeasured**, so this book makes no Windows speed claim. The source route
+also works on Windows: install Python 3 from python.org (tick "Add
+python.exe to PATH"), download the source zip from the website, unzip it,
+and run programs with `python sydra.py run program.syd`, or use the
+included `sydra.bat`.
 
 ### 2.3 From source, any system with Python 3
 
@@ -322,7 +432,7 @@ unzip it, and install:
 ```sh
 unzip sydra-source.zip && cd sydra
 ./install.sh        # Linux/macOS: installs into ~/.local/bin
-sydra --version     # in a new terminal: Sydra 0.1.0
+sydra --version     # in a new terminal: Sydra 0.2.0
 sydra run examples/hello.syd
 ```
 
@@ -348,8 +458,9 @@ fastest start: open it and type.
 Any editor works: Sydra is plain text. For syntax highlighting, tell your
 editor that `.syd` files are Dart or JavaScript and most code will colour
 sensibly, because the surface syntax is deliberately close to both. A
-VS Code extension for Sydra exists in the project and is being improved;
-check the website for its current state rather than trusting a book that
+Editor extensions for Sydra (language support, themes, and care
+reminders) are published for VS Code-compatible editors; check the
+website for their current versions rather than trusting a book that
 cannot update itself.
 
 ### 2.6 Verifying your install
@@ -358,7 +469,7 @@ Three checks prove an install is healthy. Version:
 
 ```sh
 sydra --version
-# Sydra 0.1.0
+# Sydra 0.2.0
 ```
 
 A first program from the bundled examples:
@@ -593,6 +704,9 @@ City: Temperature: In Dinajpur it is 31.5 degrees; tomorrow 33.5.
 Sydra accepts two block styles. Brace blocks come from JavaScript and
 Dart; indentation blocks come from Python. They mean exactly the same
 thing, and a file may contain both, though one style per file reads best.
+Native Sydra style is the main style taught in this book; the Python,
+JavaScript, Dart, Rust and Go spellings are alternatives alongside it
+(Appendix G shows all of them in one file).
 
 ### 4.1 Brace blocks
 
@@ -684,7 +798,7 @@ Variable and function names use letters, digits and underscore, and must
 not start with a digit: `studentName`, `student_name`, `score2`, `_temp`
 are all fine. Names are **case-sensitive**: `name` and `Name` are
 different variables. Keywords cannot be used as names. The keyword list
-is in Chapter 35; it includes the obvious words from all three parent
+is in Chapter 37; it includes the obvious words from all five parent
 languages (`var`, `function`, `def`, `class`, `extends`, `async`, `try`,
 `switch`, `enum`, and friends).
 
@@ -848,17 +962,13 @@ print(name);
 
 Actual error: `Sydra error: 'name' is string, but got int: 42`
 
-**Honest limit: type checks are narrow.** In interpreted mode, the
-check runs on a declaration's initial value only: later reassignment,
-function parameters, return values and field assignment are not
-type-checked in 0.1.0, so `int age = 26; age = "old";` runs. In compiled
-mode (Chapter 26), values are dynamically typed and declarations are not
-runtime-checked. Write types for readability and interpreted safety; do
-not rely on them as a compiled-mode guarantee.
-
-Generics such as `List<int>` are accepted syntax but not enforced in
-0.1.0: `List<int> xs = [1, 2];` works, and so would a list of strings in
-that variable. Treat generic arguments as documentation for now.
+**Types are really checked in v0.2.0**, in both interpreted and compiled
+mode: a declaration's initial value, later reassignment, function
+parameters, return values and field assignment. `int age = 26; age =
+"old";` is an error, and so is `List<int> xs = [1, "hi"];`, including
+nested types such as `Map<String, List<int>>`. Honest limit: adding a
+wrong value later with `xs.append("hi")` is not caught yet, so a checked
+declaration is strong, not absolute.
 
 ### 5.3 const and final
 
@@ -921,17 +1031,19 @@ Actual error: `Sydra error: 'greeting' is late but not yet initialized`
 
 ### 5.5 Scope
 
-Variables declared inside a block or function are local to it. Functions
-can read globals. Assignment inside a function binds a local variable
-unless you declare `global`, following Python's rule:
+Variables declared with `var`/`let`/`const`/`final` or a type inside a
+block or function are local to it. Functions can read globals, and plain
+assignment to an existing outer variable — global or captured from an
+enclosing function — changes that variable, as JavaScript and Dart
+programmers expect. Python's `global` spelling is also accepted:
 
 ```sydra
 var counter = 0;
 function readIt() { return counter; }
-function bumpLocal() { counter = 99; return counter; }
+function setCounter() { counter = 99; return counter; }
 function bumpGlobal() { global counter; counter = counter + 1; }
 print(readIt());
-print(bumpLocal());
+print(setCounter());
 print(counter);
 bumpGlobal();
 print(counter);
@@ -942,14 +1054,12 @@ Output:
 ```output
 0
 99
-0
-1
+99
+100
 ```
 
-This surprises JavaScript and Dart programmers, whose assignment would
-find the outer variable. In Sydra, as in Python, plain assignment inside a
-function is local. For shared mutable state, prefer an object field, a
-list, or a dict, which all mutate visibly:
+For shared mutable state, an object field, a list, or a dict also works
+and often reads clearer than a loose global:
 
 ```sydra
 var state = {"count": 0};
@@ -965,8 +1075,9 @@ Output:
 2
 ```
 
-**Common mistake: the closure counter.** The classic JavaScript counter
-closure does not count in Sydra, because the inner assignment is local:
+**Closures remember.** The classic JavaScript counter closure counts in
+Sydra v0.2.0, because the inner function changes the captured variable
+and the change is seen outside, in both interpreted and compiled mode:
 
 ```sydra
 function makeCounter() {
@@ -982,12 +1093,12 @@ Output:
 
 ```output
 1
-1
+2
 ```
 
-Both calls print `1`. This is a known 0.1.0 behaviour, stated here so you
-design around it: use a list, dict or object to hold mutable captured
-state, as in the `state` example above, which works reliably.
+Both calls print the next number, as a JavaScript or Dart programmer
+would expect. A list, dict or object field, as in the `state` example
+above, also works when several functions must share one piece of state.
 
 ### 5.6 Choosing a declaration style
 
@@ -1069,9 +1180,10 @@ For money and exact decimal work, use the `decimal` built-in library
 spec such as `{value:.2f}` (Chapter 11).
 
 Division always produces a double, even when it divides evenly:
-`6 / 3` is the double `2`, printed without a decimal point. There is no
-`//` floor-division operator in 0.1.0; use `floor(a / b)` from the
-built-ins, or `math.floor` after importing `math`.
+`6 / 3` is the double `2`, printed without a decimal point. `//` starts
+a comment in Sydra, so it is not a floor-division operator; use
+`floor(a / b)` from the built-ins, or `math.floor` after importing
+`math`.
 
 ### 6.3 Booleans
 
@@ -1136,9 +1248,21 @@ Logical assignment also exists for booleans: `a ||= b` assigns when `a` is
 falsy, `a &&= b` when `a` is truthy. Together with `??=` these cover the
 common "fill in a default" patterns in one line.
 
-There is no Dart-style null-assert `value!` operator in 0.1.0. Use `??`
-with a fallback, or check explicitly. Explicit is better than asserting
-anyway: a fallback is a decision, an assert is a hope.
+Dart's null-assert `value!` also works when you have already checked:
+
+```sydra
+String? nickname = "Sajid";
+print(nickname!);
+```
+
+Output:
+
+```output
+Sajid
+```
+
+Even so, prefer `??` with a fallback or an explicit check where you can:
+a fallback is a decision, an assert is a hope.
 
 ### 6.5 Type questions
 
@@ -1384,7 +1508,7 @@ pass
 From tightest to loosest: postfix `++ --`, indexing and calls; unary
 `- ! ~`; `**`; `* / %`; `+ -`; shifts `<< >>`; ranges `.. ..=`; comparisons
 and `in`/`is`; bitwise `&`, then `^`, then `|`; `&&`; `||`; `??`; ternary
-`? :`; assignment. When in doubt, parenthesise. Chapter 35 repeats this
+`? :`; assignment. When in doubt, parenthesise. Chapter 37 repeats this
 as a reference table.
 
 **Common mistake: `=` versus `==`.** One equals sign assigns, two compare.
@@ -1470,8 +1594,27 @@ Output:
 
 Use `switch` when one value selects among named alternatives, especially
 with enums (Chapter 14). Use `if` chains when conditions are ranges or
-combinations. Python's `match` statement is not part of Sydra 0.1.0;
-`switch` is the tool.
+combinations. Pattern matching with `match` also works, and `match` can
+return a value (sealed classes and exhaustiveness are in Appendix G):
+
+```sydra
+var n = 2;
+var label = match n { case 1 => "one", case 2 => "two", case _ => "many" };
+print(label);
+match n {
+  case 2 => print("matched two"),
+  case _ => print("other")
+}
+```
+
+Output:
+
+```output
+two
+matched two
+```
+
+If no case matches, `match` gives a clear error, never a silent `null`.
 
 ### 8.3 assert
 
@@ -1694,7 +1837,7 @@ Output:
 ### 9.6 Infinite loops and safety
 
 `while (true) { }` runs forever, like every language. Sydra has no
-built-in CPU step limit in 0.1.0, and safe mode does not add one
+built-in CPU step limit in 0.2.0, and safe mode does not add one
 (Chapter 27). When running code you do not trust, use an operating-system
 timeout. When writing your own loops, make sure something in the body
 moves toward the exit condition, and test with small inputs first.
@@ -1728,7 +1871,7 @@ even sum 110
 
 ## 10. Functions
 
-Functions are where Sydra's three styles are richest. Every spelling
+Functions are where Sydra's native style and five alternative styles are richest. Every spelling
 below defines the same kind of value: a callable you can store, pass and
 return.
 
@@ -1896,10 +2039,12 @@ Output:
 
 ### 10.6 Scope, again, for functions
 
-Assignment inside a function is local (Chapter 5). Reading globals works.
-Nested function declarations work interpreted; compiled mode rejects
-nested function and class declarations with a clear compile error, so
-keep compiled programs' declarations at top level.
+Plain assignment to an existing outer variable changes that variable
+(Chapter 5), and a closure remembers captured variables, in both modes.
+Declare with `var` inside a function when you want a fresh local. Reading globals works. Nested function declarations work
+interpreted and compiled; nested class declarations are interpreted-only
+and compiled mode rejects them with a clear compile error, so keep
+compiled programs' class declarations at top level.
 
 ### 10.7 async and await: true async
 
@@ -1953,11 +2098,37 @@ caught: kaboom
 ```
 
 The two 500 ms waits took about 500 ms in total, not 1000 ms — that is
-the proof of overlap. Honest limits: this is waiting-overlap concurrency
-(the interpreter still runs one piece of Sydra code at a time, so heavy
-CPU work does not parallelise), there are no threads, and compiled mode
-rejects async with a clear compile error — async is interpreted-only in
-0.1.0.
+the proof of overlap. `async`/`await`, `spawn` and `Channel` work in
+both interpreted and compiled mode in v0.2.0 (Chapter 35). Honest limit:
+this is waiting-overlap concurrency — jobs share one core, so heavy CPU
+work does not parallelise yet.
+
+### 10.8 Generators and `yield`
+
+A function that contains `yield` is a generator: it produces values one
+at a time, pausing between them, instead of building a whole list first.
+Loop over it, or collect it with `list(...)`:
+
+```sydra
+fn countTo(n) {
+    for i in range(1, n + 1) { yield i; }
+}
+for x in countTo(3) { print(x); }
+print(list(countTo(3)));
+```
+
+Output:
+
+```output
+1
+2
+3
+[1, 2, 3]
+```
+
+Generators work interpreted and compiled. Use them when the sequence is
+long, lazy, or endless in principle; use a list when you need indexing
+and length.
 
 **Exercise 10.1.** Write a function `power(base, exp = 2)` returning
 `base` raised to `exp`, using a loop. Call it with one and two arguments.
@@ -1991,11 +2162,12 @@ points, not bytes.
 
 ### 11.1 Writing strings
 
-Single quotes, double quotes, and triple quotes for multi-line text:
+Double quotes, backtick templates, and triple quotes for multi-line
+text:
 
 ```sydra
 var a = "double quotes";
-var b = 'single quotes';
+var b = `backtick template`;
 var c = """first line
 second line""";
 print(a);
@@ -2008,7 +2180,7 @@ Output:
 
 ```output
 double quotes
-single quotes
+backtick template
 first line
 second line
 বাংলা 5
@@ -2016,9 +2188,18 @@ second line
 
 Escapes inside strings: `\n` newline, `\t` tab, `\r` carriage return,
 `\\` backslash, `\"` and `\'` quotes, `\$` a literal dollar sign that does
-not start a template. Raw strings (`r"..."`) are not supported in 0.1.0;
-write `\\` when you mean a backslash, for example in Windows paths, or
-use forward slashes, which Windows accepts in most APIs.
+not start a template. Raw strings (`r"..."`) keep backslashes literal,
+which is handy for Windows paths and patterns:
+
+```sydra
+print(r"C:\new\file");
+```
+
+Output:
+
+```output
+C:\new\file
+```
 
 ### 11.2 Templates: three spellings
 
@@ -2116,7 +2297,7 @@ xbc
 
 ### 11.4 String methods
 
-Every method below exists in 0.1.0, with Python, Dart and JavaScript alias
+Every method below exists in 0.2.0, with Python, Dart and JavaScript alias
 names where they differ. Methods return new values; none modifies the
 original string.
 
@@ -2422,9 +2603,20 @@ score 70
 
 `sort()` sorts in place using natural order: numbers numerically, strings
 alphabetically. `sorted(xs)` returns a new sorted list and leaves the
-original alone. `reversed(xs)` returns a reversed copy. There is no
-key-function parameter in 0.1.0; sort pairs or use a comprehension to
-extract, sort, and rebuild when you need custom order.
+original alone; it accepts a `key` function and `reverse=true` for custom
+order. `reversed(xs)` returns a reversed copy.
+
+```sydra
+print(sorted(["bb", "a", "ccc"], key=fn(s) { return len(s); }));
+print(sorted([3, 1, 2], reverse=true));
+```
+
+Output:
+
+```output
+[a, bb, ccc]
+[3, 2, 1]
+```
 
 ```sydra
 var xs = [3, 1, 2];
@@ -2443,10 +2635,10 @@ Output:
 [apple, banana, cherry]
 ```
 
-### 12.7 Sets, in list clothing
+### 12.7 Sets
 
-A set-style literal deduplicates into a list. There is no separate set
-type in 0.1.0; `unique(xs)` does the same job for a variable:
+A set literal deduplicates and prints as a set; `unique(xs)` returns the
+deduplicated values of a variable as a list:
 
 ```sydra
 print({1, 2, 2, 3, 1});
@@ -2457,7 +2649,7 @@ print(unique(["a", "b", "a"]));
 Output:
 
 ```output
-[1, 2, 3]
+{1, 2, 3}
 [5, 6, 7]
 [a, b]
 ```
@@ -2682,9 +2874,34 @@ Sydra
 
 ## 14. Classes and object-oriented programming
 
-Classes bundle data (fields) with behaviour (methods). Sydra's class
-system follows Dart: typed fields, `extends` inheritance, getters and
-setters, static members, enums, and `toString`.
+Classes bundle data (fields) with behaviour (methods). Native Sydra
+keeps it simple: write only the fields in a plain `class`, and the
+constructor, equality check and readable print come by themselves. A
+`data class` spelling exists for people arriving from Kotlin/Dart, but
+it is optional — never required. Dart-style typed fields, `extends`
+inheritance, getters and setters, static members, enums, and `toString`
+all work too, and sealed classes are covered in Appendix G.
+
+```sydra
+class Student { name; age; }
+var s = Student("Rahim", 20);
+print(s);
+print(s == Student("Rahim", 20));
+print(Student(name="Karim", age=21));
+data class Point { x; y; }
+print(Point(1, 2));
+```
+
+Output:
+
+```output
+Student(name: Rahim, age: 20)
+true
+Student(name: Karim, age: 21)
+Point(x: 1, y: 2)
+```
+
+If you write your own constructor or `toString()`, yours wins.
 
 ### 14.1 Defining and using a class
 
@@ -2763,8 +2980,8 @@ Output:
 Ayesha 1250
 ```
 
-Named constructors such as Dart's `Point.zero()` are not supported in
-0.1.0. Use a static factory method instead:
+For a named way to build an object, prefer a static factory method,
+which reads clearly in every style:
 
 ```sydra
 class Point {
@@ -2933,7 +3150,7 @@ both parents.
 
 `implements`, `abstract` classes and `interface` declarations are accepted
 syntax, and a class may declare that it implements an interface, but
-conformance is not enforced in 0.1.0. Treat them as documentation until
+conformance is not enforced yet. Treat them as documentation until
 enforcement lands.
 
 ### 14.4 Getters, setters and static members
@@ -3017,7 +3234,7 @@ Color.red
 warm cool
 ```
 
-Enum values do not expose `.name` or `.index` in 0.1.0; compare them
+Enum values do not expose `.name` or `.index` yet; compare them
 directly and switch on them.
 
 ### 14.7 A complete small class
@@ -3112,7 +3329,7 @@ program continues
 
 Python spellings work too: `except` instead of `catch`, and `raise`
 instead of `throw`. The caught value `e` is the error **message string**.
-A written catch type is accepted but ignored in 0.1.0; there is one catch
+A written catch type is accepted but ignored today; there is one catch
 for all errors, so inspect the message or structure your code so each
 `try` guards one kind of failure.
 
@@ -3234,9 +3451,13 @@ null
 
 ## 16. Built-in functions: complete reference
 
-Built-ins need no import. This chapter is the complete list for 0.1.0,
-grouped, with verified examples. If a function is not listed here or in
-Chapter 17, it does not exist yet; Sydra will tell you it is not defined.
+Built-ins need no import. This chapter is the main list for v0.2.0,
+grouped, with verified examples; human-level helpers (`reverse`,
+`average`, `upper`, `words`, `join`, `clamp`, `first`, `last`, `isEmpty`)
+and the Rust/Go words (`Ok`, `Err`, `Some`, `None_()`, `attempt`,
+`spawn`, `Channel`) are covered in Chapters 34, 35 and Appendices F and
+G. If a function is not listed here or in Chapter 17, Sydra will tell
+you it is not defined.
 
 ### 16.1 Output and input
 
@@ -3244,7 +3465,7 @@ Chapter 17, it does not exist yet; Sydra will tell you it is not defined.
 |---|---|
 | `print(...)` | Print values separated by spaces, then a newline |
 | `console.log(...)` | Same as print |
-| `console.error(...)`, `console.warn(...)` | Same output path in 0.1.0 |
+| `console.error(...)`, `console.warn(...)` | Same output path today |
 | `input(prompt)` | Read a line as a string |
 
 ### 16.2 Collections
@@ -3252,7 +3473,9 @@ Chapter 17, it does not exist yet; Sydra will tell you it is not defined.
 | Built-in | Does |
 |---|---|
 | `len(x)` | Length of string, list or dict |
-| `append(xs, x)` | Append in place, returns null |
+| `append(xs, x, ...)` | Go style: returns the updated list — write `xs = append(xs, x)` |
+| `xs.append(x)` | Python style: appends in place, returns `null` |
+| `xs.add(x)`, `xs.addAll(ys)` | Dart style: appends in place |
 | `range(...)` | Integer list: stop, or start/stop, or start/stop/step |
 | `sum(xs)` | Sum of numbers |
 | `sorted(xs)` | New sorted list |
@@ -3352,7 +3575,7 @@ accepted; pass positionally.
 | `list(x)` | List from a collection; dict gives its keys |
 | `dict(x)` | Dict conversion |
 | `toInt(x)`, `toDouble(x)` | Convert; bad text gives `null` |
-| `parseInt(x)`, `parseDouble(x)` | Same forgiving parse |
+| `parseInt(x)`, `parseDouble(x)` | JavaScript style: reads the leading number, so `parseInt("7x")` is `7` |
 | `typeOf(x)` | Type name string |
 | `isinstance(x, "int")` | Type test |
 | `chr(n)`, `ord(s)` | Unicode code point conversion |
@@ -3372,7 +3595,7 @@ Output:
 
 ```output
 42 3.5 42 true false
-42 null 2.5 null
+42 null 2.5 7
 [a, b]
 int [1, 2]
 A 65
@@ -3415,9 +3638,30 @@ safe-mode confinement.
 ### 16.7 JSON and Object (bare forms)
 
 `JSON.stringify(value)` and `JSON.parse(text)` work without import, as do
-`Object.keys/values/entries/assign` (`Object.freeze` exists but is a
-no-op in 0.1.0; it does not freeze anything). `Array.isArray(x)` and
-`Array.isArray(x)` completes the JavaScript-flavoured objects.
+`Object.keys/values/entries/assign`. `Object.freeze(obj)` really freezes:
+later changes are refused and the value stays as it was.
+`Object.seal(obj)` allows changing existing fields but refuses new ones.
+`Object.isFrozen(obj)` / `Object.isSealed(obj)` ask which state an object
+is in, and `Array.isArray(x)` completes the JavaScript-flavoured objects.
+
+```sydra
+var user = {"age": 26};
+Object.freeze(user);
+user["age"] = 27;
+print(user["age"], Object.isFrozen(user));
+var cfg = {"city": "Dinajpur"};
+Object.seal(cfg);
+cfg["city"] = "Dhaka";
+cfg["new"] = 1;
+print(cfg, Object.isSealed(cfg));
+```
+
+Output:
+
+```output
+26 true
+{city: Dhaka} true
+```
 Chapter 22 goes deep on JSON.
 
 ```sydra
@@ -3566,7 +3810,7 @@ import datetime;
 var day = datetime.date(2026, 12, 26);
 print(day);
 print(day.year, day.month, day.day);
-var later = day + datetime.timedelta(days=10);
+var later = day + datetime.timedelta(10);
 print(later);
 print(datetime.datetime(2026, 12, 26, 22, 30).strftime("%Y-%m-%d %H:%M"));
 ```
@@ -3853,10 +4097,13 @@ Python's standard library; SydraJSON is `import sydrajson;`.
 - The registry is plain static files on the website, so there is no
   account, no token, and nothing to leak.
 
-Honest registry status: three packages so far, no version pinning, no
-publishing by others yet, and no offline registry. `sydra add` ships in
-the source download; the standalone Linux executable receives it in its
-next rebuild, so on that build use the bundled packages directly.
+Honest registry status: Sydra has exactly **two frameworks** —
+SydraWeb and SydraCLI — and **ten packages**: SydraPandas, SydraNumPy,
+SydraJSON, SydraDB, SydraValidate, SydraCache, SydraVector, SydraQueue,
+SydraCSV and SydraLog. The packages are small subsets, not full
+replacements (SydraPandas/SydraNumPy cover a fraction of pandas/NumPy).
+There is no version pinning, no publishing by others yet, and no offline
+registry.
 
 ### 19.3 Using an installed package
 
@@ -3876,15 +4123,16 @@ Output:
 ```
 
 The bundled copies in the source download mean this example also runs
-before you install anything. Chapters 20 to 22 document the three
-packages in full.
+before you install anything. Chapters 20 to 22 document the three data
+packages (SydraPandas, SydraNumPy, SydraJSON) in full; Appendix G covers
+the two frameworks and the other packages.
 
 ### 19.4 Authoring a package
 
 A Sydra package is a folder containing one `.syd` module named after the
-package, plus a README. The three official packages are the reference
-shape: pure Sydra, no dependencies, works interpreted and compiled, with
-a `__version__` string and tests that run in both modes.
+package, plus a README. The official packages are the reference shape:
+pure Sydra, no dependencies, works interpreted and compiled, with a
+`__version__` string and tests that run in both modes.
 
 ```text
 mypackage/
@@ -3894,8 +4142,8 @@ mypackage/
 
 Write the module so importing it has no side effects, keep the public API
 small and named like the library you are echoing, and test interpreted
-and compiled. Publishing to the registry by others is not open yet in
-0.1.0; until it is, share packages as folders or zips, and users can drop
+and compiled. Publishing to the registry by others is not open yet; until it is,
+share packages as folders or zips, and users can drop
 them into `~/.sydra/packages/` or beside their program. When publishing
 opens, this chapter will describe it; the book does not document futures
 as facts.
@@ -3914,7 +4162,7 @@ print(np.__version__);
 Output:
 
 ```output
-0.1.0
+0.2.0
 ```
 
 ## 20. SydraPandas: tables, pandas style
@@ -4058,7 +4306,7 @@ Output:
 ```
 
 Positional and label selection: `iloc` by position, `loc` by label. Both
-return a Series of row values in 0.1.0:
+return a Series of row values:
 
 ```sydra
 import sydrapandas as pd;
@@ -4686,21 +4934,21 @@ Output:
 dark 14 b.syd
 ```
 
-**Exercise 22.1.** Encode `{"language": "Sydra", "version": "0.1.0"}` with
+**Exercise 22.1.** Encode `{"language": "Sydra", "version": "0.2.0"}` with
 SydraJSON, parse it back, and print the version.
 
 **Answer.**
 
 ```sydra
 import sydrajson;
-var text = sydrajson.stringify({"language": "Sydra", "version": "0.1.0"});
+var text = sydrajson.stringify({"language": "Sydra", "version": "0.2.0"});
 print(sydrajson.parse(text)["version"]);
 ```
 
 Output:
 
 ```output
-0.1.0
+0.2.0
 ```
 
 ## 23. Files, input and data formats
@@ -4950,9 +5198,19 @@ average with one expression, then run `:vars` and `:exit`.
 
 ## 26. The compiler: native executables
 
-Sydra has a real native compiler. It translates your `.syd` program to C,
-then to machine code. The compiled executable is standalone: **no Python
-needed to run it**, on Windows or Linux.
+Sydra has a real native compiler. `sydra compile` goes through LLVM by
+default and leaves no large C file beside your program (`--emit-c` if you
+want it). Building a native binary still needs Python, because the
+compiler itself is written in Python — Sydra is not self-hosted yet. The
+produced executable is standalone: **no Python needed to run it**.
+
+`sydra run --auto program.syd` is the intelligent middle mode: small work
+runs interpreted instantly, heavy work is compiled automatically and
+cached. `sydra compile program.syd --direct-ir` is a newer direct path
+(Sydra straight to LLVM IR, no generated C) covering a subset — numbers,
+text, lists, maps, classes and tuples; outside that subset it gives a
+clean compile limit, never wrong output. Use the default compiler for
+everything.
 
 ### 26.1 Compiling
 
@@ -4972,15 +5230,20 @@ mysteriously.
 
 ### 26.2 What compiled mode supports
 
-Broadly, the language: flexible types in all declaration styles,
-case-sensitive variables and case-insensitive types, functions (typed,
-untyped, arrow, recursive; default, named and rest parameters), classes
-with `extends`, constructors, `super`, getters and setters, static
-members, enums, lists, dicts, spread, destructuring, comprehensions,
-slicing, ranges, `switch`, `try`/`catch`/`finally`, `throw`, optional
-chaining, template expressions, `.len`, `Math`, `JSON`, `Object`,
-`console`, the built-ins, file functions, and Sydra's own packages
-(SydraPandas, SydraNumPy, SydraJSON) inlined into the executable.
+Broadly, the language: native style and all five alternative styles
+mixed in one file, flexible types in all declaration styles (really
+checked, Chapter 5), case-sensitive variables and case-insensitive
+types, functions (typed, untyped, arrow, recursive; default, named and
+rest parameters), generators with `yield`, plain and `data` classes with
+`extends`, sealed classes, constructors, `super`, getters and setters,
+static members, enums, lists, dicts, tuples, spread, destructuring,
+comprehensions, slicing, ranges, `switch`, `match`, `try`/`catch`/
+`finally`, `throw`, `async`/`await`, `spawn`, `Channel`, `Ok`/`Err` and
+`Some`/`None_()` with the `?` operator, `Object.freeze`/`seal`, human
+helpers, optional chaining, template expressions, `.len`, `Math`,
+`JSON`, `Object`, `console`, the built-ins, file functions, and Sydra's
+own frameworks and packages inlined into the executable. One mixed-style
+file becomes one native binary that runs without Python.
 
 The test suite runs its cases in **both** modes and requires identical
 output, which is what makes that list a claim rather than a hope.
@@ -4989,11 +5252,15 @@ output, which is what makes that list a claim rather than a hope.
 
 | Limit | Detail |
 |---|---|
-| Python imports | Skipped with a warning; no Python ecosystem compiled |
-| async/await, server() | Interpreted only; clear compile error |
-| Type and null checks | Declarations are documentation, not runtime checks |
-| Nested declarations | Nested function/class declarations not supported |
-| Dict keys | Must be strings |
+| Python imports | Clean compile error; no Python ecosystem compiled — nothing is silently skipped |
+| async/await, spawn, Channel | Work compiled and interpreted; jobs share one core |
+| Ok/Err, Some/None_(), `?`, generators, `match` | Work compiled and interpreted |
+| Human-level words (reverse, average, ...) | Work compiled and interpreted |
+| Type checks | Really checked in both modes; `xs.append(wrong)` not caught yet |
+| Nested class declarations | Interpreted only; clear compile error (nested functions work) |
+| Dict keys | Compiled keys are strings only: an int key gives the clean error `dict key must be a string in compiled mode` (interpreted accepts int/bool/float/null keys) |
+| Direct-IR mode | Subset only (numbers/text/lists/maps/classes/tuples); clean compile limit outside it, never wrong output |
+| Building the binary | Needs Python (compiler is written in Python); the binary itself runs without Python; not self-hosted yet |
 | Integers | 64-bit, wrap on overflow |
 | Named plus spread args | Rejected with a clear error |
 | Memory | Arena-style, not freed during the program's life |
@@ -5009,7 +5276,8 @@ choose another tool today.
 | Need | Choose |
 |---|---|
 | Python ecosystem (NumPy, PyTorch) | Interpreted |
-| Server experiments, true async code | Interpreted |
+| Server experiments | Interpreted |
+| True async / spawn / Channel code | Either; compiled works too |
 | Ship one file to a user without Python | Compiled |
 | Fast loops over data | Compiled |
 | SydraPandas/NumPy/JSON only | Either; compiled inlines them |
@@ -5079,7 +5347,7 @@ your code executes in your own browser, not on a server.
 
 ## 28. Testing and debugging
 
-There is no step debugger in Sydra 0.1.0. That is a stated limit, and it
+There is no step debugger in Sydra v0.2.0. That is a stated limit, and it
 makes method matter more, not less. This chapter is the method that works
 with what exists: assertions, small tests, the REPL, and error messages
 read carefully.
@@ -5137,11 +5405,11 @@ Each of these is real, with its real message or behaviour:
 | Null into typed variable | `cannot be null (null safety)` | Declare `Type?` |
 | Field of null | `cannot read ... of null` | Use `?.` or check first |
 | Input arithmetic | Text joins instead of adding | Convert with `toInt` at once |
-| Closure counter | Always prints 1 | Hold state in a dict/list/object |
+| Expecting a closure counter not to count | It counts in v0.2.0 (1, then 2) | Declare `var` inside for a fresh local |
 | Modifying while iterating | Loop runs long or skips | Iterate a copy `[...xs]` |
 | `print(df)` for a table | Prints the object | `print(df.show())` |
 | Awaiting one task at a time | Waits add up | Start tasks first, then await / waitAll |
-| Python import compiled | Skipped with warning | Use Sydra packages compiled |
+| Python import compiled | Clean compile error | Use Sydra packages compiled |
 | Bare assignment before `if` | Read as Python ternary | End assignment with `;` or use `var` |
 
 ### 28.4 Reading a syntax error
@@ -5172,11 +5440,15 @@ average ok
 
 ## 29. Style guide and project structure
 
-Sydra accepts three styles. A project should still read like one author
-wrote it. These conventions are recommendations, not parser rules.
+Native Sydra style is the main style. Sydra also accepts five familiar
+alternative styles — Python, JavaScript, Dart, Rust and Go — and they may
+mix in one file, but a project should still read like one author wrote
+it. These conventions are recommendations, not parser rules.
 
 ### 29.1 Choose a house style
 
+- **Default / new projects:** native Sydra — plain `class`, human
+  one-word helpers, short readable code.
 - **Python-leaning teams and data work:** `def`, f-strings, indentation,
   `snake_case` functions.
 - **Flutter/Dart-leaning teams:** typed declarations, `final`, classes,
@@ -5184,6 +5456,10 @@ wrote it. These conventions are recommendations, not parser rules.
 - **Web/JavaScript-leaning teams:** `const`/`let`, arrow functions,
   backticks, `console.log` only in quick scripts, `print` in committed
   code.
+- **Rust-leaning code:** `Ok`/`Err`, `Some`/`None_()`, `match`, `?`
+  where failure must be visible.
+- **Go-leaning code:** `spawn`, `Channel`, `append` returning the list
+  where many jobs run at the same time.
 
 Whichever you choose: one style per file, semicolons consistently or not
 at all in that file, and names that say what things are.
@@ -5454,24 +5730,30 @@ total=245 count=3
 [0, 4, 16]
 ```
 
-Wait: that returned a list, printed as two values through indexing. Sydra
-has no tuple type; `(1, 2)` is a list. Unpack with destructuring:
+Wait: that returned a list, printed as two values through indexing.
+Sydra also has a real tuple type — `(1, 2)` is a tuple, a small list
+that cannot be changed (Appendix G). Unpack with destructuring:
 `var [total, count] = total_passed(...)`.
+
+Familiar meanings are preserved: Python-style `xs.append(2)` returns
+`null` and changes the list in place, exactly as in Python; Go-style
+`append(xs, 2)` returns the updated list; Dart-style `xs.add(2)` changes
+it in place.
 
 ### 31.2 Differences that matter
 
 | Python | Sydra | Note |
 |---|---|---|
 | `elif` | `elif` indented, or `else if` with braces | Both work |
-| `//` floor division | `floor(a / b)` | No `//` operator yet |
-| `match` | `switch` | No structural pattern matching |
-| Generators, `yield` | Lists and comprehensions | No generator functions |
+| `//` floor division | `floor(a / b)` | `//` starts a comment in Sydra |
+| `match` | `match` (brace style) or `switch` | Pattern matching works; sealed classes check exhaustiveness (Appendix G) |
+| Generators, `yield` | `yield` in a function | Works interpreted and compiled (Chapter 10) |
 | Decorators | Plain functions | No decorator syntax |
 | `self` in methods | Fields directly in scope | Dart-style `this` when needed |
 | `__init__` | Constructor named as the class, or field order | Chapter 14 |
-| f-string `!r` | Interpreted only | Compiled supports `.Nf` specs |
+| f-string `!r`, `.Nf` specs | Supported | Works interpreted and compiled |
 | Huge standard library | Eleven built-in libraries, plus Python imports interpreted | Chapter 17, 18 |
-| `pip install` | `sydra add` | Three packages so far |
+| `pip install` | `sydra add` | Two frameworks + ten packages; small subsets |
 
 ### 31.3 The Python ecosystem bridge
 
@@ -5483,10 +5765,12 @@ packages; plan exploratory data work around whichever is installed.
 
 ### 31.4 Habits to adjust
 
-Type declarations are available and checked interpreted; use them at API
-boundaries. `const` prevents rebinding. Null safety with `?` and `??`
-replaces defensive `is None` chains. And semicolons and braces are
-available when a team prefers them; indentation remains fully supported.
+Type declarations are available and really checked in both modes; use
+them at API boundaries. `const` prevents rebinding. Null safety with `?`
+and `??` replaces defensive `is None` chains. And semicolons and braces
+are available when a team prefers them; indentation remains fully
+supported. Native Sydra style (plain `class`, human helpers) is the main
+style when you have no Python habit to keep.
 
 **Exercise 31.1.** Port a small Python function you know, such as counting
 vowels, to Sydra in Python style, then again in Dart style.
@@ -5566,21 +5850,23 @@ key `"name"`, as in JavaScript.
 | `undefined` | `null` | `undefined` spelling maps to null |
 | Loose `==` coercion | Strict value equality | `1 == "1"` is false; `===` also accepted |
 | Truthiness | Python-like truthiness | Explicit comparisons still read better |
-| Closure counters | Assignment in functions is local | Hold state in an object (Chapter 5) |
+| Closure counters | Closures remember captured variables | Counts 1, then 2, as in JavaScript (Chapter 5) |
 | `this` binding surprises | Fields in scope; `this` is the object | No rebinding traps |
 | Prototypes | Classes with `extends` | Chapter 14 |
-| Promises, event loop | async/await tasks, delay, waitAll | Chapter 10; interpreted only |
-| npm, huge ecosystem | `sydra add`, three packages | Young registry |
+| Promises, event loop | async/await tasks, delay, waitAll, spawn/Channel | Chapter 10, 35; interpreted and compiled |
+| npm, huge ecosystem | `sydra add`, two frameworks + ten packages | Young registry; small subsets |
 | `typeof x` | `typeOf(x)` | Function, not operator |
 | Template literal tag functions | Not supported | Plain templates only |
 
 ### 32.3 What you gain
 
 Typed declarations and null safety without TypeScript's build step,
-checked at runtime interpreted. A native compiler producing a standalone
-executable. Python-style comprehensions and slicing. A pandas-style data
-library in the box. And a REPL that echoes expressions like the browser
-console, with persistent definitions.
+really checked in both modes. A native compiler producing a standalone
+executable. Python-style comprehensions and slicing. `Object.freeze` and
+`Object.seal` that really freeze and seal (Chapter 16). Closures that
+remember captured variables. A pandas-style data library in the box. And
+a REPL that echoes expressions like the browser console, with persistent
+definitions.
 
 **Exercise 32.1.** Port a JavaScript array pipeline you know, such as
 filter-map-reduce over prices, to Sydra.
@@ -5641,22 +5927,24 @@ no nickname
 | Dart | Sydra | Note |
 |---|---|---|
 | Types required | Types optional, checked when declared | `var` and bare assignment also work |
-| Sound null safety, compiled | Checked interpreted; documentation compiled | Chapter 5, 26 |
-| Named constructors `Point.zero()` | Static factory methods | Chapter 14 |
-| Cascade `..` | Not supported | Chain methods or use variables |
-| Null assert `value!` | Not supported | Use `??` fallback |
-| Generics enforced | Accepted, not enforced | `List<int>` is documentation |
+| Sound null safety, compiled | Types really checked in both modes | Chapter 5, 26; `xs.append(wrong)` not caught yet |
+| Named constructors `Point.zero()` | Static factory methods preferred | Chapter 14 |
+| Cascade `..` | Supported | `xs..add(2)..add(3)` |
+| Null assert `value!` | Supported | `??` fallback still reads better |
+| Generics enforced | Enforced, including nested types | `List<int> xs = [1, "hi"]` is an error |
 | Multiple interfaces, mixins | `implements` accepted, not enforced; no mixins | Composition instead |
 | `late` | Supported, with clean early-read error | Chapter 5 |
-| pub.dev ecosystem | `sydra add`, three packages | Young registry |
+| pub.dev ecosystem | `sydra add`, two frameworks + ten packages | Young registry; small subsets |
 | Flutter | Not Sydra's target | Sydra is scripting, data, learning |
 
 ### 33.3 What you gain
 
 Python-style comprehensions, slicing, dicts and data libraries.
 JavaScript-style destructuring and spread. A REPL. Optional types for
-scripts. And the same program readable by Python and JavaScript
-teammates, which is the point of the language.
+scripts. Plain `class` with no `data` word needed (`data class` remains
+optional), and Dart meanings preserved: `xs.add(2)` and `xs.addAll(ys)`
+change the list in place. And the same program readable by Python and
+JavaScript teammates, which is the point of the language.
 
 **Exercise 33.1.** Port a small Dart class you know to Sydra, keeping
 types, a getter, and `toString`.
@@ -5681,20 +5969,227 @@ Output:
 Rectangle(6 x 7) 42
 ```
 
-## 34. Grammar summary
+## 34. Coming from Rust
 
-This is an informal grammar of Sydra 0.1.0, enough to predict what
+Rust taught the world a simple, powerful idea: **an error should be
+visible in the code, not a surprise at run time.** Sydra borrows that
+idea and makes it short. You do not need Rust's ownership, lifetimes or
+borrow checker to use it — you only need two pairs of words.
+
+### 34.1 `Ok` and `Err`: success or failure, in your hands
+
+`Ok(value)` means "it worked, here is the value". `Err(message)` means
+"it failed, here is why". The program does not crash; you decide what
+to do with the failure. `unwrap()` takes the value out of an `Ok`;
+`unwrapOr(fallback)` says "the value, or this instead"; `isOk` /
+`isErr` ask which one you are holding. `attempt(fn)` runs a risky job
+and turns a crash into an `Err` you can see.
+
+```sydra
+fn divide(a, b) {
+    if (b == 0) { return Err("divide by zero"); }
+    return Ok(a / b);
+}
+print(divide(10, 2).unwrap());
+print(divide(10, 0).unwrapOr(-1));
+print(divide(10, 0).isErr);
+print(attempt(() => 1 / 0));
+```
+
+Output:
+
+```output
+5
+-1
+true
+Err(division by zero)
+```
+
+### 34.2 `Some` and `None_`: a value, or honestly nothing
+
+`Some(value)` means "a value is there". `None_()` means "nothing is
+there" (the underscore is because plain `None` is already Python's
+word in Sydra). `map(fn)` changes the value inside a `Some` without
+opening it by hand; on `None_()` it safely does nothing.
+
+```sydra
+var found = Some(92);
+print(found.map((s) => s + 8).unwrapOr(0));
+print(None_().unwrapOr(-1));
+print(Some(5).isSome);
+print(None_().isNone);
+```
+
+Output:
+
+```output
+100
+-1
+true
+true
+```
+
+### 34.3 Differences that matter
+
+| Rust | Sydra | Note |
+|---|---|---|
+| `Result<T, E>`, `Option<T>` enforced by compiler | `Ok`/`Err`, `Some`/`None_()` checked at run time | Same idea, no type ceremony |
+| `match` on every result | `match`, plus `isOk`/`isErr`, `unwrapOr`, `map`, `andThen` | Sealed classes check every case is handled (Appendix G) |
+| Ownership, borrowing, lifetimes | Not present | Sydra manages memory for you |
+| `?` operator propagates errors | `?` operator | Short and visible, as in Rust |
+| Native speed, no garbage collector | Compiled Sydra is native; types really checked | String building usually loses to Rust; no general "faster than Rust" claim (Chapter 41) |
+| Cargo + crates.io ecosystem | `sydra add`, two frameworks + ten packages | Young registry; small subsets |
+
+The `?` operator passes a failure upward without a hand-written check
+at every step:
+
+```sydra
+fn half(n) { if (n % 2 == 1) { return Err("odd"); } return Ok(n / 2); }
+fn quarter(n) { var h = half(n)?; return Ok(h / 2); }
+print(quarter(20).unwrap());
+print(quarter(10).unwrapOr(-1));
+```
+
+Output:
+
+```output
+5
+2.5
+```
+
+`Ok`/`Err`/`Some`/`None_()`, `match` and `?` work in both interpreted
+and compiled mode in v0.2.0. Honest limit: there is no ownership or
+borrow checker proving safety at compile time, and no general speed
+claim against Rust is made — in the shared-CPU Linux VM 8-sector suite
+default compiled Sydra was ahead of Rust `-O` in 7 of 8 sectors, with
+string building the usual loss, and Windows speed is unmeasured.
+
+**Exercise 34.1.** Write `safeSqrt(x)` returning `Err("negative")`
+for negative input and `Ok` of the square root otherwise. Print both
+paths with `unwrapOr`.
+
+**Answer.**
+
+```sydra
+import math;
+fn safeSqrt(x) {
+    if (x < 0) { return Err("negative"); }
+    return Ok(math.sqrt(x));
+}
+print(safeSqrt(144).unwrapOr(-1));
+print(safeSqrt(-4).unwrapOr(-1));
+```
+
+Output:
+
+```output
+12
+-1
+```
+
+## 35. Coming from Go
+
+Go taught the world a second simple idea: **many jobs at the same
+time should be easy.** Sydra borrows that idea in two words. `spawn`
+means "start this job now, do not wait for it". `Channel` is a pipe
+between jobs: one job `send`s a value in, another job `recv`s it out,
+in order. Nobody shares loose variables; values travel through the
+pipe.
+
+### 35.1 `spawn` and `Channel`
+
+```sydra
+let ch = Channel(2);
+fn worker(n) {
+    ch.send(n * n);
+}
+let t1 = spawn(worker, 3);
+let t2 = spawn(worker, 4);
+print(ch.recv() + ch.recv());
+await t1;
+await t2;
+```
+
+Output:
+
+```output
+25
+```
+
+`Channel(2)` holds two values before `send` waits. `Channel(0)` is a
+hand-to-hand pipe: `send` waits until a receiver takes the value.
+`close()` says "no more values"; after the pipe is drained, `recv`
+returns `null`.
+
+```sydra
+let ch = Channel(3);
+ch.send("mango");
+ch.send("lychee");
+ch.close();
+print(ch.recv());
+print(ch.recv());
+print(ch.recv());
+```
+
+Output:
+
+```output
+mango
+lychee
+null
+```
+
+The same teamwork exists as `async`/`await`: calling an `async`
+function starts it now, `await` waits for its result, `delay(ms)`
+waits without blocking other jobs, and `waitAll([...])` collects many
+results at once. Two 300 ms waits started together finish in about
+300 ms, not 600 ms — waiting overlaps.
+
+Go meanings are preserved elsewhere too: `append(xs, 2, 3)` returns the
+updated list, so write `xs = append(xs, 2, 3)` as in Go. (Python-style
+`xs.append(2)` returns `null`; Dart-style `xs.add(2)` changes the list
+in place.)
+
+### 35.2 Differences that matter
+
+| Go | Sydra | Note |
+|---|---|---|
+| `go f()` goroutines | `spawn(f, args...)`, `async`/`await` | Same idea, Sydra spelling |
+| `chan T`, `make(chan T, n)` | `Channel(n)` | `send`/`recv`/`close` methods |
+| Errors as return values | `Ok`/`Err` (Chapter 34) or `try`/`catch` | Your choice, both work |
+| Static types, interfaces | Types optional, checked when declared | Less ceremony, less proof |
+| True multi-core parallelism | Jobs share one core today | Waiting overlaps; heavy maths does not speed up yet |
+| `go mod` ecosystem | `sydra add`, two frameworks + ten packages | Young registry; small subsets |
+
+**Honest limit.** `spawn`, `Channel` and `async`/`await` work in both
+interpreted and compiled mode in v0.2.0, but jobs share one core: they
+overlap *waiting* (sleep, file, network), not CPU maths, so heavy
+parallel computation does not speed up yet. Go is not beaten; see
+Chapter 41.
+
+**Exercise 35.1.** Spawn two workers that send their squares into a
+channel, then print the sum.
+
+**Answer.** The program in 35.1 is the answer; it prints `25`
+(9 + 16), and the order of the two receives does not matter because
+addition does not care.
+
+## 36. Grammar summary
+
+This is an informal grammar of Sydra v0.2.0, enough to predict what
 parses. It is a summary for programmers, not a formal specification;
 where it and the engine disagree, the engine and its tests win.
 
-### 34.1 Program and statements
+### 36.1 Program and statements
 
 ```text
 program     := statement*
 statement   := declaration | assignment | if | for | while | do-while
-             | switch | try | function-decl | class-decl | enum-decl
-             | return | break | continue | throw | assert | del
+             | switch | match | try | function-decl | class-decl | enum-decl
+             | return | break | continue | throw | assert | del | yield
              | import | expression-statement
+match       := "match" expr "{" ("case" pattern ("=>" expr | block) ","?)* "}"
+             | "match" as an expression returning a value
 block       := "{" statement* "}"  |  ":" NEWLINE INDENT statement* DEDENT
 declaration := type "?"? name ("=" expr)? ";"
              | ("var"|"let"|"const"|"final"|"late") name ("=" expr)? ";"
@@ -5702,7 +6197,7 @@ declaration := type "?"? name ("=" expr)? ";"
 assignment  := target ("="|"+="|"-="|"*="|"/="|"%="|"??="|"||="|"&&=") expr ";"
 ```
 
-### 34.2 Control flow
+### 36.2 Control flow
 
 ```text
 if          := "if" "(" expr ")" block ("else" (if | block))?
@@ -5715,16 +6210,18 @@ case        := "case" expr ":" statement*
 try         := "try" block (("catch"|"except") "(" name ")" block)? ("finally" block)?
 ```
 
-### 34.3 Functions and classes
+### 36.3 Functions and classes
 
 ```text
 function    := type? name "(" params? ")" ("=>" expr ";" | block)
              | "function" name "(" params? ")" block
              | "def" name "(" params? ")" ":" block
-             | "async" function
+             | "fn" name? "(" params? ")" block
+             | "async" function        (a body with "yield" is a generator)
 params      := param ("," param)*        param may have type, default,
                                           "..." rest, or "**" kwargs
-class       := "abstract"? "class" name ("extends" name)?
+class       := ("abstract" | "sealed" | "data")? "class" name
+               ("extends" name ("," name)*)?
                ("implements" name ("," name)*)? "{" member* "}"
 member      := "static"? type? name ("=" expr)? ";"
              | "static"? type? name "(" params? ")" block
@@ -5734,51 +6231,57 @@ member      := "static"? type? name ("=" expr)? ";"
 enum        := "enum" name "{" name ("," name)* "}"
 ```
 
-### 34.4 Expressions, loosest to tightest
+### 36.4 Expressions, loosest to tightest
 
 ```text
 assignment, ternary "? :", null-coalescing "??", "||", "&&",
 bitwise "|", "^", "&", comparison and "in"/"is"/"instanceof",
 shifts, ranges ".." "..=", additive, multiplicative, power "**",
 unary "- ! ~ ++ --", postfix call/index/member/?. / ++ / --
-atom        := literal | name | "(" expr ")" | list | dict | set-literal
+atom        := literal | name | "(" expr ")" | tuple | list | dict | set-literal
              | comprehension | lambda | "fn" "(" params ")" block
+             | "Ok" "(" expr ")" | "Err" "(" expr ")" | "Some" "(" expr ")"
+             | "None_()" | match-expression | raw-string
+postfix also  := "?"  (propagate an Err, Rust style) | "!"  (null assert)
+             | ".." cascade calls
 list        := "[" (expr | "..." expr) ("," ...)* "]"
 dict        := "{" (key ":" expr | "..." expr) ("," ...)* "}"
 comprehension := "[" expr "for" name "in" expr ("if" expr)? "]"
 ```
 
-### 34.5 Lexical rules
+### 36.5 Lexical rules
 
 Names are letters, digits and underscore, not starting with a digit.
-Keywords are listed in Chapter 35 and cannot be names. Type names match
+Keywords are listed in Chapter 37 and cannot be names. Type names match
 case-insensitively. Numbers may use underscores and `0x`/`0b`/`0o`
-prefixes. Strings use single, double, triple or backtick quotes, with
-`${}` templates in double-quoted and backtick forms and `{}` in
-f-strings. Comments are `//`, `#`, and `/* ... */`.
+prefixes. Strings use single, double, triple or backtick quotes, raw strings use
+`r"..."`, with `${}` templates in double-quoted and backtick forms and
+`{}` in f-strings. Comments are `//`, `#`, and `/* ... */`.
 
-## 35. Complete reference tables
+## 37. Complete reference tables
 
-### 35.1 Keywords
+### 37.1 Keywords
 
 `var let const final late if else elif while do for in of return break
-continue function def lambda fn class extends implements interface
-abstract enum static get set super this new import from as export try
-catch except finally throw raise switch case default assert del global
-async await true false null undefined and or not is typedef nonlocal`
+continue function def lambda fn class data sealed extends implements
+interface abstract enum static get set super this new import from as
+export try catch except finally throw raise switch match case default
+assert del global async await spawn yield defer true false null
+undefined and or not is typedef nonlocal`
 
-`nonlocal` is recognised and rejected with a message suggesting a list,
-dict, object field or `global`, because captured-variable assignment is
-local in Sydra (Chapter 5). `export` and `typedef` are accepted syntax
-without enforcement in 0.1.0.
+Closures remember captured variables (Chapter 5), so a counter closure
+counts. `export` and `typedef` are accepted syntax without enforcement
+today.
 
-### 35.2 Types
+### 37.2 Types
 
 `int double float num String str bool List Map Dict dynamic void`, each
 optionally nullable with `?`, each case-insensitive, plus your class
-names. Generic arguments such as `List<int>` parse but are not enforced.
+names. Generic arguments such as `List<int>` and nested types such as
+`Map<String, List<int>>` are really checked in both modes; adding a
+wrong value later with `xs.append(...)` is not caught yet.
 
-### 35.3 Operator precedence
+### 37.3 Operator precedence
 
 | Level | Operators | Associativity |
 |---|---|---|
@@ -5799,23 +6302,30 @@ names. Generic arguments such as `List<int>` parse but are not enforced.
 | 15 | unary `- ! ~ not ++ --` prefix | Right |
 | 16 | call, index, member, `?.`, postfix `++ --` | Left |
 
-### 35.4 Built-in functions
+### 37.4 Built-in functions
 
 `print input len append range sum sorted reversed enumerate zip map
 filter all any unique sqrt exp sin cos tan asin acos atan atan2 log log10
 log2 abs min max floor ceil round pow int float double str string bool
 list dict map toString toInt toDouble parseInt parseDouble typeOf
-isinstance chr ord time now sleep random randint choice shuffle readFile
-writeFile appendFile fileExists server`
+isinstance chr ord time now sleep delay waitAll random randint choice
+shuffle readFile writeFile appendFile fileExists server args`
+
+Human-level helpers: `reverse upper lower trim title words join average
+mean clamp first last isEmpty`. Rust/Go words: `Ok Err Some None_ attempt
+spawn Channel`. Go-style `append(xs, ...)` returns the updated list;
+Python-style `xs.append(x)` returns `null`; Dart-style `xs.add(x)` /
+`xs.addAll(ys)` change the list in place.
 
 Objects: `console` (log, error, warn), `Math` (PI, E, sqrt, exp, floor,
 ceil, round, abs, pow, sin, cos, tan, log, log10, min, max, random),
 `JSON` (stringify, parse), `Object` (keys, values, entries, assign,
-freeze), `Array` (isArray). Note `map` is both a type name and the functional built-in
-`map(fn, xs)`. A known 0.1.0 collision: `map(...)` as dict conversion
-does not work interpreted (the functional form wins), so use `dict(x)`.
+freeze, seal, isFrozen, isSealed), `Array` (isArray). Note `map` is both
+a type name and the functional built-in `map(fn, xs)`; `map(...)` as
+dict conversion does not work interpreted (the functional form wins), so
+use `dict(x)`.
 
-### 35.5 Methods by type
+### 37.5 Methods by type
 
 | Type | Methods |
 |---|---|
@@ -5825,23 +6335,28 @@ does not work interpreted (the functional form wins), so use `dict(x)`.
 | Number | toFixed, toString |
 | Any | toString, and the `.len` property on string, list, dict |
 
-### 35.6 Built-in libraries
+### 37.6 Built-in libraries
 
 `math random time json statistics datetime collections itertools string
 decimal fractions`: import directly, allowed in safe mode. Everything
 else importable is either a Sydra package, your own module, or a Python
 module on the machine (interpreted only, blocked in safe mode).
 
-### 35.7 Commands
+### 37.7 Commands
 
 ```sh
-sydra --version                 # Sydra 0.1.0 (also -V, sydra version)
+sydra --version                 # Sydra 0.2.0 (also -V, sydra version)
 sydra                           # start the REPL
 sydra repl [--safe]             # interactive REPL
 sydra run program.syd           # run interpreted, all features
 sydra program.syd               # same as run
 sydra --safe program.syd        # run in safe mode
 sydra compile program.syd [-o name] [--target x86_64-windows-gnu]
+sydra compile program.syd --direct-ir   # direct LLVM IR subset, no C step
+sydra compile program.syd --small       # smallest binary
+sydra run --auto program.syd    # small work interpreted, heavy auto-compiled
+sydra format [--check] [--write] file.syd
+sydra test [path]               # run *_test.syd / test_*.syd files
 sydra add sydrapandas           # download a package (sydranumpy, sydrajson too)
 sydra pkg list                  # available packages
 sydra pkg install <name>        # install a package
@@ -5850,7 +6365,7 @@ sydra pkg remove <name>         # uninstall a package
 sydra --help                    # all commands
 ```
 
-## 36. Cheat sheet
+## 38. Cheat sheet
 
 One page of Sydra. Everything here is verified in earlier chapters.
 
@@ -5895,6 +6410,14 @@ print(Person("Sajid").greet());
 enum Color { red, green, blue }
 print(Color.values);
 
+// Native plain class, match, Ok/Err with ?
+class Student { name; score; }
+print(Student("Sajid", 92));
+print(match 2 { case 1 => "one", case 2 => "two", case _ => "many" });
+fn half(n) { if (n % 2 == 1) { return Err("odd"); } return Ok(n / 2); }
+fn quarter(n) { var h = half(n)?; return Ok(h / 2); }
+print(quarter(20).unwrap(), average([92, 88]));
+
 // Errors, libraries, packages
 try { print(1 / 0); } catch (e) { print("caught:", e); }
 import math;
@@ -5917,27 +6440,40 @@ top 95
 pass
 Assalamu Alaikum, Sajid
 [Color.red, Color.green, Color.blue]
+Student(name: Sajid, score: 92)
+two
+5 90
 caught: division by zero
 12
 ```
 
-## 37. Frequently asked questions
+## 39. Frequently asked questions
 
 **Is Sydra a real language or a toy?** Real: an interpreter, a native
-compiler, a REPL, safe mode, a package registry, three data libraries,
-and a test suite that runs cases in both modes. Young: version 0.1.0,
-with the limits in Chapter 39. Both halves are true.
+compiler, a REPL, safe mode, a package registry, two frameworks
+(SydraWeb, SydraCLI), ten packages, and a test suite that runs cases in
+both modes. Young: version 0.2.0, roughly 86% of a coarse 120-feature
+five-language basics list, with the limits in Chapter 41. Both halves
+are true.
 
-**Why three styles?** Because learners meet Python, JavaScript and Dart in
-the same year, and the differences are mostly spelling. One language
-accepting all three spellings removes friction without removing meaning.
+**Why a native style plus five alternative styles?** Because learners
+meet Python, JavaScript, Dart, Rust and Go in the same few years, and
+many differences are mostly spelling. Native Sydra style is the main
+style and the language's identity; the five familiar spellings remove
+friction without removing meaning, because their familiar semantics are
+preserved (Go `append` returns the list, Python `xs.append` returns
+`null`, Dart `xs.add` changes it in place).
 
-**Which style should I write?** The one your team or course uses
-(Chapter 29). Alone, start with the style of the language you know best.
+**Which style should I write?** Native Sydra by default, or the one your
+team or course uses (Chapter 29). Alone, start with native style or the
+style of the language you know best.
 
-**Is Sydra faster than Python?** Interpreted, no: slower on the author's
-machine today, and this book claims no benchmark crown. Compiled Sydra is
-native machine code.
+**Is Sydra faster than Python or Rust?** Interpreted, no: slower than
+Python today, and this book claims no benchmark crown. Compiled Sydra is
+native machine code; in one shared-CPU Linux VM 8-sector suite default
+compiled Sydra was ahead of Rust `-O` in 7 of 8 sectors, with string
+building the usual loss. That is not a general "faster than Rust" claim,
+and v0.2.0 Windows speed is unmeasured.
 
 **Can I use NumPy, pandas or PyTorch?** PyTorch and other Python
 libraries import interpreted when installed. The names `numpy` and
@@ -5949,17 +6485,18 @@ which are pure Sydra and inline into the executable.
 (Chapter 24). For production, use a web framework; Sydra's own site uses
 Next.js.
 
-**Can I build a mobile app?** Not today. Sydra has no UI toolkit or mobile
-target in 0.1.0. Dart and Flutter remain the tool for that.
+**Can I build a mobile app?** Not proven today. Mobile, realtime-game
+and nano-device readiness are not proven yet, however the direction is
+set. Dart and Flutter remain the tool for mobile apps.
 
 **Is safe mode a sandbox?** It is defence-in-depth: import allowlist,
 file confinement, no private attributes, no server, no eval. No CPU or
 memory limit, and not formally verified. Add OS timeout and isolation for
 hostile code.
 
-**Why does my closure counter always print 1?** Assignment inside a
-function is local, Python-style. Hold mutable state in a dict, list or
-object field (Chapter 5).
+**Does a closure counter count?** Yes, in v0.2.0: closures remember
+captured variables, in both modes, so the counter prints 1, then 2
+(Chapter 5). Declare with `var` inside a function for a fresh local.
 
 **Why does `print(df)` not show my table?** SydraPandas tables print with
 `print(df.show())`. A stated deviation from pandas (Chapter 20).
@@ -5974,7 +6511,7 @@ and the exact error message make fixes fast.
 **What licence is Sydra under?** MIT: free for everyone, everywhere,
 including commercial use, with attribution.
 
-## 38. Glossary
+## 40. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -6005,69 +6542,130 @@ including commercial use, with attribution.
 | Template string | String with `${expr}` insertions |
 | Ternary | `condition ? a : b` conditional expression |
 
-## 39. Honest limits and what comes next
+## 41. Honest limits and what comes next
 
-This chapter is the contract. Everything Sydra 0.1.0 does not do, in one
-place, so you can decide with open eyes.
+This chapter is the contract. Everything Sydra v0.2.0 does not do, in one
+place, so you can decide with open eyes. It matches the repository's
+`docs/KNOWN_LIMITATIONS.md` in substance: released as-is on purpose — a
+usable version now, fixes later. Nothing below is hidden; each item is
+stated, not silently wrong where we know it.
 
-### 39.1 Language limits
+### 41.1 The known limitations, exactly
 
-- **Async is interpreted-only** and overlaps waiting, not CPU work
-  (one piece of Sydra code runs at a time). No threads. Compiled mode
-  rejects async with a clear compile error. Multiple inheritance works
-  interpreted and compiled, with C3 method order (Chapter 14).
-- **No generators.** No `yield`; use lists and comprehensions.
-- **No debugger.** Assertions, prints and the REPL are the tools
-  (Chapter 28).
-- **Generics, interfaces, abstract classes, typedefs** parse but are not
-  enforced.
-- **Closure assignment is local.** Captured counters do not count; use a
-  dict, list or object.
-- **No `//`, no `match`, no cascade `..`, no
-  null-assert `!`, no named constructors, no raw strings.** Each has a
-  stated alternative in its chapter.
+1. **Compiled dict keys are strings only.** Interpreted mode accepts
+   int/bool/float/null keys (`{1: "one"}`); compiled mode gives a clean
+   error: `dict key must be a string in compiled mode`. Use string keys
+   if you compile. Fix planned next.
+2. **String building usually loses to Rust.** On the shared-CPU Linux VM
+   8-sector suite (startup included), default compiled Sydra is ahead of
+   Rust `-O` in 7 of 8 sectors; string building is the usual loss
+   (run-to-run noise sometimes flips it — no string victory is claimed).
+   This is not a general "faster than Rust" claim, and no such claim is
+   made anywhere in this book.
+3. **Building a native binary still needs Python**, because the compiler
+   is written in Python. The produced binary itself runs without Python.
+   Sydra is not self-hosted yet.
+4. **Windows speed of v0.2.0 is unmeasured** on a real Windows laptop,
+   and the Windows installer is unsigned, so SmartScreen may warn.
+   macOS is untested on a real Mac.
+5. **Packages are small subsets**, not full replacements:
+   SydraPandas/SydraNumPy cover a fraction of pandas/NumPy. Frameworks
+   are exactly two (SydraWeb, SydraCLI); the other ten published
+   libraries are packages. In-memory only where stated; no SQL engine,
+   websockets/TLS, or HNSW index yet.
+6. **Direct-IR mode is a subset** (numbers/text/lists/maps/classes/
+   tuples); outside it you get a clean compile limit, never wrong
+   output. Use the default compiler for everything.
+7. **Mobile / realtime game / nano-device readiness is not proven**
+   yet, however the direction is set.
+8. Completeness is roughly **86%** of a coarse 120-feature five-language
+   basics list — an estimate with an explicit denominator, not a
+   standard and not 100%.
 
-### 39.2 Platform and ecosystem limits
+### 41.2 Language limits
 
-- **Windows installer** is packaged and CI-built, but the first release
-  was not yet published at the time of writing. The source route works
-  today. The installer is unsigned; SmartScreen may warn.
-- **macOS** is source-only, needs Python 3, and is untested on a real
-  Mac.
-- **Linux standalone** is x86_64. Other architectures use source.
-- **Registry:** three packages, no version pinning, no third-party
+What v0.2.0 *does* include, so the limits below are not misread:
+native Sydra style first plus Python/JavaScript/Dart/Rust/Go alternative
+styles with familiar semantics preserved, mixed in one file to one native
+binary; plain `class` (`data class` optional); `async`/`spawn`/`Channel`;
+`Ok`/`Err` with the `?` operator; generators with `yield`; pattern
+matching with `match`; sealed classes; `Object.freeze`/`seal`; human
+helpers; closures that remember; types really checked in both modes;
+multiple inheritance with C3 method order (Chapter 14). These work
+interpreted and compiled unless a limit below says otherwise.
+
+- **Teamwork shares one core.** `async`, `spawn` and `Channel` overlap
+  *waiting* (sleep, file, network), not CPU work: heavy maths does not
+  speed up yet. There is no true multi-core parallelism today.
+- **No step debugger.** Assertions, prints, `sydra test` and the REPL
+  are the tools (Chapter 28).
+- **Type checking has one known hole.** Declarations, reassignment,
+  parameters, returns, fields and nested generics are really checked in
+  both modes, but adding a wrong value later with `xs.append("hi")` is
+  not caught yet.
+- **Interfaces, abstract classes, `implements`, typedefs** parse but
+  conformance is not enforced. Treat them as documentation.
+- **Enum values** do not expose `.name` or `.index` yet; compare them
+  directly and switch on them.
+- **`//` is a comment**, not floor division; use `floor(a / b)`.
+  A written catch type is accepted but ignored; there is one catch for
+  all errors. Nested class declarations are interpreted-only (nested
+  functions work in both modes). Named ways to build an object are best
+  written as static factory methods.
+- **Compiled-mode edges:** Python imports give a clean compile error
+  (no Python ecosystem compiled; nothing is silently skipped), integers are 64-bit and wrap on
+  overflow, memory is arena-style and not freed during the program's
+  life, and huge list/dict literals are capped — build in a loop. A
+  very long-running compiled program that allocates forever will grow;
+  for a daemon, choose another tool today.
+
+### 41.3 Platform and ecosystem limits
+
+- **Windows:** the installer is unsigned (SmartScreen may warn) and
+  v0.2.0 speed is unmeasured on a real Windows laptop. No Windows speed
+  claim is made.
+- **macOS** is untested on a real Mac. **Linux standalone** is x86_64;
+  other architectures use the source route, which needs Python 3.
+- **Registry:** exactly two frameworks (SydraWeb, SydraCLI) and ten
+  packages, all small subsets; no version pinning, no third-party
   publishing, no offline registry yet.
 - **Standard library** is small next to Python's. The Python bridge
   covers interpreted work; compiled work uses Sydra packages.
+- **Mobile, realtime games and nano devices** are direction, not
+  proven readiness. Dart and Flutter remain the tool for mobile apps.
 
-### 39.3 Performance and compiled-mode limits
+### 41.4 Performance, honestly
 
-Interpreted Sydra is slower than Python today. Compiled Sydra is native,
-with arena memory, 64-bit wrapping integers, no Python imports, no async
-or server, nested declarations rejected, and type checks as
-documentation. Chapter 26 is the full table.
+Interpreted Sydra is not faster than Python today. Compiled Sydra is
+native machine code. The only benchmark statement this book makes is
+the one in 41.1 item 2: on one shared-CPU Linux VM 8-sector suite
+(startup included), default compiled Sydra was ahead of Rust `-O` in
+7 of 8 sectors, string building usually losing, run-to-run noise
+sometimes flipping that sector, and no string victory claimed. That is
+one small suite on one shared machine — not a general "faster than
+Rust" claim, not a Windows result, and not a promise about your
+program. Chapter 26 is the compiler table.
 
-### 39.4 Security limits
+### 41.5 Security limits
 
 Safe mode is defence-in-depth, not a verified sandbox, with no CPU or
-memory limit. Normal mode trusts code completely, like Python. Chapter 27
-states the model and the checklist.
+memory limit. Normal mode trusts code completely, like Python. Chapter
+27 states the model and the checklist.
 
-### 39.5 What comes next
+### 41.6 What comes next
 
-Direction, not promises with dates: publish the first Windows release so
-the one-line install works; grow the package registry and open
-publishing; keep the core light while packages carry weight; improve
-editor support; and keep every release's notes public, with old versions
-kept downloadable. Sydra is a long-term project by its author, Md.
-Sajedur Rahman, built in the open. The best way to help it grow is to use
-it, report what breaks with a small reproducing program, and write the
-package or example you wish existed.
-
----
-
-**Sydra.** Created by **Md. Sajedur Rahman**, 2026. MIT License: free for
-everyone, everywhere. https://sydra-lang.vercel.app
+Direction, not promises with dates: fix compiled non-string dict keys;
+make string building faster; reduce the Python dependency of building
+binaries toward self-hosting; measure and improve Windows speed on a
+real laptop and test on a real Mac; true multi-core parallelism; a
+light core that fits very small and nano devices and robotics; grow
+the package registry and open publishing; keep the core light while
+packages carry weight; improve editor support; and keep every
+release's notes public, with old versions kept downloadable. Sydra is
+a long-term project by its author, Md. Sajedur Rahman, built in the
+open. The best way to help it grow is to use it, report what breaks
+with a small reproducing program, and write the package or example you
+wish existed.
 
 ## Appendix A. Algorithm cookbook
 
@@ -7009,13 +7607,611 @@ several languages at once. Suggestions for teaching with it:
   students can share.
 
 Run student code with `--safe` and a timeout when marking submissions.
-Use the three styles deliberately: teach one style first, then show the
-same program in the other two, so students see that languages differ in
-spelling more than in ideas. That insight, carried into Python,
+Use the styles deliberately: teach native Sydra style first, then show
+the same program in a familiar alternative style, so students see that
+languages differ in spelling more than in ideas. That insight, carried into Python,
 JavaScript and Dart courses, is Sydra's gift to a classroom even when
 Sydra itself is not the final language.
 
+
+## Appendix F. Five powers, in simple words
+
+Sydra takes the best idea from each language it learns from:
+Python (easy reading), Dart (clean classes), JavaScript (arrow
+functions), Go (work at the same time), and Rust (errors you can see).
+You do not write five languages. You write Sydra; the powers come to you.
+
+### F.1 Go power: `spawn` and `Channel`
+
+`spawn` means: start this job now, do not wait for it.
+Two slow jobs started with `spawn` run at the same time, so two
+300 ms jobs finish in about 300 ms, not 600 ms.
+
+`Channel` is a pipe between jobs. One job `send`s a value into the
+pipe; another job `recv`s it out. Nobody shares loose variables;
+values travel through the pipe, in order.
+
+```sydra
+let ch = Channel(2);
+fn worker(n) {
+    sleep(300);
+    ch.send(n * n);
+}
+let t1 = spawn(worker, 3);
+let t2 = spawn(worker, 4);
+print(ch.recv() + ch.recv());
+await t1;
+await t2;
+```
+
+Output:
+
+```output
+25
+```
+
+### F.2 Rust power: `Ok`, `Err`, `Some`, `None_`
+
+`Ok(value)` means: it worked, here is the value.
+`Err(message)` means: it failed, here is why. The program does not
+crash; you decide what to do with the failure.
+
+`Some(value)` means: a value is there. `None_()` means: nothing is
+there. `unwrapOr(fallback)` says: give me the value, or this instead.
+`attempt(fn)` runs a risky job and turns a crash into `Err(...)`.
+
+```sydra
+fn divide(a, b) {
+    if (b == 0) { return Err("divide by zero"); }
+    return Ok(a / b);
+}
+print(divide(10, 2).unwrap());
+print(divide(10, 0).unwrapOr(-1));
+print(Some(5).unwrapOr(0));
+print(None_().unwrapOr(0));
+print(attempt(() => 1 / 0));
+```
+
+Output:
+
+```output
+5
+-1
+5
+0
+Err(division by zero)
+```
+
+### F.3 Human level: one word, one job
+
+Say the job in one word. Less writing, more work:
+
+```sydra
+print(reverse("Sydra"));
+print(reverse([1, 2, 3]));
+print(upper("sydra"));
+print(words("Python Dart JavaScript Rust Go"));
+print(join(["Python", "Dart", "Rust"], " + "));
+print(average([92, 88]));
+print(clamp(120, 0, 100));
+```
+
+Output:
+
+```output
+ardyS
+[3, 2, 1]
+SYDRA
+[Python, Dart, JavaScript, Rust, Go]
+Python + Dart + Rust
+90
+100
+```
+
+`reverse` flips text or a list (the original list is not changed).
+`upper` / `lower` / `trim` / `title` clean text. `words` splits a
+sentence into words; `join` glues a list into text. `average` (also
+`mean`) gives the average of numbers. `clamp` keeps a number inside
+a range. `first`, `last`, and `isEmpty` answer small questions
+without loops.
+
+`spawn`, `Channel`, `Ok`/`Err` and the human-level helpers all run in
+both modes, interpreted and compiled, in v0.2.0. Honest limits: jobs
+share one core, so waiting overlaps but heavy maths does not speed up
+yet, and speed claims wait for a test on a real Windows machine —
+v0.2.0 Windows speed is unmeasured.
+
+
+## Appendix G. What's new in Sydra v0.2.0
+
+This appendix is the v0.2.0 tour: what is new, in one place, with
+examples run against the v0.2.0 engine. Native Sydra style comes first,
+the five familiar alternative styles come alongside it, and Chapter 41
+states the honest limits in the same voice. Nothing here is a speed
+promise: the benchmark statement is the one in Chapter 41 (ahead of
+Rust `-O` in 7 of 8 sectors on one shared-CPU Linux VM, string building
+usually losing, no general "faster than Rust" claim, Windows speed
+unmeasured).
+
+### G.1 Native Sydra first, five familiar styles alongside
+
+Native Sydra style is the main style and the language's identity: plain
+`class` with no `data` word needed (`data class` is optional, never
+required), human-level one-word helpers, short readable code. The
+Python, JavaScript, Dart, Rust and Go spellings are alternatives
+alongside it, with their familiar meanings preserved — Go-style
+`append(xs, 2)` returns the updated list, Python-style `xs.append(2)`
+returns `null` and changes the list in place, Dart-style `xs.add(2)`
+changes it in place. Mix them in one file; it still becomes **one native
+binary** that runs without Python:
+
+```sydra
+// Native Sydra first: plain class + human word
+class Student { name; score; }
+print(Student("Sajid", 92));
+print(average([92, 88]));
+
+// Python style
+def py_total(scores):
+    return sum([s for s in scores if s >= 70])
+
+// JavaScript style
+const jsSquare = x => x * x;
+
+// Dart style
+int dartDouble(int x) => x * 2;
+var dartNums = [1];
+dartNums.add(2);
+
+// Rust style
+fn divide(a, b) { if (b == 0) { return Err("zero"); } return Ok(a / b); }
+
+// Go style: append returns the updated list
+var goNums = [1];
+goNums = append(goNums, 2, 3);
+
+var pyNums = [1];
+print(pyNums.append(2));
+print(py_total([80, 95, 60, 70]));
+console.log(`js ${jsSquare(9)}`);
+print(dartDouble(85), dartNums);
+print(divide(10, 2).unwrapOr(-1), divide(1, 0).unwrapOr(-1));
+print(goNums, pyNums);
+```
+
+Output (identical interpreted and compiled):
+
+```output
+Student(name: Sajid, score: 92)
+90
+null
+245
+js 81
+170 [1, 2]
+5 -1
+[1, 2, 3] [1, 2]
+```
+
+Honest limit: familiar spelling lowers the learning cost of trying
+Sydra; it does not make Sydra's ecosystem bigger than Python's, Rust's
+or Go's today. Chapters 31 to 35 are the migration guides.
+
+### G.2 Teamwork, visible errors, generators, freeze/seal, human helpers
+
+**`async`/`spawn`/`Channel`** (Go power) work interpreted and compiled.
+Jobs share one core, so waiting overlaps but heavy maths does not speed
+up yet:
+
+```sydra
+async fn work(name) { sleep(50); return name + " done"; }
+var t = work("first");
+print(await t);
+let ch = Channel(2);
+fn worker(n) { ch.send(n * n); }
+let t1 = spawn(worker, 3);
+let t2 = spawn(worker, 4);
+print(ch.recv() + ch.recv());
+await t1; await t2;
+```
+
+Output:
+
+```output
+first done
+25
+```
+
+**`Ok`/`Err` with the `?` operator** (Rust power) also works in both
+modes. `?` passes a failure upward without a hand-written check at
+every step:
+
+```sydra
+fn half(n) { if (n % 2 == 1) { return Err("odd"); } return Ok(n / 2); }
+fn quarter(n) { var h = half(n)?; return Ok(h / 2); }
+print(quarter(20).unwrap());
+print(quarter(10).unwrapOr(-1));
+```
+
+Output:
+
+```output
+5
+2.5
+```
+
+**Generators with `yield`** produce values one at a time, in both modes:
+
+```sydra
+fn countTo(n) {
+    for i in range(1, n + 1) { yield i; }
+}
+for x in countTo(3) { print(x); }
+print(list(countTo(3)));
+```
+
+Output:
+
+```output
+1
+2
+3
+[1, 2, 3]
+```
+
+**`Object.freeze` / `Object.seal`** really freeze and seal, in both
+modes. Frozen values refuse later changes; sealed objects allow
+changing existing fields but refuse new ones:
+
+```sydra
+var user = {"age": 26};
+Object.freeze(user);
+user["age"] = 27;
+print(user["age"], Object.isFrozen(user));
+var cfg = {"city": "Dinajpur"};
+Object.seal(cfg);
+cfg["city"] = "Dhaka";
+cfg["new"] = 1;
+print(cfg, Object.isSealed(cfg));
+```
+
+Output:
+
+```output
+26 true
+{city: Dhaka} true
+```
+
+**Human helpers** — one word, one job, in both modes: `reverse`,
+`upper`, `lower`, `trim`, `title`, `words`, `join`, `average` (also
+`mean`), `clamp`, `first`, `last`, `isEmpty` (Appendix F):
+
+```sydra
+print(reverse("Sydra"));
+print(words("Python Dart Rust Go"));
+print(join(["Python", "Dart"], " + "));
+print(average([92, 88]), clamp(120, 0, 100));
+```
+
+Output:
+
+```output
+ardyS
+[Python, Dart, Rust, Go]
+Python + Dart
+90 100
+```
+
+### G.3 Sealed classes and match that returns a value
+
+A sealed class lists every shape it can take. Forget one case and
+Sydra tells you which one is missing, before the program runs:
+
+```sydra
+sealed class Shape {}
+class Circle extends Shape { var r = 2; }
+class Square extends Shape { var s = 3; }
+fn area(Shape sh) {
+  return match sh {
+    case Circle c => c.r * c.r,
+    case Square q => q.s * q.s
+  };
+}
+print(area(Circle()));
+print(area(Square()));
+```
+
+Output:
+
+```output
+4
+9
+```
+
+`match` can now also be used as a value anywhere:
+`var label = match n { case 1 => "one", case _ => "many" };`
+If no case matches, you get a clear error, never a silent `null`.
+
+### G.4 Shorter loops
+
+Pairs split straight into two names, and a labelled loop can be
+stopped or continued from inside:
+
+```sydra
+for i, x in enumerate(["a", "b"]) { print(i, x); }
+var scores = {"a": 1};
+for k, v in scores.items() { print(k, v); }
+outer: for i in range(3) {
+  for j in range(3) {
+    if j == 1 { continue outer; }
+    print(i, j);
+  }
+}
+```
+
+Output:
+
+```output
+0 a
+1 b
+a 1
+0 0
+1 0
+2 0
+```
+
+### G.5 Types are really checked
+
+`List<int> xs = [1, "hi"];` is now an error in both modes, and so
+are wrong parameter, return and field types, including nested
+types like `Map<String, List<int>>`. Honest limit: adding a wrong
+value later with `xs.append("hi")` is not caught yet.
+
+### G.6 Closures remember, streams flow
+
+A function inside a function can change an outside variable and the
+change is seen outside (a counter needs no holder list), in both
+interpreted and compiled mode:
+
+```sydra
+function makeCounter() {
+    var n = 0;
+    return fn() { n = n + 1; return n; };
+}
+var next = makeCounter();
+print(next());
+print(next());
+```
+
+Output:
+
+```output
+1
+2
+```
+
+Dart-style `Stream` and `Timer`
+arrive over time, and a stream can be read with a plain loop:
+`for (x in Stream.periodic(...)) { ... }` — `break` cancels it.
+
+### G.7 Tools: format and test
+
+`sydra format file.syd` shows tidy code, `--write` saves it,
+`--check` only reports. `sydra test` runs your tests. Both refuse
+hidden tricks such as invisible direction-changing characters.
+
+### G.8 Compiler: less dependency, step by step
+
+`sydra compile` now goes through LLVM by default and leaves no
+large C file beside your program (`--emit-c` if you want it).
+A newer direct path, `sydra compile program.syd --direct-ir`,
+turns Sydra straight into LLVM IR with no generated C at all; it is a
+subset covering numbers, text, lists, maps, classes and tuples, and
+outside that subset it gives a clean compile limit, never wrong output.
+Use the default compiler for everything. `sydra run --auto` runs small
+work interpreted instantly and compiles heavy work automatically.
+Honest limits: building a binary still needs Python (the compiler is
+written in Python; the binary itself runs without Python, and Sydra is
+not self-hosted yet), v0.2.0 Windows speed is unmeasured and the Windows
+installer is unsigned, and macOS is untested on a real Mac. Plain
+`sydra compile` remains the full language, including `spawn`, `Channel`,
+`Ok`/`Err`, `Some`/`None_` and `attempt` compiled, not only interpreted.
+
+### G.9 Two frameworks, and packages (pure Sydra)
+
+Sydra has **two frameworks** — SydraWeb and SydraCLI. SydraDB below and
+the libraries in G.12 are **packages**, not frameworks: exactly
+2 frameworks + 10 packages in total, all small subsets rather than full
+replacements.
+
+**SydraWeb** — build an API: routes like `/users/:id`, middleware
+that runs before a route (for example an auth check), JSON/text/
+HTML answers, groups, CORS, cookies, and a pure `handle(app, req)`
+core you can test without a socket. No websockets or TLS yet.
+
+**SydraCLI** — build your own command-line tool: commands, options
+and flags, with `--help` written for you. It pairs with the new
+`args()` builtin, which gives your program its command-line words.
+
+**SydraDB** — keep rows in tables and ask questions:
+
+```sydra
+import sydradb as db;
+var store = db.createDb("shop");
+db.insert(store, "users", {"name": "Sajid", "city": "Dinajpur"});
+print(db.count(store, "users"));
+```
+
+Output:
+
+```output
+1
+```
+
+Search with `where`/`find`, sort with `sortBy`, page with
+`paginate`, count groups with `groupCount`, and save/load through
+SydraJSON. Honest limit: it lives in memory only — no SQL engine,
+transactions or joins yet.
+
+### G.10 Plain class is enough — no `data` word needed
+
+Native Sydra keeps it simple. Write only the fields; the
+constructor, equality check and readable print come by themselves:
+
+```sydra
+class Student { name; age; }
+var s = Student("Rahim", 20);
+print(s);                              // Student(name: Rahim, age: 20)
+print(s == Student("Rahim", 20));      // true
+print(Student(name="Karim", age=21));
+```
+
+Output:
+
+```output
+Student(name: Rahim, age: 20)
+true
+Student(name: Karim, age: 21)
+```
+
+`data class` still exists for people arriving from Kotlin/Dart, but
+it is optional — never required; plain `class` is the native Sydra
+style. If you write your own constructor or `toString()`, yours wins.
+Subclasses print parent fields too. This example gives identical output
+interpreted and compiled.
+
+### G.11 Tuples, divmod and faster sorting
+
+A tuple is a small list that cannot be changed. Mixed types are
+fine, and one line can split it into names:
+
+```sydra
+var person = ("Sajid", 92, true);
+print(person);
+name, score, passed = person;
+print(name, score, passed);
+print(divmod(7, 2));
+print(sorted([3, 1, 2]));
+```
+
+Output:
+
+```output
+(Sajid, 92, true)
+Sajid 92 true
+(3, 1)
+[1, 2, 3]
+```
+
+`list.sort()`/`sorted()` use mergesort, and `sorted` accepts a `key`
+function and `reverse=true` (Chapter 12).
+Honest limit: in direct mode a variable index (`t[i]`), foreach
+over a mixed tuple, and sorting mixed types give a clear error —
+the full compiler handles those. Never a wrong answer.
+
+### G.12 More packages
+
+All pure Sydra, interpreted + compiled, included in the v0.2.0
+release. Together with SydraPandas, SydraNumPy, SydraJSON and SydraDB,
+these are the ten packages; SydraWeb and SydraCLI are the two
+frameworks:
+
+**SydraValidate** — check API/form data before trusting it:
+required fields, types, trim, ranges, allowed values, nested
+schemas with dotted error names like `address.city`. Returns
+`{ok, errors, value}` with the cleaned value. No regex or
+cross-field rules yet.
+
+**SydraCache** — keep often-needed values close: LRU eviction
+(the least-recently-used entry leaves first) plus TTL expiry,
+with hit/miss statistics. In memory only; expiry is lazy.
+
+**SydraVector** — a small Chroma-like vector store for AI apps.
+Store embeddings (meaning as a list of numbers) with metadata
+and text, then search by cosine similarity for the closest
+meaning, with metadata filters:
+
+```sydra
+import sydravector as vec;
+var db = vec.create();
+vec.add(db, "mango", [1.0, 0.0], {"kind": "fruit"}, "Mango is sweet");
+vec.add(db, "rice",  [0.0, 1.0], {"kind": "grain"}, "Rice is staple");
+var hits = vec.search(db, [0.9, 0.1], 1);
+print(hits[0]["id"], hits[0]["text"]);
+print(vec.split("abcdefghij", 4, 1));
+```
+
+Output:
+
+```output
+mango Mango is sweet
+[abcd, defg, ghij]
+```
+
+`vec.split(text, size, overlap)` chunks long text into pieces
+with overlap so meaning at the seam is not lost (Bengali-safe),
+and `addDocument` stores chunks with metadata so search returns
+the chunk itself — the base of a RAG question-answer app.
+Honest limits: in memory only, search checks every vector one by
+one (exact, but slow on very large collections — no HNSW index
+yet), and the embedding model is yours to supply.
+
+**SydraQueue** — a job line: higher priority first, equal
+priority oldest first, `claim`/`done`/`fail`, retry with
+doubling wait, and a dead list so failed jobs are never lost.
+Nothing runs by itself; your program does the work.
+
+**SydraCSV** — read/write comma tables: `parse` gives a list of
+maps, quoted commas/newlines work, bad rows error with the row
+number. Every parsed value stays a string; comma only, no
+streaming.
+
+**SydraLog** — tidy log lines with levels
+(debug/info/warn/error); below the minimum level is dropped:
+
+```sydra
+import sydralog as log;
+var logger = log.createLogger("info");
+log.info(logger, "server started", {"port": 8080});
+log.error(logger, "payment failed", {"user": "rahim"});
+for line in log.lines(logger) { print(line); }
+```
+
+Output:
+
+```output
+[INFO] server started port=8080
+[ERROR] payment failed user=rahim
+```
+
+In memory only — no file writing or colours yet.
+
+### G.13 Honest limits — where Sydra really is
+
+The full contract is Chapter 41, matching `docs/KNOWN_LIMITATIONS.md`
+in the repository. In short:
+
+- **Compiled dict keys are strings only**; an int key gives the clean
+  error `dict key must be a string in compiled mode` (interpreted
+  accepts int/bool/float/null keys).
+- **String building usually loses to Rust.** Default compiled Sydra was
+  ahead of Rust `-O` in 7 of 8 sectors on one shared-CPU Linux VM
+  (startup included); no string victory and no general "faster than
+  Rust" claim.
+- **Building a binary still needs Python** (the binary itself runs
+  without Python); Sydra is not self-hosted yet.
+- **Windows speed of v0.2.0 is unmeasured** and the installer is
+  unsigned (SmartScreen may warn); macOS is untested on a real Mac.
+- **Packages are small subsets**; exactly two frameworks (SydraWeb,
+  SydraCLI) and ten packages; in-memory only where stated; no SQL
+  engine, websockets/TLS, or HNSW index yet.
+- **Direct-IR mode is a subset** (numbers/text/lists/maps/classes/
+  tuples) with a clean compile limit outside it, never wrong output.
+- **Mobile / realtime game / nano-device readiness is not proven** yet.
+- Completeness is roughly **86%** of a coarse 120-feature five-language
+  basics list — an estimate, not 100%.
+
 ---
+
 
 **Sydra.** Created by **Md. Sajedur Rahman**, 2026. MIT License: free for
 everyone, everywhere. https://sydra-lang.vercel.app
