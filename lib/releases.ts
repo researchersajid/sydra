@@ -35,27 +35,27 @@ export const releaseTagUrl = (version: string) => `${repo}/releases/tag/v${versi
 export const releaseAssetUrl = (version: string, asset: string) =>
   `${repo}/releases/download/v${version}/${asset}`;
 
-export const currentVersion = "0.1.0";
+export const currentVersion = "0.2.0";
 
 export const releases: Release[] = [
   {
-    version: "0.1.1",
-    date: "in progress",
-    title: "Windows installer + package manager",
-    status: "in-progress",
+    version: "0.2.0",
+    date: "2026-12-29",
+    title: "Five writing styles, one native binary",
+    status: "released",
     summary:
-      "Being built now. These items move into the 0.1.1 release notes only when each one is verified working — nothing here is downloadable yet.",
+      "Write Sydra in the style you already know — Python, JavaScript, Dart, Rust or Go spellings keep their familiar meaning, even mixed in one file, and compile to one native binary that runs without Python. Released as-is with honest known limitations; perfection later.",
     changes: [
-      "Windows: SydraSetup.exe installer with the Sydra logo, automatic PATH entry, Start-menu shortcut and uninstaller (built on GitHub's Windows machine).",
-      "Windows one-line install in PowerShell: irm https://sydra-lang.vercel.app/install.ps1 | iex",
-      "Package manager, uv-style: `sydra add sydrapandas` downloads SydraPandas from the online registry (checksum-verified), then `import sydrapandas as pd;` works.",
-      "Built-in libraries (math, random, time, json, statistics, datetime) documented separately from installable packages.",
-      "Multiple inheritance: `class Duck extends Flyer, Swimmer` with C3 method order and cooperative super, interpreted and compiled.",
-      "True async/await in interpreted mode: async calls start concurrent tasks, `await` waits, `delay(ms)`/`waitAll([...])` built in; compiled mode rejects async clearly.",
-      "Downloads rebuilt from the current engine so every device gets the same Sydra: source zip (258 KB, checksum-verified one-line install) with async + multiple-inheritance examples and the full English and Bengali books.",
+      "Five familiar styles in one file (examples/one_file_five_styles.syd); native Sydra style stays the identity, alternatives sit alongside.",
+      "Plain class is enough: automatic constructor, equality and readable print; data class optional. True async + spawn/Channel, Ok/Err with ? propagation, defer, human one-word helpers, adaptive --auto mode.",
+      "Generators/yield, nested closures, pattern matching with guards, Go method receivers/type switch/comma-ok, Rust impl/trait, JS private #field and real Object.freeze/seal, Python chained comparisons and with-as.",
+      "Two frameworks (SydraWeb, SydraCLI) + ten published packages; book, tutorial, docs and Playground synced to this engine.",
+      "Honest limits: compiled dict keys are strings only (interpreted accepts int keys), string building usually loses to Rust in our 8-sector suite (ahead 7/8 overall, Windows interpreted measured 31 Dec 2026 and lost to Python (4442 ms vs 252 ms, 1M loop); compiled Windows unmeasured), building a binary still needs Python, packages are small subsets of the originals.",
     ],
     downloads: [
-      { label: "GitHub releases", href: `${repo}/releases`, note: "0.1.1 will appear here when it ships" },
+      { label: "Source zip", href: "/sydra-source.zip", note: "1.1 MB: engine + REPL + examples + packages + book" },
+      { label: "Linux executable (.tar.gz)", href: "/sydra-linux-x86_64.tar.gz", note: "11.6 MB standalone, no Python needed to run programs" },
+      { label: "GitHub release", href: `${repo}/releases/tag/v0.2.0`, note: "release upload pending — downloads above are current" },
     ],
   },
   {
@@ -88,6 +88,15 @@ export const releases: Release[] = [
 export type SiteUpdate = { date: string; changes: string[] };
 
 export const siteUpdates: SiteUpdate[] = [
+  {
+    date: "2026-12-27",
+    changes: [
+      "Five powers everywhere: homepage hero, Power Flow with five streams (Python, JavaScript, Dart, Rust, Go), docs and tutorial rewritten to match.",
+      "Book: 41 chapters with Coming from Rust and Coming from Go; PDF regenerated with the same marking, search and zoom tools.",
+      "Tutorial: Async, Packages and Compiler chapters added, snippets verified on the real engine.",
+      "Honest performance wording on docs/releases: compiled Sydra fast in published benchmarks, interpreted not faster than Python, Rust/Go not beaten — no claim without a real test.",
+    ],
+  },
   {
     date: "2026-12-26",
     changes: [
