@@ -110,7 +110,7 @@ const cardDetails: Record<string, CardDetail> = {
   null: { more: "A String? can honestly be empty, and Sydra makes you handle that case with ?. and ?? instead of crashing at runtime. The compiler mindset of Dart, kept friendly: safe access, clear defaults, no surprise null errors in front of your users.", points: ["String? declares a value that may be empty", "?. safe access and ?? defaults built in", "Fewer runtime crashes, clearer code"], link: "/docs", linkLabel: "Read the language reference" },
   data: { more: "SydraPandas filters and groups tables, SydraNumPy does array maths, SydraJSON reads and writes data — all shipped in the download and importable with sydra add. Built-in libraries like math, random and statistics need no install at all.", points: ["sydra add sydrapandas — then import sydrapandas as pd", "Built-ins: math, random, time, json, statistics", "Data work in a few readable lines"], link: "/docs", linkLabel: "See libraries in Docs" },
   ship: { more: "While learning, run instantly with the interpreter and REPL. When you are ready to share, compile the same .syd file to a native executable that runs on its own — no Python installation needed on the other machine.", points: ["Instant interpreted runs + interactive REPL", "sydra compile app.syd makes a native program", "Windows installer adds Sydra to your PATH"], link: "/download", linkLabel: "Download Sydra" },
-  light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["258 KB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
+  light: { more: "The core stays small on purpose, so Sydra runs well on modest laptops and edge devices. Heavier tools live in optional packages you add only when needed — your programs stay light and fast to start.", points: ["1.1 MB source download, small core", "Optional packages instead of a heavy core", "Friendly to modest and edge hardware"], link: "/releases", linkLabel: "See release notes" },
   learn: { more: "Twenty tutorial chapters walk from your first program to plain classes, data, packages, two frameworks and seven new packages in development — runnable chapters have a Try it yourself button that opens the code in the playground, where autocomplete helps you write Sydra while you learn.", points: ["20 chapters, step by step", "Try-it buttons open real code in the playground", "Autocomplete and syntax colours while you type"], link: "/playground", linkLabel: "Open the playground" },
 };
 
@@ -119,7 +119,7 @@ const cardDetailsBn: Record<string, CardDetail> = {
   null: { more: "String? সত্যিকার অর্থেই খালি থাকতে পারে, আর Sydra ?. ও ?? দিয়ে সেই case সামলাতে বাধ্য করে — runtime-এ crash নয়। Dart-এর compiler-মনোভাব, বন্ধুসুলভভাবে: নিরাপদ access, পরিষ্কার default, ব্যবহারকারীর সামনে হঠাৎ null error নয়।", points: ["String? মানে মান খালি থাকতে পারে", "?. নিরাপদ access ও ?? default বিল্ট-ইন", "কম runtime crash, পরিষ্কার code"], link: "/docs", linkLabel: "ভাষার reference পড়ুন" },
   data: { more: "SydraPandas table filter ও group করে, SydraNumPy array-র হিসাব করে, SydraJSON data পড়ে ও লেখে — সবই download-এর সঙ্গে আসে, sydra add দিয়ে import করা যায়। math, random, statistics-এর মতো বিল্ট-ইন library-র জন্য install-ই লাগে না।", points: ["sydra add sydrapandas — তারপর import sydrapandas as pd", "বিল্ট-ইন: math, random, time, json, statistics", "কয়েক লাইনেই data-র কাজ"], link: "/docs", linkLabel: "Docs-এ library দেখুন" },
   ship: { more: "শেখার সময় interpreter ও REPL দিয়ে সঙ্গে সঙ্গে চালান। শেয়ার করার সময় হলে একই .syd file compile করে native executable বানান — অন্য machine-এ Python install থাকা লাগবে না।", points: ["সঙ্গে সঙ্গে interpreted run + interactive REPL", "sydra compile app.syd — native program তৈরি", "Windows installer PATH-এ Sydra যোগ করে"], link: "/download", linkLabel: "Sydra ডাউনলোড করুন" },
-  light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["258 KB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
+  light: { more: "Core ইচ্ছে করেই ছোট রাখা, তাই সাধারণ laptop ও edge device-এও Sydra ভালো চলে। ভারী tool থাকে optional package-এ — দরকার হলেই যোগ করবেন, program হালকা ও দ্রুত শুরু হয়।", points: ["1.1 MB source download, ছোট core", "ভারী core-এর বদলে optional package", "সাধারণ ও edge hardware-এর জন্য বন্ধুসুলভ"], link: "/releases", linkLabel: "Release notes দেখুন" },
   learn: { more: "বিশটি tutorial chapter প্রথম program থেকে plain class, data, package, দুটি framework ও তৈরি হওয়া সাতটি নতুন package পর্যন্ত নিয়ে যায় — চালানো যায় এমন chapter-এ Try it yourself button code-টা playground-এ খোলে, যেখানে autocomplete শেখার সময়ই Sydra লিখতে সাহায্য করে।", points: ["20টি chapter, ধাপে ধাপে", "Try-it button আসল code playground-এ খোলে", "লেখার সময় autocomplete ও syntax রং"], link: "/playground", linkLabel: "প্লেগ্রাউন্ড খুলুন" },
 };
 
@@ -220,7 +220,7 @@ export default function HomeClient() {
               <Link className={btnGhostHero} href="/tutorial">{L("Get Started", "শুরু করুন")}</Link>
             </motion.div>
             <motion.div {...rise(0.32)} className="mt-[38px] flex flex-wrap gap-x-[38px] gap-y-[18px] text-[0.95rem] text-muted max-[700px]:grid max-[700px]:grid-cols-2 dark:text-fog [&_b]:block [&_b]:text-[1.15rem] [&_b]:text-ink dark:[&_b]:text-white">
-              <div><b>258 KB</b>{L("source download", "source download")}</div>
+              <div><b>1.1 MB</b>{L("source download", "source download")}</div>
               <div><b>{L("5 powers", "৫ শক্তি")}</b>Python · JS · Dart · Rust · Go</div>
               <div><b>{L("41 chapters", "৪১ chapter")}</b>{L("complete book · 136 pages", "সম্পূর্ণ বই · ১৩৬ পেজ")}</div>
               <div><b>{L("2 ways to run", "২ভাবে চালানো যায়")}</b>{L("interpret or compile", "interpret বা compile")}</div>
@@ -455,7 +455,7 @@ export default function HomeClient() {
               ["ship","Ships as an executable",<>Interpret instantly while learning, or compile <code>.syd</code> to a native program that needs no Python installed.</>,
                "sydra compile app.syd\n./app",L("a standalone program, no Python needed", "standalone program, Python লাগবে না"),"min-[1151px]:col-span-7 min-[1151px]:mt-12 max-[1150px]:col-span-1","#d97706","#e11d63"],
               ["light","Light core, edge-friendly",<>The core stays small for modest hardware and edge devices. Heavier tools live in optional packages, not in your way.</>,
-               "258 KB  source download\n8.9 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট"),"min-[1151px]:col-span-7 max-[1150px]:col-span-1","#0f766e","#84cc16"],
+               "1.1 MB  source download\n11.6 MB  Linux executable",L("small enough for modest hardware", "সাধারণ hardware-এর জন্যও যথেষ্ট ছোট"),"min-[1151px]:col-span-7 max-[1150px]:col-span-1","#0f766e","#84cc16"],
               ["learn","Learn by running",<>Every <Link href="/tutorial">tutorial chapter</Link> has a “Try it yourself” button that opens the code in the <Link href="/playground">playground</Link>.</>,
                'print("Hello, Sydra!")',"Hello, Sydra!","min-[1151px]:col-span-5 min-[1151px]:mt-12 max-[1150px]:col-span-1","#db2777","#f59e0b"],
             ] as const).map(([id, title, body, code, out, span, accent, accent2], idx) => {
@@ -503,8 +503,8 @@ export default function HomeClient() {
                       <span className="why-chip mono good">./app</span>
                     </span>}
                     {id === "light" && <span className="flex flex-wrap items-baseline gap-x-7 gap-y-2">
-                      <span><b className="why-stat">258 KB</b><small className="block font-semibold text-muted">{L("source download", "source download")}</small></span>
-                      <span><b className="why-stat">8.9 MB</b><small className="block font-semibold text-muted">{L("Linux executable", "Linux executable")}</small></span>
+                      <span><b className="why-stat">1.1 MB</b><small className="block font-semibold text-muted">{L("source download", "source download")}</small></span>
+                      <span><b className="why-stat">11.6 MB</b><small className="block font-semibold text-muted">{L("Linux executable", "Linux executable")}</small></span>
                     </span>}
                     {id === "learn" && <span className="block">
                       <span className="flex gap-1">{Array.from({ length: 20 }).map((_, i) => <i key={i} className={`why-seg ${i < 7 ? "done" : ""}`} />)}</span>
@@ -551,7 +551,7 @@ export default function HomeClient() {
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="frameworks">
           <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("Two frameworks · seven packages", "দুটি framework · সাতটি package")}</p>
           <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Frameworks & packages for real apps", "আসল app-এর জন্য framework ও package")}</h2>
-          <p className="max-w-[84ch] text-muted">{L("Words kept honest: a framework gives your app its structure (SydraWeb, SydraCLI); a package is a library you import for one job (database, cache, vector search, queue, CSV, log, validation). Pick one on the left — real code and real output appear on the right. Pure Sydra, interpreted and compiled. In development for the next release, not in today's 0.1.0 download yet.", "শব্দ সৎভাবে: framework app-কে কাঠামো দেয় (SydraWeb, SydraCLI); package হলো এক কাজের জন্য import করা library (database, cache, vector search, queue, CSV, log, validation)। বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output। Pure Sydra, interpreted ও compiled। পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.1.0 download-এ এখনো নেই।")}</p>
+          <p className="max-w-[84ch] text-muted">{L("Words kept honest: a framework gives your app its structure (SydraWeb, SydraCLI); a package is a library you import for one job (database, cache, vector search, queue, CSV, log, validation). Pick one on the left — real code and real output appear on the right. Pure Sydra, interpreted and compiled. In development for the next release, in today's 0.2.0 download.", "শব্দ সৎভাবে: framework app-কে কাঠামো দেয় (SydraWeb, SydraCLI); package হলো এক কাজের জন্য import করা library (database, cache, vector search, queue, CSV, log, validation)। বাম থেকে একটা বাছুন — ডানে আসল code আর আসল output। Pure Sydra, interpreted ও compiled। পরের release-এর জন্য তৈরি হচ্ছে, আজকের 0.2.0 download-এ আছে।")}</p>
           {(() => {
             const ordered = [...frameworks, ...libraryPackages];
             const fw = ecosystem.find((f) => f.id === openFw) ?? ordered[0];
@@ -645,7 +645,7 @@ export default function HomeClient() {
             const installOptions = [
               { k: "linux", name: "Linux / macOS", role: L("One-line terminal install", "এক লাইনে terminal install"), accent: "#0284c7", accent2: "#2dd4bf", badge: os === "linux" || os === "macos" ? L("for this device", "এই device-এর জন্য") : "" },
               { k: "windows", name: "Windows", role: L("PowerShell + installer", "PowerShell + installer"), accent: "#2563eb", accent2: "#7c3aed", badge: os === "windows" ? L("for this device", "এই device-এর জন্য") : "" },
-              { k: "source", name: L("Source", "সোর্স"), role: L("258 KB zip · Python 3", "258 KB zip · Python 3"), accent: "#d97706", accent2: "#e11d63", badge: os === "other" ? L("for this device", "এই device-এর জন্য") : "" },
+              { k: "source", name: L("Source", "সোর্স"), role: L("1.1 MB zip · Python 3", "1.1 MB zip · Python 3"), accent: "#d97706", accent2: "#e11d63", badge: os === "other" ? L("for this device", "এই device-এর জন্য") : "" },
               ...(os === "mobile" ? [{ k: "mobile", name: L("Phone / tablet", "Phone / tablet"), role: L("Playground, no download", "Playground, download লাগবে না"), accent: "#65a30d", accent2: "#14b8a6", badge: L("for this device", "এই device-এর জন্য") }] : []),
             ];
             const active = installOptions.find((o) => o.k === installTab) ?? installOptions[0];
@@ -679,7 +679,7 @@ export default function HomeClient() {
                 );
               })}
               <div className="fw-rail-note">
-                <p className="m-0">{L("Today's public download is v0.1.0. Newer language, framework and package work is in development for the next release — it is not hidden inside this download.", "আজকের public download v0.1.0। নতুন language, framework ও package-এর কাজ পরের release-এর জন্য তৈরি হচ্ছে — এই download-এর ভেতরে লুকানো নেই।")}</p>
+                <p className="m-0">{L("Today's public download is v0.2.0.", "আজকের public download v0.2.0।")}</p>
                 <a className="install-detected" href={dl.href} {...(dl.download ? { download: true } : {})}>{dl.label}</a>
               </div>
             </div>
@@ -693,7 +693,7 @@ export default function HomeClient() {
                 <div className="flex flex-wrap items-start gap-4">
                   <span className="fw-panel-icon" aria-hidden="true"><InstallIcon k={active.k} /></span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="m-0 text-[1.55rem] leading-tight font-bold tracking-[-0.02em]">{active.name}<span className="fw-badge">v0.1.0</span></h3>
+                    <h3 className="m-0 text-[1.55rem] leading-tight font-bold tracking-[-0.02em]">{active.name}<span className="fw-badge">v0.2.0</span></h3>
                     <p className="mt-1.5 mb-0 max-w-[62ch] leading-relaxed text-muted">{active.role}</p>
                   </div>
                 </div>
@@ -711,7 +711,7 @@ export default function HomeClient() {
                   <Cmd text="sydra --version" />
                   <Cmd text="sydra run examples/hello.syd" />
                   <Cmd text="sydra repl" />
-                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>নিজে file নিতে চান? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (8.9 MB)</a> — তারপর <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>। 64-bit Linux, glibc 2.39+। ARM/32-bit হলে source zip ব্যবহার করুন।</> : <>Prefer the file yourself? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (8.9 MB)</a> — then <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>. 64-bit Linux, glibc 2.39+. On ARM/32-bit, use the source zip.</>}</p>
+                  <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>নিজে file নিতে চান? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (11.6 MB)</a> — তারপর <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>। 64-bit Linux, glibc 2.39+। ARM/32-bit হলে source zip ব্যবহার করুন।</> : <>Prefer the file yourself? <a className="font-bold text-lime underline" href="/sydra-linux-x86_64.tar.gz" download>Linux executable (11.6 MB)</a> — then <code>tar -xzf sydra-linux-x86_64.tar.gz &amp;&amp; cd sydra-linux-x86_64 &amp;&amp; ./install.sh</code>. 64-bit Linux, glibc 2.39+. On ARM/32-bit, use the source zip.</>}</p>
                 </>}
                 {active.k === "windows" && <>
                   <p className="mt-0">{bn ? <><strong className="text-white">এক লাইন</strong> — PowerShell-এ paste করে Enter চাপুন। <code>SydraSetup.exe</code> download হয়ে installer চলবে, <code>sydra</code> নিজে নিজে PATH-এ যোগ হবে। Python লাগবে না:</> : <><strong className="text-white">One line</strong> — paste in PowerShell, press Enter. It downloads <code>SydraSetup.exe</code> and runs the installer, which adds <code>sydra</code> to PATH automatically. No Python needed:</>}</p>
@@ -722,8 +722,8 @@ export default function HomeClient() {
                   <p className="mb-0 text-[0.92rem] text-fog">{bn ? <>সৎ অবস্থা: Windows installer unsigned, তাই প্রথমবার SmartScreen “unknown publisher” দেখাতে পারে।</> : <>Honest status: the Windows installer is unsigned, so SmartScreen may show “unknown publisher” the first time.</>}</p>
                 </>}
                 {active.k === "source" && <>
-                  <p className="mt-0">{bn ? <>Plain text, 38টি file, 258 KB zip। Source থেকে চালাতে <strong className="text-white">Python 3</strong> লাগবে:</> : <>Plain text, 38 files in a 258 KB zip. Needs <strong className="text-white">Python 3</strong> to run from source:</>}</p>
-                  <p><a className="font-bold text-lime underline" href="/sydra-source.zip" download>{L("⬇ Source code .zip (258 KB)", "⬇ Source code .zip (258 KB)")}</a></p>
+                  <p className="mt-0">{bn ? <>Plain text, 38টি file, 1.1 MB zip। Source থেকে চালাতে <strong className="text-white">Python 3</strong> লাগবে:</> : <>Plain text, 38 files in a 1.1 MB zip. Needs <strong className="text-white">Python 3</strong> to run from source:</>}</p>
+                  <p><a className="font-bold text-lime underline" href="/sydra-source.zip" download>{L("⬇ Source code .zip (1.1 MB)", "⬇ Source code .zip (1.1 MB)")}</a></p>
                   <Cmd text="unzip sydra-source.zip && cd sydra" />
                   <Cmd text="./install.sh" />
                   <Cmd text="sydra --version" />
@@ -747,10 +747,10 @@ export default function HomeClient() {
         <motion.section {...inView} className="my-16 max-[700px]:my-11" id="limits">
           <p className="m-0 font-mono text-[0.8rem] font-bold tracking-[0.18em] text-iris-d uppercase dark:text-[#bdb4f2]">{L("No overselling", "বাড়িয়ে বলা নয়")}</p>
           <h2 className="mt-2 text-[2.1rem] leading-tight font-bold max-[700px]:text-[1.65rem] tracking-[-0.02em]">{L("Honest limits — where Sydra really is", "সৎ সীমাবদ্ধতা — সাইডরা আসলে যেখানে আছে")}</h2>
-          <p className="max-w-[84ch] text-muted">{L("Two different things live on this page, and they must not be mixed: today's public v0.1.0 download, and newer work in development for the next release.", "এই page-এ দুটো আলাদা জিনিস আছে, মেশানো যাবে না: আজকের public v0.1.0 download, আর পরের release-এর জন্য তৈরি হওয়া নতুন কাজ।")}</p>
+          <p className="max-w-[84ch] text-muted">{L("Two different things live on this page, and they must not be mixed: today's public v0.2.0 download.", "এই page-এ দুটো আলাদা জিনিস আছে, মেশানো যাবে না: আজকের public v0.2.0 download।")}</p>
           <div className="limit-stage">
             {[
-              [L("Public today: v0.1.0", "আজ public: v0.1.0"), L("Interpreted Sydra in the download is not faster than Python. The registry has three packages (SydraPandas, SydraNumPy, SydraJSON); no version pinning or publishing by others yet, and no debugger.", "Download-এর interpreted Sydra Python-এর চেয়ে দ্রুত নয়। Registry-তে তিনটি package (SydraPandas, SydraNumPy, SydraJSON); version pinning বা অন্যের publish এখনো নেই, debugger-ও নেই।")],
+              [L("Public today: v0.2.0", "আজ public: v0.2.0"), L("Interpreted Sydra in the download is not faster than Python. The registry has three packages (SydraPandas, SydraNumPy, SydraJSON); no version pinning or publishing by others yet, and no debugger.", "Download-এর interpreted Sydra Python-এর চেয়ে দ্রুত নয়। Registry-তে তিনটি package (SydraPandas, SydraNumPy, SydraJSON); version pinning বা অন্যের publish এখনো নেই, debugger-ও নেই।")],
               [L("Next release: still in development", "পরের release: এখনো তৈরি হচ্ছে"), L("Plain-class simplification, direct LLVM work, the two frameworks and seven new packages above (including SydraVector, SydraQueue, SydraCSV and SydraLog) are local development work — not in today's download, with no release date promised here.", "Plain-class সহজ করা, direct LLVM কাজ আর উপরের দুটি framework ও সাতটি নতুন package (SydraVector, SydraQueue, SydraCSV, SydraLog সহ) local development কাজ — আজকের download-এ নেই, এখানে release-এর তারিখও প্রতিশ্রুত নয়।")],
               [L("Compiler dependency is not zero yet", "Compiler-এর dependency এখনো শূন্য নয়"), L("Compiled programs run on their own, but the compiler itself still runs on Python. Direct Sydra-to-LLVM covers a growing subset; uncovered features use the full compiler path or fail with a clear error — never a silent wrong result.", "Compiled program নিজে নিজে চলে, কিন্তু compiler নিজে এখনো Python-এ চলে। সরাসরি Sydra-to-LLVM ক্রমে বাড়তে থাকা অংশ cover করে; বাকি feature full compiler path-এ যায় বা পরিষ্কার error দেয় — চুপচাপ ভুল ফল কখনো নয়।")],
               [L("Speed: measured, not promised", "গতি: মাপা, প্রতিশ্রুত নয়"), L("In the latest local 8-sector suite on one shared Linux VM, default Sydra was ahead of Rust in 8/8 sectors and direct mode in 7/8 (direct list operations still lost). That is one small suite, not “faster than Rust” in general — and Windows speed is still unmeasured.", "সর্বশেষ local 8-sector পরীক্ষায় এক shared Linux VM-এ default Sydra Rust-এর চেয়ে 8/8 sector-এ এগিয়ে ছিল, direct mode 7/8-এ (direct list এখনো হেরেছে)। এটা একটা ছোট পরীক্ষা, সাধারণভাবে “Rust-এর চেয়ে fast” নয় — Windows-এর গতিও এখনো মাপা হয়নি।")],
@@ -802,7 +802,7 @@ print(s);
 print(s == Student("Rahim", 20));`}</code></pre>
             <div className="fw-out"><span className="fw-out-label">OUTPUT</span><pre>{`Student(name: Rahim, age: 20)
 true`}</pre></div>
-            <p className="inside-note">{L("Real output from the current development engine. Today's public v0.1.0 download is the one installed above.", "বর্তমান development engine-এর আসল output। উপরে ইনস্টল হওয়াটা আজকের public v0.1.0 download।")}</p>
+            <p className="inside-note">{L("Real output from the current engine. Today's public v0.2.0 download is the one installed above.", "বর্তমান engine-এর আসল output। উপরে ইনস্টল হওয়াটা আজকের public v0.2.0 download।")}</p>
           </div>
         </motion.section>
       </main>
