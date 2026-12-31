@@ -7,7 +7,7 @@ const h2 = "mt-10 scroll-mt-20 border-b border-line pb-1.5 text-[2.1rem] leading
 
 export const metadata: Metadata = {
   title: "Sydra Documentation — install and language reference",
-  description: "Full English documentation for the Sydra programming language: install on Windows/Linux/macOS, variables, null safety, functions, classes, error handling, packages, REPL, compiler, safe mode and honest limits.",
+  description: "Full English documentation for the Sydra programming language — Python ease, JavaScript flow, Dart structure, Rust visible errors, Go teamwork: install on Windows/Linux/macOS, variables, null safety, functions, classes, async, packages, REPL, compiler, safe mode and honest limits.",
 };
 
 export default function Page() {
@@ -41,7 +41,7 @@ export default function Page() {
           <pre className={codeBlock}><code>{`curl -fsSL https://sydra-lang.vercel.app/install.sh | sh
 
 # open a NEW terminal, then verify:
-sydra --version         # prints: Sydra 0.1.0
+sydra --version         # prints: Sydra 0.2.0
 sydra repl`}</code></pre>
           <p>Prefer downloading the file yourself? Then extract and install:</p>
           <pre className={codeBlock}><code>{`tar -xzf sydra-linux-x86_64.tar.gz
@@ -49,40 +49,37 @@ cd sydra-linux-x86_64
 ./install.sh            # installs to ~/.local/bin (--system for /usr/local/bin)
 
 # open a NEW terminal, then verify:
-sydra --version         # prints: Sydra 0.1.0
+sydra --version         # prints: Sydra 0.2.0
 sydra run examples/hello.syd
 sydra repl`}</code></pre>
-          <p><a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (8.9 MB)</a></p>
+          <p><a className={btnPrimary} href="/sydra-linux-x86_64.tar.gz" download>⬇ Linux executable (11.6 MB)</a></p>
           <p><strong>Windows — one line (PowerShell):</strong> downloads <code>SydraSetup.exe</code> and runs the installer, which adds <code>sydra</code> to PATH automatically. No Python needed. Or download <a href="https://github.com/researchersajid/sydra/releases/latest/download/SydraSetup.exe">SydraSetup.exe</a> directly.</p>
           <pre className={codeBlock}><code>irm https://sydra-lang.vercel.app/install.ps1 | iex</code></pre>
           <p>Then open a <strong>new</strong> CMD or PowerShell, and verify:</p>
-          <pre className={codeBlock}><code>{`sydra --version         # prints: Sydra 0.1.0
+          <pre className={codeBlock}><code>{`sydra --version         # prints: Sydra 0.2.0
 sydra repl
 sydra run examples\\hello.syd`}</code></pre>
           <p><strong>macOS / from source (Python 3 required):</strong> download the source zip, unzip, install.</p>
           <pre className={codeBlock}><code>{`unzip sydra-source.zip && cd sydra
 ./install.sh
-sydra --version         # in a new terminal: Sydra 0.1.0
+sydra --version         # in a new terminal: Sydra 0.2.0
 sydra run examples/hello.syd`}</code></pre>
-          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (258 KB)</a></p>
-          <p className="text-muted">Honest Windows status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> are built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the one-line command and download work once the first release is published. Until then, the source route below is the Windows install.</p>
+          <p><a className={btnPrimary} href="/sydra-source.zip" download>⬇ Source code .zip (1.1 MB)</a></p>
+          <p className="text-muted">Honest Windows status: <code>SydraSetup.exe</code> / <code>sydra.exe</code> v0.2.0 installer was built and verified on the author&apos;s Windows machine (Sydra 0.2.0, hello example); its public upload is pending transfer from that machine, so the PowerShell one-line install may still fetch the previous release until then. The installer is unsigned, so SmartScreen may show an &quot;unknown publisher&quot; warning.</p>
 
           <h2 id="first" className={h2}>First program</h2>
-          <pre className={codeBlock}><code>{`String name = "Ayesha";
-var city = "Dhaka";
-print("Hello, \${name} from \${city}!");
-print(add(10, 32));
-
-int add(int a, int b) {
-    return a + b;
-}`}</code></pre>
+          <pre className={codeBlock}><code>{`name = "Ayesha"
+city = "Dhaka"
+say("Hello, $name from $city!")
+fn add(a, b) => a + b
+say(add(10, 32))`}</code></pre>
           <p className="text-muted">Output:</p>
           <pre className={outBlock}><code>{`Hello, Ayesha from Dhaka!
 42`}</code></pre>
-          <p>No <code>main()</code> is required — code runs top to bottom, like Python. Files end in <code>.syd</code>.</p>
+          <p>Native Sydra is the least-typing style: <code>say</code>, <code>keep</code>/<code>each</code>, <code>safe</code>, <code>read</code>/<code>write</code>, <code>json</code>, <code>serve</code> — measured fewer characters than Python on 15 common tasks (533 vs 933). No <code>main()</code> is required — code runs top to bottom, like Python. Files end in <code>.syd</code>.</p>
 
           <h2 className={h2}>Language reference</h2>
-          <p>Sydra combines the familiar parts of Python, JavaScript and Dart. Typed or untyped variables, null safety, classes with single inheritance, <code>implements</code>, getters/setters, <code>static</code>, enums, <code>try</code>/<code>catch</code>/<code>finally</code> (Python-style <code>except</code> also works), list comprehensions, slicing, spread, destructuring and template strings.</p>
+          <p>Sydra takes the best idea of five languages: Python ease, JavaScript flow, Dart structure, Rust visible errors (<code>Ok</code>/<code>Err</code>, <code>Some</code>/<code>None_()</code> — failure you can see and handle) and Go teamwork (<code>spawn</code> starts a job now, <code>Channel</code> is a pipe between jobs), plus human-level words like <code>reverse</code> and <code>average</code> — one word, the job is done. Typed or untyped variables, null safety, classes with multiple inheritance, <code>implements</code>, getters/setters, <code>static</code>, enums, <code>try</code>/<code>catch</code>/<code>finally</code> (Python-style <code>except</code> also works), list comprehensions, slicing, spread, destructuring and template strings.</p>
           {chapters.map((c) => (
             <section key={c.id}>
               <h2 id={`ref-${c.id}`} className={h2}>{c.title}</h2>
@@ -95,7 +92,7 @@ int add(int a, int b) {
           ))}
 
           <h2 id="repl-compiler" className={h2}>REPL &amp; compiler</h2>
-          <p>The interactive REPL lets you try code line by line. The compiler turns a <code>.syd</code> program into a standalone native executable (via C) that needs no Python at run time; building needs a C compiler on the build machine.</p>
+          <p>The interactive REPL lets you try code line by line. The compiler turns a <code>.syd</code> program into a standalone native executable (via C) that needs no Python at run time; building needs a C compiler on the build machine. Human-level words work compiled; <code>async</code>, <code>spawn</code>, <code>Channel</code> and <code>Ok</code>/<code>Err</code> are interpreted-only today and the compiler rejects them with a clear message.</p>
           <pre className={codeBlock}><code>{`./sydra repl
 ./sydra compile app.syd -o app
 ./app
@@ -104,7 +101,7 @@ python3 sydra.py repl
 python3 sydra.py compile examples/hello.syd -o hello`}</code></pre>
 
           <h2 id="packages" className={h2}>Packages</h2>
-          <p>SydraNumPy, SydraPandas and SydraJSON are bundled in the download and written in Sydra itself. The core stays deliberately small and light for modest hardware and edge devices; heavier tools live in optional packages.</p>
+          <p>Twelve packages are published on PyPI (SydraPandas, SydraNumPy, SydraJSON, SydraWeb, SydraDB, SydraCLI, SydraValidate, SydraCache, SydraVector, SydraQueue, SydraCSV, SydraLog) and bundled in the source download, written in Sydra itself. The core stays deliberately small and light for modest hardware and edge devices; heavier tools live in optional packages.</p>
           <pre className={codeBlock}><code>{`import sydrapandas as pd;
 var df = pd.read_csv("examples/students.csv");
 print(df[df["score"] > 80].show());
@@ -123,7 +120,7 @@ sydra pkg remove sydrapandas # uninstall`}</code></pre>
           <pre className={codeBlock}><code>{`import sydrapandas as pd;
 var df = pd.read_csv("students.csv");
 print(df[df["score"] > 80].show());`}</code></pre>
-          <p className="text-muted"><code>sydra add sydrapandas</code> installs SydraPandas, <code>sydra add sydranumpy</code> installs SydraNumPy, <code>sydra add sydrajson</code> installs SydraJSON — import them by their package names: <code>import sydrapandas as pd;</code>, <code>import sydranumpy as np;</code>, <code>import sydrajson;</code>. This ships in the source download; the standalone Linux executable gets it in the next rebuild.</p>
+          <p className="text-muted"><code>sydra add sydrapandas</code> installs SydraPandas, <code>sydra add sydranumpy</code> installs SydraNumPy, <code>sydra add sydrajson</code> installs SydraJSON — import them by their package names: <code>import sydrapandas as pd;</code>, <code>import sydranumpy as np;</code>, <code>import sydrajson;</code>. This ships in the source download and the standalone Linux executable.</p>
 
           <h2 id="safe" className={h2}>Safe mode</h2>
           <pre className={codeBlock}><code>python3 sydra.py --safe program.syd</code></pre>
@@ -131,11 +128,12 @@ print(df[df["score"] > 80].show());`}</code></pre>
 
           <h2 id="limits" className={h2}>Honest limits</h2>
           <ul>
-            <li>Interpreted Sydra is not faster than Python today (slower on the author&apos;s machine). Compiled programs are native, with no benchmark crown claimed.</li>
+            <li>Interpreted Sydra is not faster than Python today. Compiled Sydra is native and fast in our published benchmarks; Rust and Go are not beaten and no such claim is made until it is measured on a real machine, including the author&apos;s Windows machine.</li>
+            <li><code>spawn</code>/<code>Channel</code> (Go teamwork) and <code>Ok</code>/<code>Err</code>/<code>Some</code>/<code>None_()</code> (Rust visible errors) run in interpreted mode today; compiled mode rejects them clearly. Human-level words (<code>reverse</code>, <code>average</code>, ...) run in both modes.</li>
             <li>Multiple inheritance works (<code>class Duck extends Flyer, Swimmer</code>, C3 method order like Python, cooperative <code>super</code>) in interpreted and compiled mode. Inherited <code>static</code> members are not yet visible through a subclass.</li>
             <li><code>async</code>/<code>await</code> is truly concurrent in interpreted mode: calling an async function starts a task, <code>await</code> waits for it, and <code>delay(ms)</code>/<code>waitAll([...])</code> are built in. Tasks overlap <em>waiting</em> (sleep, file, network), not CPU maths. Compiled mode rejects async with a clear error for now.</li>
             <li>macOS is untested on a real Mac. Windows and Linux are tested.</li>
-            <li>The package registry is young: three packages so far, no version pinning or publishing by others yet. No debugger yet.</li>
+            <li>The package registry is young: no version pinning or publishing by others yet. No debugger yet.</li>
             <li>The standard library is small compared with Python&apos;s.</li>
           </ul>
           <p className="text-muted">Read the full book: <Link href="/book"><strong>Sydra — The Complete Book</strong> on the web</Link> or <Link href="/book#pdf">read / download the PDF here</Link>.</p>
@@ -153,7 +151,7 @@ print(df[df["score"] > 80].show());`}</code></pre>
           <div className={railCard}>
             <p className={sideHead}>Quick start</p>
             <Link href="/playground" className={sideLink}>▶ Open the playground</Link>
-            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (258 KB)</a>
+            <a href="/sydra-source.zip" download className={sideLink}>⬇ Download Sydra (1.1 MB)</a>
             <Link href="/tutorial" className={sideLink}>Step-by-step tutorial</Link>
           </div>
         </aside>
