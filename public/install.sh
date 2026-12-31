@@ -19,11 +19,11 @@ ARCH=$(uname -m)
 case "$OS-$ARCH" in
   Linux-x86_64|Linux-amd64)
     FILE="sydra-linux-x86_64.tar.gz"
-    SHA256="b3c74a4b54883969a35b6b6383c3d36f817cd94466134858edd9322fc6d9878b"
+    SHA256="e427077bc74e2ebf45fd9394c0e8f37a544b7067681b4507225f02b8a3cbc34c"
     ;;
   Darwin-*)
     FILE="sydra-source.zip"
-    SHA256="355a38019879b1760bdeee4a544be591bc12ed0be86801ce35ea57c1f45c99c6"
+    SHA256="ab0dec75caa91573846a0672ace93a5b012bb344643937705fe31855f19506f5"
     if ! command -v python3 >/dev/null 2>&1; then
       echo "ERROR: Python 3 is required on macOS (no native Mac binary yet)." >&2
       echo "Install Python 3 from https://www.python.org/downloads/ and re-run." >&2
