@@ -20,7 +20,7 @@ function makeCards(bn: boolean): Card[] {
     title: "🐧 Linux / macOS",
     body: (
       <>
-        <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>Linux: standalone <code>sydra</code> binary, 8.9 MB, Python লাগবে না (64-bit, glibc 2.39+)। macOS: source install, Python 3 লাগবে।</> : <>Linux: standalone <code>sydra</code> binary, 8.9 MB, no Python needed (64-bit, glibc 2.39+). macOS: source install, Python 3 required.</>}</p>
+        <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>Linux: standalone <code>sydra</code> binary, 11.6 MB, Python লাগবে না (64-bit, glibc 2.39+)। macOS: source install, Python 3 লাগবে।</> : <>Linux: standalone <code>sydra</code> binary, 11.6 MB, no Python needed (64-bit, glibc 2.39+). macOS: source install, Python 3 required.</>}</p>
         <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <><strong>এক লাইন:</strong> copy করে terminal-এ paste করুন, Enter চাপুন — নিজে নিজে download ও ইনস্টল হবে:</> : <><strong>One line:</strong> copy, paste in a terminal, press Enter — it downloads and installs automatically:</>}</p>
         <pre className={codeBlock}><code>curl -fsSL https://sydra-lang.vercel.app/install.sh | sh</code></pre>
         <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>তারপর নতুন terminal খুলে <code>sydra --version</code> দেখুন। অথবা নিজে Linux file download করুন:</> : <>Then open a new terminal and check <code>sydra --version</code>. Or download the Linux file yourself:</>}</p>
@@ -38,7 +38,7 @@ function makeCards(bn: boolean): Card[] {
         <pre className={codeBlock}><code>irm https://sydra-lang.vercel.app/install.ps1 | iex</code></pre>
         <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>তারপর নতুন terminal খুলে <code>sydra --version</code> দেখুন। অথবা সরাসরি installer download করুন:</> : <>Then open a new terminal and check <code>sydra --version</code>. Or download the installer directly:</>}</p>
         <a className={`${btnPrimary} relative z-[1]`} href={WINDOWS_EXE}>⬇ SydraSetup.exe</a>
-        <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>সৎ অবস্থা: GitHub Actions-এ Windows machine-এ তৈরি (Linux-এ .exe বানানো যায় না); প্রথম release প্রকাশ হলেই command ও download কাজ করবে। ততদিন source zip unzip করে <code>{"sydra.bat run examples\\hello.syd"}</code> চালান।</> : <>Honest status: built on a Windows machine by GitHub Actions (a .exe cannot be built on Linux); the command and download work once the first release is published. Until then, unzip the source zip and run <code>{"sydra.bat run examples\\hello.syd"}</code>.</>}</p>
+        <p className="relative z-[1] text-muted [&+p]:mt-3">{bn ? <>সৎ অবস্থা: v0.2.0 Windows installer নতুন engine দিয়ে আবার বানিয়ে GitHub release-এ upload করা বাকি; ততদিন এই download আগের release দিতে পারে। Source zip unzip করে <code>{"sydra.bat run examples\\hello.syd"}</code> চালান।</> : <>Honest status: the v0.2.0 Windows installer still has to be rebuilt with the current engine and uploaded to the GitHub release; until then this download may give the previous release. Unzip the source zip and run <code>{"sydra.bat run examples\\hello.syd"}</code>.</>}</p>
       </>
     ),
   },
@@ -48,7 +48,7 @@ function makeCards(bn: boolean): Card[] {
     title: L("📦 Source code", "📦 Source code"),
     body: (
       <>
-        <p className="relative z-[1] text-muted [&+p]:mt-3">{L("258 KB zip: engine, REPL, examples, packages, the full English book, Windows build scripts. Running from source needs Python 3.", "258 KB zip: engine, REPL, examples, packages, পুরো বই, Windows build scripts। Source থেকে চালাতে Python 3 লাগবে।")}</p>
+        <p className="relative z-[1] text-muted [&+p]:mt-3">{L("1.1 MB zip: engine, REPL, examples, packages, the full English book, Windows build scripts. Running from source needs Python 3.", "1.1 MB zip: engine, REPL, examples, packages, পুরো বই, Windows build scripts। Source থেকে চালাতে Python 3 লাগবে।")}</p>
         <a className={`${btnPrimary} relative z-[1]`} href="/sydra-source.zip" download>⬇ sydra-source.zip</a>
       </>
     ),

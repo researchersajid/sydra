@@ -222,7 +222,7 @@ export default function HomeClient() {
             <motion.div {...rise(0.32)} className="mt-[38px] flex flex-wrap gap-x-[38px] gap-y-[18px] text-[0.95rem] text-muted max-[700px]:grid max-[700px]:grid-cols-2 dark:text-fog [&_b]:block [&_b]:text-[1.15rem] [&_b]:text-ink dark:[&_b]:text-white">
               <div><b>1.1 MB</b>{L("source download", "source download")}</div>
               <div><b>{L("5 powers", "৫ শক্তি")}</b>Python · JS · Dart · Rust · Go</div>
-              <div><b>{L("41 chapters", "৪১ chapter")}</b>{L("complete book · 136 pages", "সম্পূর্ণ বই · ১৩৬ পেজ")}</div>
+              <div><b>{L("41 chapters", "৪১ chapter")}</b>{L("complete book · 133 pages", "সম্পূর্ণ বই · ১৩৩ পেজ")}</div>
               <div><b>{L("2 ways to run", "২ভাবে চালানো যায়")}</b>{L("interpret or compile", "interpret বা compile")}</div>
             </motion.div>
           </div>
