@@ -153,7 +153,7 @@ export default function Page() {
       </h1>
       <p className="text-[1.1rem] text-muted">
         The language you already almost know. Created by <strong>Md. Sajedur Rahman</strong> ·
-        v0.1.0 · 2026 · MIT · files end in <code>.syd</code>
+        v0.2.0 · 2026 · MIT · files end in <code>.syd</code>
       </p>
       <p className="mt-4 flex flex-wrap items-center gap-3">
         <a href="#pdf" className="rounded-lg bg-iris px-5 py-2.5 font-bold text-white no-underline hover:bg-iris-d">📖 Read the PDF here</a>
